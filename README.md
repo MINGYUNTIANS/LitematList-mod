@@ -1,8 +1,42 @@
 # LitematList
 
-在游戏内集中查看多个 litematic 投影的材料清单，支持材料树溯源、原材料替换、HUD 显示与全屏原理图预览。
+在游戏内集中查看与管理多个原理图 / 材料列表，支持材料树溯源、原材料替换、HUD 显示与全屏原理图预览。
+
+当前模组版本：`1.7.10`。
 
 本工程基于 [Fallen-Breath/fabric-mod-template](https://github.com/Fallen-Breath/fabric-mod-template) 的多版本结构，用一个 Gradle 工程同时构建多个 Minecraft 版本。
+
+## 功能特性
+
+### 材料列表
+
+- 支持 litematic 原理图与玩家导入的 txt / JSON / CSV 材料列表；同目录可建「项目文件夹」汇总多份列表。
+- 【查看材料列表】：忽略 / 置顶、精确物品（带组件）独立成行、替换与取消替换、搜索、排序、手动添加指定数量的物品、导出（txt / csv / json）、重新分析。
+- 【查看总材料列表】：合并项目内全部来源；同一物品来自不同来源时按来源折叠，展开后可对每个来源分别执行替换 / 取消替换 / 忽略 / 修改数量（原理图来源不可修改数量）。
+- 【查看材料列表】中的同一物品同时存在「材料列表来源」与「手动添加来源」时同样折叠，展开后按来源分别配置。
+- 数量修改：材料列表来源可改总计数量；手动来源可单独修改或移除；【修改数量】按钮按固定位置排列。
+
+### 原材料
+
+- 树状图溯源，展示每种原材料的来源层级与数量。
+- 层数控制：输入框或图标增减，输入完成点击空白 / 回车 / ESC 即应用并重新分析。
+- 同步替换、创造模式排序、树状图缩放（默认开启）、搜索与定位。
+- 冗余列表（多出来的物品）、原材料配置（白名单、配方类型优先级）。
+- 导出原材料（txt / csv / json）与表式 JSON。
+
+### HUD
+
+- 材料 HUD：字号、行数、锚点 / 比例定位、背景透明度、盒 / 组缺失计数、置顶与忽略、隐藏无缺失。
+- 分页显示；可开启【是否支持HUD前移填补】：缺失数量为 0 的物品立即隐藏、后续物品平滑前移，同时保留页码与翻页以查看后面未显示的物品。
+- 自定义 HUD 格式（`[name]`、数量、盒 / 组等片段）。
+- 【配置】-【颜色】：HUD 物品名称、缺失数量、缺失组数、缺失盒数颜色。
+- HUD 界面设置（拖拽定位、实时预览），手动刷新 / 翻页 / 开关等快捷键。
+
+### 其他
+
+- 备货区域与箱子追踪（容器缓存有效期）。
+- 3D 全屏原理图预览：选区角点、填充 / 替换工具、渲染层规则面板（含 ± 数值调节）。
+- 快捷键：主界面默认 `L+C`（与 Litematica Container Filler 冲突时优先本模组），配置界面默认 `L+V`。
 
 ## 支持版本
 
@@ -16,21 +50,30 @@
 | 1.21.8 | 1.21.8 | ~1.21.8 | 21 |
 | 1.21.10 | 1.21.10 | >=1.21.9 <=1.21.10 | 21 |
 | 1.21.11 | 1.21.11 | ~1.21.11 | 21 |
-| 26.1.2 | 26.1.2 | ~26.1.2 | 25 |
+| 26.1.2 | 26.1.2 | >=26.1 <=26.1.2 | 25 |
 | 26.2 | 26.2 | ~26.2 | 25 |
 | 26.3 | 26.3 | ~26.3 | 25 |
+| 26.4 | 26.4 | >=26.4 <=26.4.1 | 25 |
 
 依赖：Fabric API、MaLib、Litematica；Mod Menu 仅编译期使用；pinyin4j 打包进模组 jar。
+
+产物 jar 命名为 `litematlist-v<模组版本>-mc<MC版本或区间>.jar`。相邻版本共用 jar 时，通过子项目 `gradle.properties` 的 `minecraft_artifact_version` 指定区间，目前为：
+
+- `1.21-1.21.1`
+- `1.21.9-1.21.10`
+- `26.1-26.1.2`
+- `26.4-26.4.1`
 
 ## 工程结构
 
 ```
 src/main/java                         统一核心源码（core = 1.21.10）
-versions/<版本>/src/main/java         版本级源码覆盖（仅 26.x 使用）
+versions/<版本>/src/main/java         版本级源码覆盖（26.x 使用）
+versions/26common/src/main/java       26.x 公共源码（26.1.2 / 26.2 / 26.3 / 26.4 共用）
 versions/<版本>/src/main/resources    版本级资源覆盖（lang、accesswidener、fabric.mod.json）
 versions/mainProject                  核心版本名（1.21.10）
 settings.json                         参与构建的版本列表
-build.gradle                          预处理器版本节点链 + 产物汇总任务
+build.gradle                          预处理器版本节点链 + 产物汇总 / 部署任务
 common.gradle                         各版本共用的构建逻辑
 ```
 
@@ -38,8 +81,10 @@ common.gradle                         各版本共用的构建逻辑
   - `//#if MC == 12110` / `//#elseif` / `//#endif` 声明条件；
   - 非核心版本的备选行加 `//$$` 前缀，核心版本的代码保持正常缩进。
   - 核心版本（1.21.10）的源码本身必须能直接编译，因此非核心分支必须全部带 `//$$`。
-- **26.x**：Minecraft 26 起为未混淆版本，类名与 Yarn 完全不同（`Minecraft` / `Level` / `ResourceLocation`），因此使用 `versions/26.x/src/main/java` 独立覆盖。26.2、26.3 只保留与上游不同的文件，其余文件自动继承；26.2 中被移除的类用空 `.java` 文件占位。
-- 每个版本的 `gradle.properties` 定义该版本使用的 Minecraft/Yarn/loader/依赖版本。
+- **26.x**：Minecraft 26 起为未混淆版本，类名与 Yarn 完全不同（`Minecraft` / `Level` / `ResourceLocation`），源码放在 `versions/26common`，由 26.1.2 / 26.2 / 26.3 / 26.4 子项目共同引用。
+  - 26common 中的文件用 `//#if MC == 260102` / `//#elseif MC == 260200` / `//#else` 保存多份整文件副本（如 HUD 为 260102 + else 两份，`LitematListMod` 为三份）。
+  - 26.2 中被移除的类用空 `.java` 文件占位。
+- 每个版本的 `gradle.properties` 定义该版本使用的 Minecraft / Yarn / loader / 依赖版本。
 
 ## 构建
 
@@ -50,23 +95,33 @@ set JAVA_HOME=D:\Java\java25
 gradlew.bat buildAndGather
 ```
 
+发布构建（版本号使用正式命名并触发实例部署）：
+
+```bat
+set BUILD_RELEASE=true
+gradlew.bat buildAndGather
+```
+
 单版本构建：
 
 ```bat
 gradlew.bat :1.21.10:build
 ```
 
-产物：`build/libs/litematlist-v1.7.7-mc<MC版本>.jar`，以及各子项目的 `versions/<版本>/build/libs/`。
+产物：`build/libs/litematlist-v1.7.10-mc<版本或区间>.jar`，以及各子项目的 `versions/<版本>/build/libs/`。
+
+`buildAndGather` 完成后会执行 `deployToInstances`，按 `build.gradle` 中的映射把对应 jar 复制到本机 PCL 实例的 `mods` 目录；目标实例正在运行、jar 被占用时该步骤会失败，关闭游戏后重跑即可。
 
 ## 修改指南
 
 - **公共逻辑**：直接改 `src/main/java`，所有 Yarn 版本同步生效。
 - **仅某一版本**：在共用代码中用 `//#if MC == <版本号>` 包裹；需要整文件替换时，把文件放进 `versions/<版本>/src/main/java/...`（核心版本 1.21.10 除外）。
-- **26.x**：改对应 `versions/26.x/src/main/java`；若 26.2/26.3 与上游行为相同，删除该文件即可自动继承。
+- **26.x**：改 `versions/26common/src/main/java/...`，注意文件内多份副本需要同步修改；若 26.2 / 26.3 / 26.4 与上游行为相同，可只在对应 `//#if` 分支中保留差异。
 - **新增 MC 版本**：在 `settings.json` 与 `build.gradle` 中增加版本节点，创建 `versions/<版本>/gradle.properties`；若与相邻版本差异大，按 26.x 的方式放覆盖源码。
 
 ## 备注
 
 - `masa.dy.fi` / `sakura-ryoko` 仓库可能偶发不可达，Gradle 会优先使用本地缓存。
 - 1.19.4 / 1.20.1 的少量中文注释在独立版本中原本就是乱码，合并时原样保留，不影响功能。
+- 1.17.1 ~ 1.20.1 的 MaLib 不支持 translationPrefix，配置项名称 / 说明以显式字符串传入，因此这些版本的部分配置项不读取语言文件。
 - 多版本结构参考自 fabric-mod-template（模板脚手架部分遵循其原许可证），本次合并后的模组代码遵循 MIT。
