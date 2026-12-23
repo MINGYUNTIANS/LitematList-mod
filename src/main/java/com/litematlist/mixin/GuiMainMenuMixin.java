@@ -29,10 +29,10 @@ public abstract class GuiMainMenuMixin extends GuiBase {
             int width = 160;
             int height = 20;
 
-            String label = "材料列表菜单";
+            String label = com.litematlist.I18n.tr("litematlist.main_menu.material_list");
             ButtonGeneric button = new ButtonGeneric(x, y, width, height, label);
             button.setRenderDefaultBackground(true);
-            button.setHoverStrings("打开 LitematList 材料列表");
+            button.setHoverStrings(com.litematlist.I18n.tr("litematlist.main_menu.material_list_hover"));
 
             self.addButton(button, (IButtonActionListener) (btn, mouseButton) -> {
                 MinecraftClient.getInstance().setScreen(new MaterialListScreen());

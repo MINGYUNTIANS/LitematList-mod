@@ -409,6 +409,13 @@ public class RawMaterialScreen extends GuiBase {
     private static final Map<String, Set<String>> COLLAPSED_PATHS = new HashMap<>();
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    /** 同步折叠：同步替换开启时按物品 ID 记录折叠状态，树中所有相同物品一起折叠 */
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$    /** 鍚屾鏇挎崲锛氬紑鍚椂鎸夌墿鍝?ID 璁板綍鎶樺彔鐘舵€侊紝鏍戜腑鎵€鏈夌浉鍚岀墿鍝佷竴璧锋姌鍙?*/
+//#endif
+    private static final Set<String> SYNC_COLLAPSED_ITEM_IDS = new HashSet<>();
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     // ---- 创造模式排序 ----
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$    // ---- 鍒涢€犳ā寮忔帓搴?----
@@ -421,6 +428,18 @@ public class RawMaterialScreen extends GuiBase {
 //$$    // ---- 鍚屾鏇挎崲 ----
 //#endif
     private static boolean syncReplacementEnabled = true;
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    // ---- 分片分析（每 tick 一片，最多 20 片） ----
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$    // ---- 鍒嗙墖鍒嗘瀽锛堟瘡 tick 涓€鐗囷紝鏈€澶?20 鐗囷級 ----
+//#endif
+    private RawMaterialTreeAnalyzer pendingAnalyzer = null;
+    private long lastAnalyzeSliceNano = 0;
+    private int analyzeSliceCount = 0;
+    private double analysisSavedScrollX = 0;
+    private double analysisSavedScrollY = 0;
+    private boolean analysisRestoreScroll = false;
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     // ---- 子界面标记（用于修复替换后滚动位置） ----
@@ -468,6 +487,7 @@ public class RawMaterialScreen extends GuiBase {
         this.schematicName = schematicName;
         this.filePath = filePath;
         this.pathKey = filePath != null ? filePath.toString() : schematicName;
+        this.displayDepth = MaterialDataStore.getRawRecipeDepth(this.pathKey);
         this.title = I18n.tr("litematlist.title.raw_materials", schematicName);
     }
 
@@ -637,7 +657,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$        // 鎸夐挳鐧藉瓧涓嶆覆鏌?寮€/鍏?锛屽僵鑹叉枃瀛楀崟鐙鐩?
 //#endif
-        String creativeSortBtnLabel = creativeSortLabel.substring(0, creativeSortLabel.length() - 1);
+        String creativeSortBtnLabel = "";
         ButtonGeneric creativeSortBtn = new ButtonGeneric(creativeSortBtnX, depthCtrlY,
                 creativeSortBtnW, 20, creativeSortBtnLabel);
         creativeSortBtn.setRenderDefaultBackground(true);
@@ -662,7 +682,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$        // 鎸夐挳鐧藉瓧涓嶆覆鏌?寮€/鍏?锛屽僵鑹叉枃瀛楀崟鐙鐩?
 //#endif
-        String syncReplaceBtnLabel = syncReplaceLabel.substring(0, syncReplaceLabel.length() - 1);
+        String syncReplaceBtnLabel = "";
         ButtonGeneric syncReplaceBtn = new ButtonGeneric(syncReplaceBtnX, depthCtrlY,
                 syncReplaceBtnW, 20, syncReplaceBtnLabel);
         syncReplaceBtn.setRenderDefaultBackground(true);
@@ -730,10 +750,11 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$        // ---- 鍐椾綑鍒楄〃鎸夐挳锛堟渶鍙充晶锛?----
 //#endif
-        // ---- 原材料配置按钮（冗余列表按钮上方） ----
+        // ---- 原材料配置按钮（右上角） ----
         String rawConfigLabel = I18n.tr("litematlist.button.raw_material_config");
         int rawConfigBtnW = this.textRenderer.getWidth(rawConfigLabel) + 16;
-        ButtonGeneric rawConfigBtn = new ButtonGeneric(this.width - rawConfigBtnW - 20, depthCtrlY - 24,
+        int rawConfigBtnX = this.width - rawConfigBtnW - 20;
+        ButtonGeneric rawConfigBtn = new ButtonGeneric(rawConfigBtnX, depthCtrlY - 24,
                 rawConfigBtnW, 20, rawConfigLabel);
         rawConfigBtn.setRenderDefaultBackground(true);
         this.addButton(rawConfigBtn, (IButtonActionListener) (b, mb) -> {
@@ -741,11 +762,11 @@ public class RawMaterialScreen extends GuiBase {
         });
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // ---- 冗余列表按钮（最右侧） ----
+        // ---- 冗余列表按钮（原材料配置按钮左侧） ----
 //#endif
         String redundancyLabel = I18n.tr("litematlist.button.redundancy_list");
         int redundancyBtnW = this.textRenderer.getWidth(redundancyLabel) + 16;
-        ButtonGeneric redundancyBtn = new ButtonGeneric(this.width - redundancyBtnW - 20, depthCtrlY,
+        ButtonGeneric redundancyBtn = new ButtonGeneric(rawConfigBtnX - 4 - redundancyBtnW, depthCtrlY - 24,
                 redundancyBtnW, 20, redundancyLabel);
         redundancyBtn.setRenderDefaultBackground(true);
         this.addButton(redundancyBtn, (IButtonActionListener) (b, mb) -> {
@@ -788,6 +809,8 @@ public class RawMaterialScreen extends GuiBase {
 
     @Override
     public void removed() {
+        pendingAnalyzer = null;
+        analyzing = false;
         saveCollapseState();
         if (!goingToSubScreen) {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -805,6 +828,14 @@ public class RawMaterialScreen extends GuiBase {
         Set<String> collapsed = new HashSet<>();
         for (NodeLayout root : rootLayouts) {
             collectCollapsedPaths(root, "", collapsed);
+        }
+        if (syncReplacementEnabled) {
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            // 同步折叠由 SYNC_COLLAPSED_ITEM_IDS 单独维护，避免路径持久化残留
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$            // 鍚屾姌鍙犵敱 SYNC_COLLAPSED_ITEM_IDS 鍗曠嫭缁存姢锛岄伩鍏嶈矾寰勬寔涔呭寲娈嬬暀
+//#endif
+            collapsed.removeIf(path -> SYNC_COLLAPSED_ITEM_IDS.contains(path.substring(path.lastIndexOf('>') + 1)));
         }
         if (!collapsed.isEmpty()) {
             COLLAPSED_PATHS.put(pathKey, collapsed);
@@ -854,6 +885,21 @@ public class RawMaterialScreen extends GuiBase {
     void rebuildRows() {
         initialLoad = true;
         initGui();
+    }
+
+    /** 树状图根节点的“已有”数量：背包（含潜影盒）+ 对应列表/项目已绑定的备货区域 */
+    private int getTreeHaveCount(MaterialEntry entry) {
+        int have = entry.isExact() && entry.exactStack() != null
+                ? MaterialDetailScreen.getExactPlayerCount(entry.exactStack())
+                : MaterialDetailScreen.getPlayerItemCount(entry.item());
+        ItemStack exact = entry.isExact() ? entry.exactStack() : null;
+        if (filePath != null) {
+            have += com.litematlist.stocking.StockingManager.getCountForPath(filePath, entry.item(), exact);
+        } else {
+            have += com.litematlist.stocking.StockingManager.getCountForProject(schematicName,
+                    MaterialListScreen.getProjectEntries(schematicName), entry.item(), exact);
+        }
+        return have;
     }
 
     private void loadOrAnalyze() {
@@ -1002,6 +1048,13 @@ public class RawMaterialScreen extends GuiBase {
                     .collect(Collectors.toList());
         }
 
+        // 配置：在树状图中隐藏缺失数量为 0 的物品
+        if (entries != null && Configs.Generic.HIDE_NO_MISSING_IN_TREE.getBooleanValue()) {
+            entries = entries.stream()
+                    .filter(e -> e.item() != null && e.totalCount() - getTreeHaveCount(e) > 0)
+                    .collect(Collectors.toList());
+        }
+
         if (entries != null && !entries.isEmpty()) {
             analyzing = true;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1012,18 +1065,18 @@ public class RawMaterialScreen extends GuiBase {
             RawMaterialTreeAnalyzer analyzer = new RawMaterialTreeAnalyzer();
             analyzer.setMaxDepth(displayDepth);
             try {
-                RawMaterialTreeAnalyzer.TreeResult result = analyzer.analyze(entries);
-                treeRoots = result.roots();
-                redundancyItems = result.redundancy();
-                if (creativeSortEnabled) {
-                    sortByCreativeOrder();
-                }
-                computeLayout();
+                analyzer.beginAnalyze(entries);
+                this.pendingAnalyzer = analyzer;
+                this.lastAnalyzeSliceNano = 0;
+                this.analyzeSliceCount = 0;
+                this.analysisSavedScrollX = savedScrollX;
+                this.analysisSavedScrollY = savedScrollY;
+                this.analysisRestoreScroll = !initialLoad;
             } finally {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 // 无论分析成功与否都必须复位，否则渲染将一直卡在"正在分析中"、搜索图标和树都不再显示
 //#endif
-                analyzing = false;
+                // 分片模式下由 finishAnalysis() 复位 analyzing
             }
         }
 
@@ -1038,6 +1091,45 @@ public class RawMaterialScreen extends GuiBase {
             this.scrollX = MathHelper.clamp(savedScrollX, minScrollX, maxScrollX);
             this.scrollY = MathHelper.clamp(savedScrollY, 0, maxScrollY);
         }
+    }
+
+    /** 每帧推进一片分析：约每 50ms 一片，最多 20 片；20 片仍未完成则一次性完成剩余 */
+    private void advanceAnalysis() {
+        if (pendingAnalyzer == null) return;
+        long now = System.nanoTime();
+        if (analyzeSliceCount > 0 && now - lastAnalyzeSliceNano < 50_000_000L) return;
+        lastAnalyzeSliceNano = now;
+        analyzeSliceCount++;
+        if (analyzeSliceCount <= 20) {
+            long deadline = now + 8_000_000L;
+            while (pendingAnalyzer.hasPendingEntries() && System.nanoTime() < deadline) {
+                pendingAnalyzer.analyzeNextEntry();
+            }
+        } else {
+            while (pendingAnalyzer.hasPendingEntries()) {
+                pendingAnalyzer.analyzeNextEntry();
+            }
+        }
+        if (!pendingAnalyzer.hasPendingEntries()) {
+            finishAnalysis();
+        }
+    }
+
+    private void finishAnalysis() {
+        RawMaterialTreeAnalyzer.TreeResult result = pendingAnalyzer.finishAnalyze();
+        treeRoots = result.roots();
+        redundancyItems = result.redundancy();
+        pendingAnalyzer = null;
+        if (creativeSortEnabled) {
+            sortByCreativeOrder();
+        }
+        computeLayout();
+        analyzing = false;
+        if (analysisRestoreScroll) {
+            this.scrollX = MathHelper.clamp(analysisSavedScrollX, minScrollX, maxScrollX);
+            this.scrollY = MathHelper.clamp(analysisSavedScrollY, 0, maxScrollY);
+        }
+        analysisRestoreScroll = false;
     }
 
     private List<MaterialEntry> loadProjectEntries(String projectId) {
@@ -1181,7 +1273,8 @@ public class RawMaterialScreen extends GuiBase {
 
         String currentPath = path.isEmpty() ? node.itemId : path + ">" + node.itemId;
 
-        if (collapsed.contains(currentPath)) {
+        if (collapsed.contains(currentPath)
+                || (syncReplacementEnabled && SYNC_COLLAPSED_ITEM_IDS.contains(node.itemId))) {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 折叠的节点：高度仅为NODE_HEIGHT，不展开子节点
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -1259,6 +1352,7 @@ public class RawMaterialScreen extends GuiBase {
     public void render(DrawContext drawContext, int mouseX, int mouseY, float delta) {
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        advanceAnalysis();
         this.renderBackground(drawContext, mouseX, mouseY, delta);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1301,10 +1395,11 @@ public class RawMaterialScreen extends GuiBase {
                     : I18n.tr("litematlist.button.creative_sort_off");
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            String prefix = fullLabel.substring(0, fullLabel.length() - 1);
+            int stateStart = toggleStateStart(fullLabel);
+            String prefix = fullLabel.substring(0, stateStart);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            String state = fullLabel.substring(fullLabel.length() - 1);
+            String state = fullLabel.substring(stateStart);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int prefixW = this.textRenderer.getWidth(prefix);
@@ -1316,6 +1411,7 @@ public class RawMaterialScreen extends GuiBase {
             int textStartX = creativeSortBtnX + (creativeSortBtnW - this.textRenderer.getWidth(fullLabel)) / 2;
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawText(this.textRenderer, prefix, textStartX, 39, 0xFFFFFFFF, false);
             drawContext.drawText(this.textRenderer, state, textStartX + prefixW, 39, stateColor, false);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1337,10 +1433,11 @@ public class RawMaterialScreen extends GuiBase {
                     : I18n.tr("litematlist.button.sync_replace_off");
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            String prefix = fullLabel.substring(0, fullLabel.length() - 1);
+            int stateStart = toggleStateStart(fullLabel);
+            String prefix = fullLabel.substring(0, stateStart);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            String state = fullLabel.substring(fullLabel.length() - 1);
+            String state = fullLabel.substring(stateStart);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int prefixW = this.textRenderer.getWidth(prefix);
@@ -1352,6 +1449,7 @@ public class RawMaterialScreen extends GuiBase {
             int textStartX = syncReplaceBtnX + (syncReplaceBtnW - this.textRenderer.getWidth(fullLabel)) / 2;
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawText(this.textRenderer, prefix, textStartX, 39, 0xFFFFFFFF, false);
             drawContext.drawText(this.textRenderer, state, textStartX + prefixW, 39, stateColor, false);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1553,7 +1651,8 @@ public class RawMaterialScreen extends GuiBase {
                 RecipeTreeNode rn = hoveredRecipeNode.node;
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                if (rn.alternativeRecipeTypes != null && !rn.alternativeRecipeTypes.isEmpty()) {
+                if ((rn.alternativeRecipeTypes != null && !rn.alternativeRecipeTypes.isEmpty())
+                        || rn.recipeVariantCount > 1) {
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     drawContext.drawTooltip(this.textRenderer,
@@ -2216,6 +2315,17 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
     }
 
+    /**
+     * 「开/关」状态文字在按钮标签中的起始下标。
+     * 兼容英文（空格分隔，如 "Creative Sort: ON"）与中文（全角冒号，如 "创造模式排序：开"）。
+     */
+    private static int toggleStateStart(String label) {
+        int idx = label.lastIndexOf(' ');
+        if (idx < 0) idx = Math.max(label.lastIndexOf('：'), label.lastIndexOf(':'));
+        if (idx < 0) return Math.max(0, label.length() - 1);
+        return idx + 1;
+    }
+
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /** 绘制正方形导航按钮（↑/↓），悬停时变亮 */
 //#endif
@@ -2379,6 +2489,9 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 12001
 //$$    public void render(DrawContext drawContext, int mouseX, int mouseY, float delta) {
 //#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001
+//$$        advanceAnalysis();
+//#endif
 //#if MC == 11701 || MC == 11904
 //$$        this.renderBackground(matrices);
 //#elseif MC == 12001
@@ -2423,10 +2536,11 @@ public class RawMaterialScreen extends GuiBase {
 //$$                    : I18n.tr("litematlist.button.creative_sort_off");
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            String prefix = fullLabel.substring(0, fullLabel.length() - 1);
+//$$            int stateStart = toggleStateStart(fullLabel);
+//$$            String prefix = fullLabel.substring(0, stateStart);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            String state = fullLabel.substring(fullLabel.length() - 1);
+//$$            String state = fullLabel.substring(stateStart);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$            int prefixW = this.textRenderer.getWidth(prefix);
@@ -2438,8 +2552,10 @@ public class RawMaterialScreen extends GuiBase {
 //$$            int textStartX = creativeSortBtnX + (creativeSortBtnW - this.textRenderer.getWidth(fullLabel)) / 2;
 //#endif
 //#if MC == 11701 || MC == 11904
+//$$            this.textRenderer.draw(matrices, prefix, textStartX, 39, 0xFFFFFFFF);
 //$$            this.textRenderer.draw(matrices, state, textStartX + prefixW, 39, stateColor);
 //#elseif MC == 12001
+//$$            drawContext.drawText(this.textRenderer, prefix, textStartX, 39, 0xFFFFFFFF, false);
 //$$            drawContext.drawText(this.textRenderer, state, textStartX + prefixW, 39, stateColor, false);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
@@ -2461,10 +2577,11 @@ public class RawMaterialScreen extends GuiBase {
 //$$                    : I18n.tr("litematlist.button.sync_replace_off");
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            String prefix = fullLabel.substring(0, fullLabel.length() - 1);
+//$$            int stateStart = toggleStateStart(fullLabel);
+//$$            String prefix = fullLabel.substring(0, stateStart);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            String state = fullLabel.substring(fullLabel.length() - 1);
+//$$            String state = fullLabel.substring(stateStart);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$            int prefixW = this.textRenderer.getWidth(prefix);
@@ -2476,8 +2593,10 @@ public class RawMaterialScreen extends GuiBase {
 //$$            int textStartX = syncReplaceBtnX + (syncReplaceBtnW - this.textRenderer.getWidth(fullLabel)) / 2;
 //#endif
 //#if MC == 11701 || MC == 11904
+//$$            this.textRenderer.draw(matrices, prefix, textStartX, 39, 0xFFFFFFFF);
 //$$            this.textRenderer.draw(matrices, state, textStartX + prefixW, 39, stateColor);
 //#elseif MC == 12001
+//$$            drawContext.drawText(this.textRenderer, prefix, textStartX, 39, 0xFFFFFFFF, false);
 //$$            drawContext.drawText(this.textRenderer, state, textStartX + prefixW, 39, stateColor, false);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
@@ -2688,7 +2807,8 @@ public class RawMaterialScreen extends GuiBase {
 //$$                RecipeTreeNode rn = hoveredRecipeNode.node;
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                if (rn.alternativeRecipeTypes != null && !rn.alternativeRecipeTypes.isEmpty()) {
+//$$                if ((rn.alternativeRecipeTypes != null && !rn.alternativeRecipeTypes.isEmpty())
+//$$                        || rn.recipeVariantCount > 1) {
 //#endif
 //#if MC == 12001
 //$$                    drawContext.drawTooltip(this.textRenderer,
@@ -3135,7 +3255,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             ctx.drawItem(renderStack, screenX + 6, screenY + 2);
 //#elseif MC == 11701
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(renderStack, screenX + 6, screenY + 2);
+//$$            MaterialDetailScreen.drawVanillaItemIcon(renderStack, screenX + 6, screenY + 2);
 //#elseif MC == 11904
 //$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, renderStack, screenX + 6, screenY + 2);
 //#endif
@@ -3439,7 +3559,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     ctx.drawItem(stationItem, iconX, iconY);
 //#elseif MC == 11701
-//$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(stationItem, iconX, iconY);
+//$$                    MaterialDetailScreen.drawVanillaItemIcon(stationItem, iconX, iconY);
 //#elseif MC == 11904
 //$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, stationItem, iconX, iconY);
 //#endif
@@ -3624,6 +3744,21 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$        // ---- 婊氬姩鏉＄偣鍑诲鐞?----
 //#endif
+        // 点击层数输入框以外的空白处：取消输入焦点，并把输入值应用到当前树状图
+        {
+            int depthFieldX = 60;
+            int depthFieldY = 34;
+            boolean insideDepthField = mouseX >= depthFieldX && mouseX < depthFieldX + 26
+                    && mouseY >= depthFieldY && mouseY < depthFieldY + 18;
+            if (!insideDepthField && depthField != null && depthField.isFocused()) {
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                depthField.setFocused(false);
+//#elseif MC == 11701
+//$$                this.setFocused(null);
+//#endif
+                applyDepthFromField();
+            }
+        }
         int treeAreaTop = CONTROLS_BOTTOM;
         int treeAreaBottom = this.height - TREE_BOTTOM_OFFSET;
         int treeAreaHeight = treeAreaBottom - treeAreaTop;
@@ -3706,6 +3841,8 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
                     displayDepth++;
                     if (depthField != null) depthField.setText(String.valueOf(displayDepth));
+                    MaterialDataStore.setRawRecipeDepth(this.pathKey, displayDepth);
+                    MaterialDataStore.savePersistence();
                     reanalyze();
                 }
 //#if MC == 12110 || MC == 12111
@@ -3722,6 +3859,8 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
                     displayDepth--;
                     if (depthField != null) depthField.setText(String.valueOf(displayDepth));
+                    MaterialDataStore.setRawRecipeDepth(this.pathKey, displayDepth);
+                    MaterialDataStore.savePersistence();
                     reanalyze();
                 }
             }
@@ -3928,11 +4067,12 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
             if (hoveredRecipeNode != null && hoveredNode == null) {
                 RecipeTreeNode node = hoveredRecipeNode.node;
-                if (node.alternativeRecipeTypes != null && !node.alternativeRecipeTypes.isEmpty()) {
+                if ((node.alternativeRecipeTypes != null && !node.alternativeRecipeTypes.isEmpty())
+                        || node.recipeVariantCount > 1) {
                     final double savedSX = this.scrollX;
                     final double savedSY = this.scrollY;
-                    String newType = com.litematlist.RawMaterialTreeAnalyzer.toggleRecipeType(
-                            node.itemId, node.recipeType, node.alternativeRecipeTypes);
+                    String newType = com.litematlist.RawMaterialTreeAnalyzer.toggleRecipeChoice(
+                            node.itemId, node.recipeType, node.alternativeRecipeTypes, node.recipeVariantCount);
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     LitematListMod.LOGGER.info("[RawMaterialScreen] 切换配方: {} -> {}",
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -3985,9 +4125,32 @@ public class RawMaterialScreen extends GuiBase {
                     int iconY = nodeScreenY + (NODE_HEIGHT - EXPAND_ICON_SIZE) / 2;
                     if (worldMouseX >= iconX && worldMouseX < iconX + EXPAND_ICON_SIZE
                             && worldMouseY >= iconY && worldMouseY < iconY + EXPAND_ICON_SIZE) {
-                        hoveredNode.collapsed = !hoveredNode.collapsed;
-                        saveCollapseState();
-                        computeLayout();
+                        boolean newCollapsed = !hoveredNode.collapsed;
+                        hoveredNode.collapsed = newCollapsed;
+                        if (syncReplacementEnabled) {
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                            // 同步折叠：整个树状图中所有相同物品一起折叠/展开
+                            // 先清除该物品的路径折叠残留，避免旧路径状态覆盖同步展开
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$                            // 鍚屾姌鍙狅細鏁翠釜鏍戠姸鍥句腑鎵€鏈夌浉鍚岀墿鍝佷竴璧锋姌鍙?灞曞紑
+//$$                            // 鍏堟竻闄よ鐗╁搧鐨勮矾寰勬姌鍙犳畫鐣欙紝閬垮厤鏃ц矾寰勭姸鎬佽鐩栧悓姝ュ睍寮€
+//#endif
+                            Set<String> savedPaths = COLLAPSED_PATHS.get(pathKey);
+                            if (savedPaths != null) {
+                                savedPaths.removeIf(p -> p.substring(p.lastIndexOf('>') + 1).equals(hoveredNode.node.itemId));
+                                if (savedPaths.isEmpty()) COLLAPSED_PATHS.remove(pathKey);
+                            }
+                            if (newCollapsed) {
+                                SYNC_COLLAPSED_ITEM_IDS.add(hoveredNode.node.itemId);
+                            } else {
+                                SYNC_COLLAPSED_ITEM_IDS.remove(hoveredNode.node.itemId);
+                            }
+                            computeLayout();
+                            saveCollapseState();
+                        } else {
+                            saveCollapseState();
+                            computeLayout();
+                        }
                         return true;
                     }
                 }
@@ -4180,6 +4343,10 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
 //#endif
+        // MaLiLib 会把按钮上的滚轮事件当成点击：鼠标位于顶部控制区时不向下分发，避免误触发按钮
+        if (mouseY < CONTROLS_BOTTOM) {
+            return true;
+        }
         if (mouseY >= CONTROLS_BOTTOM && mouseY <= this.height - TREE_BOTTOM_OFFSET) {
             float zs = currentZoomScale();
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -4452,6 +4619,8 @@ public class RawMaterialScreen extends GuiBase {
             if (val != displayDepth) {
                 displayDepth = val;
                 depthField.setText(String.valueOf(displayDepth));
+                MaterialDataStore.setRawRecipeDepth(this.pathKey, displayDepth);
+                MaterialDataStore.savePersistence();
                 reanalyze();
             }
         } catch (NumberFormatException e) {
@@ -5292,21 +5461,11 @@ public class RawMaterialScreen extends GuiBase {
                 || itemId.equals("minecraft:cobbled_deepslate")) typeSuffix = "cobblestone_like";
         else if (itemId.equals("minecraft:sand") || itemId.equals("minecraft:gravel")) typeSuffix = "sand_gravel";
         else if (itemId.equals("minecraft:moss_block") || itemId.equals("minecraft:vine")) typeSuffix = "moss_vine";
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        else if (com.litematlist.RawMaterialTreeAnalyzer.isLogFamily(itemId)) typeSuffix = "log_family";
-//#endif
-//#if MC == 12111
-//$$        else if (com.litematlist.RawMaterialTreeAnalyzer.isLogFamily(itemId)) typeSuffix = "log_family";
-//#endif
 //#if MC == 12108 || MC == 12110 || MC == 12111
         else if (itemId.equals("minecraft:egg") || itemId.equals("minecraft:brown_egg")
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 || itemId.equals("minecraft:blue_egg")) typeSuffix = "egg_family";
 //#endif
-//#if MC == 12110
         else if (com.litematlist.RawMaterialTreeAnalyzer.isLogFamily(itemId)) typeSuffix = "log_family";
-//#endif
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         if (typeSuffix == null) return items; // 不需要过滤
@@ -5338,51 +5497,16 @@ public class RawMaterialScreen extends GuiBase {
             } else if (typeSuffix.equals("moss_vine")
                     && (id.equals("minecraft:moss_block") || id.equals("minecraft:vine"))) {
                 filtered.add(item);
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            } else if (typeSuffix.equals("log_family")
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$                    && com.litematlist.RawMaterialTreeAnalyzer.isLogFamily(id)) {
-//#endif
-//#if MC == 11904
-//$$                // 原木家族：只有原木/木头/菌柄/菌核互相替换（标签查找会带上树叶、疣块等，需过滤）
-//#endif
-//#if MC == 12108
-//$$                filtered.add(item);
-//#endif
-//#if MC == 12111
-//$$            } else if (typeSuffix.equals("log_family")
-//#endif
-//#if MC == 12111
-//$$                    && com.litematlist.RawMaterialTreeAnalyzer.isLogFamily(id)) {
-//#endif
-//#if MC == 12111
-//$$                filtered.add(item);
-//#endif
 //#if MC == 12108 || MC == 12110 || MC == 12111
             } else if (typeSuffix.equals("egg_family")
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                     && (id.equals("minecraft:egg") || id.equals("minecraft:brown_egg")
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                         || id.equals("minecraft:blue_egg"))) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 // 鸡蛋家族：仅 1.21.5+ 的 3 种鸡蛋互相替换（避免混入海龟蛋、龙蛋等）
-//#endif
-//#if MC == 12110
                 filtered.add(item);
 //#endif
-//#if MC == 12110
             } else if (typeSuffix.equals("log_family")
-//#endif
-//#if MC == 12110
                     && com.litematlist.RawMaterialTreeAnalyzer.isLogFamily(id)) {
-//#endif
-//#if MC == 12110
                 // 原木家族：只有原木/木头/菌柄/菌核互相替换（标签查找会带上树叶、疣块等，需过滤）
-//#endif
                 filtered.add(item);
             } else if (typeSuffix.equals("_leaves") && id.endsWith("_leaves")) {
                 filtered.add(item);

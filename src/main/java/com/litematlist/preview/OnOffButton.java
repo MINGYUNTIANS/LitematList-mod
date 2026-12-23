@@ -118,18 +118,6 @@ public class OnOffButton extends ClickableWidget {
                 getWidth(), getHeight()
         );
 //#if MC == 11701
-//$$        // 1.17.1 的 ClickableWidget 无内置 tooltip，需手动绘制
-//#endif
-//#if MC == 11701
-//$$        if (isHovered()) {
-//#endif
-//#if MC == 11701
-//$$            renderTooltipText(matrices, mouseX, mouseY);
-//#endif
-//#if MC == 11701
-//$$        }
-//#endif
-//#if MC == 11701
 //$$    }
 //#endif
 //#if MC == 11701
@@ -199,9 +187,28 @@ public class OnOffButton extends ClickableWidget {
     private void updateTooltip() {
 //#endif
 //#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC == 12101 || MC == 12108 || MC == 12110
         setTooltip(Tooltip.of(Text.translatable(on ? "litematlist.preview.disable" : "litematlist.preview.enable", name)));
 //#endif
+//#endif
     }
+
+//#if MC == 12104 || MC == 12111
+//$$    /** 当前开关状态对应的悬停提示（供全屏预览在面板之上绘制） */
+//$$    public Text getHoverText() {
+//$$        return Text.translatable(on ? "litematlist.preview.disable" : "litematlist.preview.enable", name);
+//$$    }
+//#elseif MC == 11904 || MC == 12001
+//$$    /** 当前开关状态对应的悬停提示（在全屏预览面板之上手动绘制） */
+//$$    public Text getHoverText() {
+//$$        return Text.translatable(on ? "litematlist.preview.disable" : "litematlist.preview.enable", name);
+//$$    }
+//#elseif MC == 11701
+//$$    /** 当前开关状态对应的悬停提示（供全屏预览在面板之上绘制） */
+//$$    public Text getHoverText() {
+//$$        return new TranslatableText(on ? "litematlist.preview.disable" : "litematlist.preview.enable", name);
+//$$    }
+//#endif
 
 }
 //#if MC == 11701

@@ -65,16 +65,45 @@ public class MaterialListHudRenderer {
         return currentPage;
     }
 
+    /** 是否启用「HUD 前移填补」 */
+    private static boolean isForwardFill() {
+        return Configs.FeatureToggles.HUD_FORWARD_FILL.getBooleanValue();
+    }
+
+    /** 当前模式下的总页数（前移填补模式只统计缺失数量 > 0 的条目） */
+    private static int computeTotalPages(int maxLines) {
+        int lines = Math.max(1, maxLines);
+        int total = hudItems.size();
+        if (isForwardFill()) {
+            total = 0;
+            for (HudItem item : hudItems) {
+                if (item.missing > 0) total++;
+            }
+        }
+        return Math.max(1, (total + lines - 1) / lines);
+    }
+
     public static void nextPage() {
-        int maxLines = MaterialDataStore.persistedHudMaxLines;
-        int totalPages = hudItems.isEmpty() ? 1 : (hudItems.size() + maxLines - 1) / maxLines;
+        int maxLines = Math.max(1, Math.min(20, MaterialDataStore.persistedHudMaxLines));
+        int totalPages = computeTotalPages(maxLines);
         currentPage = Math.min(currentPage + 1, totalPages - 1);
         needsFullRefresh = true; // 翻页时强制全量更新
+        forwardFillRowY.clear();
+        forwardFillAnimLastNanos = 0L;
+        // 立即用已缓存的实际背包数据重算，避免另一页保留旧的缺失数量
+        recomputeAllMissing();
+        recomputeCachedDimensions();
     }
 
     public static void prevPage() {
-        currentPage = Math.max(currentPage - 1, 0);
+        int maxLines = Math.max(1, Math.min(20, MaterialDataStore.persistedHudMaxLines));
+        int totalPages = computeTotalPages(maxLines);
+        currentPage = Math.max(Math.min(currentPage - 1, totalPages - 1), 0);
         needsFullRefresh = true; // 翻页时强制全量更新
+        forwardFillRowY.clear();
+        forwardFillAnimLastNanos = 0L;
+        recomputeAllMissing();
+        recomputeCachedDimensions();
     }
 
     // ==================== 优化 #1：物品名称缓存 ====================
@@ -108,6 +137,10 @@ public class MaterialListHudRenderer {
         cachedMaxSuffixW = 0;
         cachedFontSize = -1;
         cachedMaxLines = -1;
+        cachedVisibleIndices = new int[0];
+        cachedForwardFill = false;
+        forwardFillRowY.clear();
+        forwardFillAnimLastNanos = 0L;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         cachedBgAlpha = -1;}
 //#endif
@@ -129,6 +162,12 @@ public class MaterialListHudRenderer {
     private static int cachedMaxSuffixW = 0;   // 盒/组后缀最大宽度
     private static int cachedFontSize = -1, cachedMaxLines = -1, cachedBgAlpha = -1;
     private static int cachedCurrentPage = -1;
+    /** 前移填补模式下当前实际渲染的条目下标（缓存，背包变化时重算） */
+    private static int[] cachedVisibleIndices = new int[0];
+    private static boolean cachedForwardFill = false;
+    /** 前移填补模式的「波纹」动画：条目下标 → 当前动画 Y 坐标 */
+    private static final java.util.Map<Integer, Float> forwardFillRowY = new java.util.HashMap<>();
+    private static long forwardFillAnimLastNanos = 0L;
     private static float cachedScale = 1.0f;
     private static boolean cachedShowBox = false, cachedShowGroup = false;
 
@@ -137,14 +176,14 @@ public class MaterialListHudRenderer {
 
     // ==================== 优化 #8：分页懒刷新 ====================
     private static boolean needsFullRefresh = false;
-    private static int refreshCounter = 0;
-    private static final int FULL_REFRESH_INTERVAL = 5; // 每5次刷新同步一次非当前页
 
     // ==================== 事件驱动缺失数量缓存 ====================
     // 只在背包变化时扫描一次，所有 hudItems 的 missing 直接从缓存读取
     private static Map<Item, Integer> lastKnownInventory = new HashMap<>();
     private static int lastInventoryHash = 0;
     private static int lastLightHash = 0;
+    /** 【是否计算背包数据】上次观察到的状态，切换后立即重算 HUD */
+    private static Boolean lastCountInventoryEnabled = null;
 
     // ==================== 调试计数器 ====================
     private static int totalAttempts = 0;
@@ -198,10 +237,11 @@ public class MaterialListHudRenderer {
         lastRefreshTime = now;
 
         totalAttempts++;
+        boolean forced = needsFullRefresh || isForwardFill();
 
         // 优化 #1：轻量哈希（36槽位，不展开潜影盒）快速判断物品栏是否变化
         int lightHash = computeLightInventoryHash();
-        if (lightHash == lastLightHash && lastLightHash != 0) {
+        if (!forced && lightHash == lastLightHash && lastLightHash != 0) {
             totalSkipped++;
             return;
         }
@@ -212,38 +252,42 @@ public class MaterialListHudRenderer {
         int newHash = computeInventoryHash(inventory);
 
         // 优化 #2：完整哈希校验（含潜影盒），确定物品栏真的变了
-        if (newHash == lastInventoryHash && lastInventoryHash != 0) {
+        // 翻页等强制刷新场景必须继续，否则另一页会一直保留旧的缺失数量
+        if (!forced && newHash == lastInventoryHash && lastInventoryHash != 0) {
             return; // 仅潜影盒内部变化导致轻量哈希不同，但展开后内容相同 → 跳过
         }
         lastInventoryHash = newHash;
         lastKnownInventory = inventory;
+        needsFullRefresh = false;
         totalUpdates++;
 
         // 调试日志：每次实际更新都输出
         LitematListMod.LOGGER.info("[HUD] 更新 #{}/{} (跳过 {}), 物品栏哈希={}, 材料数={}, 当前页={}",
                 totalUpdates, totalAttempts, totalSkipped, newHash, hudItems.size(), currentPage);
 
-        refreshCounter++;
-        int maxLines = MaterialDataStore.persistedHudMaxLines;
-        int startIdx = currentPage * maxLines;
-        int endIdx = Math.min(startIdx + maxLines, hudItems.size());
-
-        boolean fullRefresh = needsFullRefresh || (refreshCounter % FULL_REFRESH_INTERVAL == 0);
-        if (needsFullRefresh) needsFullRefresh = false;
-
-        if (fullRefresh) {
-            for (HudItem hi : hudItems) {
-                int have = lastKnownInventory.getOrDefault(hi.stack.getItem(), 0);
-                hi.missing = Math.max(0, hi.totalCount - have);
-            }
-        } else {
-            for (int i = startIdx; i < endIdx; i++) {
-                HudItem hi = hudItems.get(i);
-                int have = lastKnownInventory.getOrDefault(hi.stack.getItem(), 0);
-                hi.missing = Math.max(0, hi.totalCount - have);
-            }
-        }
+        // 背包变化会影响所有分页，必须全量重算；只刷新当前页会导致其他页数据永远不同步
+        recomputeAllMissing();
         recomputeCachedDimensions();
+    }
+
+    /** HUD 的「背包已有」：仅在【是否计算背包数据】开启时统计玩家背包 */
+    private static int getInventoryHave(Item item) {
+        if (!Configs.FeatureToggles.COUNT_INVENTORY_MATERIALS.getBooleanValue()) return 0;
+        return lastKnownInventory.getOrDefault(item, 0);
+    }
+
+    /** HUD 的「已有」= 背包 + 已分配给当前上传列表的备货区域缓存 */
+    private static int getStockingHave(Item item) {
+        MaterialListScreen.LoadedEntry uploaded = MaterialListScreen.getUploadedEntry();
+        if (uploaded == null) return 0;
+        if (uploaded.isProject()) {
+            return com.litematlist.stocking.StockingManager.getItemCountForProject(
+                    uploaded.name(), MaterialListScreen.getProjectEntries(uploaded.name()), item);
+        }
+        if (uploaded.filePath() != null) {
+            return com.litematlist.stocking.StockingManager.getItemCountForPath(uploaded.filePath(), item);
+        }
+        return 0;
     }
 
     /**
@@ -292,8 +336,9 @@ public class MaterialListHudRenderer {
         // 计算材料结构哈希（用于增量更新判定）
         String currentHash = computeMaterialHash(materials, ignored, hideNoMissing, sortName, pinned, uploaded.filePath());
 
-        // 结构未变——仅更新 missing（由 updateMissingCounts 保证最新）
+        // 结构未变——仅更新 missing
         if (!hudItems.isEmpty() && currentHash.equals(lastMaterialHash)) {
+            recomputeAllMissing();
             recomputeCachedDimensions();
             return;
         }
@@ -329,7 +374,8 @@ public class MaterialListHudRenderer {
         for (Map.Entry<Item, Integer> e : mergedTotals.entrySet()) {
             Item item = e.getKey();
             int total = e.getValue();
-            int have = lastKnownInventory.getOrDefault(item, 0);
+            int have = getInventoryHave(item);
+            have += getStockingHave(item);
             int missing = Math.max(0, total - have);
             if (hideNoMissing && missing == 0) continue;
             ItemStack stack = new ItemStack(item);
@@ -359,7 +405,17 @@ public class MaterialListHudRenderer {
         currentPage = Math.min(currentPage, totalPages - 1);
 
         // 优化 #3：预计算尺寸
+        recomputeAllMissing();
         recomputeCachedDimensions();
+    }
+
+    /** 用当前背包 + 备货区域重新计算所有 HUD 条目的缺失数量 */
+    private static void recomputeAllMissing() {
+        for (HudItem hi : hudItems) {
+            int have = getInventoryHave(hi.stack.getItem());
+            have += getStockingHave(hi.stack.getItem());
+            hi.missing = Math.max(0, hi.totalCount - have);
+        }
     }
 
     /**
@@ -394,10 +450,38 @@ public class MaterialListHudRenderer {
         cachedCustomFormat = customFormat;
         cachedFormatSegments = formatSegments;
 
-        int startIdx = currentPage * maxLines;
-        int endIdx = Math.min(startIdx + maxLines, hudItems.size());
+        boolean forwardFill = isForwardFill();
+        cachedForwardFill = forwardFill;
+        // 分页信息：前移填补模式按「缺失数量 > 0 的条目」计算，普通模式按全部条目计算
+        int startIdx;
+        int endIdx;
+        int pageTotal;
+        if (forwardFill) {
+            // 先过滤掉缺失数量为 0 的条目，再按当前页截取 → 既支持前移填补，也支持翻页查看未显示的条目
+            int[] tmp = new int[hudItems.size()];
+            int n = 0;
+            for (int i = 0; i < hudItems.size(); i++) {
+                if (hudItems.get(i).missing > 0) tmp[n++] = i;
+            }
+            int totalPages = Math.max(1, (n + maxLines - 1) / maxLines);
+            if (currentPage >= totalPages) currentPage = totalPages - 1;
+            if (currentPage < 0) currentPage = 0;
+            startIdx = currentPage * maxLines;
+            endIdx = Math.min(startIdx + maxLines, n);
+            int[] page = new int[Math.max(0, endIdx - startIdx)];
+            for (int k = startIdx; k < endIdx; k++) page[k - startIdx] = tmp[k];
+            cachedVisibleIndices = page;
+            pageTotal = n;
+        } else {
+            startIdx = currentPage * maxLines;
+            endIdx = Math.min(startIdx + maxLines, hudItems.size());
+            int[] tmp = new int[Math.max(0, endIdx - startIdx)];
+            for (int i = startIdx; i < endIdx; i++) tmp[i - startIdx] = i;
+            cachedVisibleIndices = tmp;
+            pageTotal = hudItems.size();
+        }
 
-        if (endIdx <= startIdx) {
+        if (cachedVisibleIndices.length == 0) {
             cachedTotalW = 0; cachedTotalH = 0;
             cachedLineHeight = 0; cachedIconSize = 0;
             cachedPageText = "";
@@ -409,6 +493,10 @@ public class MaterialListHudRenderer {
             cachedPipedMaxW = new int[0];
             cachedShowBox = MaterialDataStore.persistedHudShowBox;
             cachedShowGroup = MaterialDataStore.persistedHudShowGroup;
+            cachedFontSize = fontSize;
+            cachedMaxLines = maxLines;
+            cachedBgAlpha = bgAlpha;
+            cachedCurrentPage = currentPage;
             return;
         }
 
@@ -428,7 +516,7 @@ public class MaterialListHudRenderer {
             boolean rightAligned = hudAnchor() == 2 || hudAnchor() == 3;
             if (segCount <= 2) {
                 // 没有 | 或只有一个 |：不存在被两个 | 夹住的片段，全部按自然宽度排列
-                for (int i = startIdx; i < endIdx; i++) {
+                for (int i : cachedVisibleIndices) {
                     HudItem hi = hudItems.get(i);
                     int rowW = 0;
                     for (HudFormatSegment segment : formatSegments) {
@@ -438,7 +526,7 @@ public class MaterialListHudRenderer {
                 }
             } else {
                 // 前缀与各 |...| 片段：记录当前页的最大宽度作为对齐基准
-                for (int i = startIdx; i < endIdx; i++) {
+                for (int i : cachedVisibleIndices) {
                     HudItem hi = hudItems.get(i);
                     int prefixW = measureHudSegment(formatSegments.get(0), hi, client.textRenderer, scale, iconSize);
                     if (prefixW > prefixMaxW) prefixMaxW = prefixW;
@@ -448,7 +536,7 @@ public class MaterialListHudRenderer {
                     }
                 }
                 int lastPiped = segCount - 2;
-                for (int i = startIdx; i < endIdx; i++) {
+                for (int i : cachedVisibleIndices) {
                     HudItem hi = hudItems.get(i);
                     int rowW = prefixMaxW;
                     for (int s = 1; s <= lastPiped; s++) {
@@ -463,7 +551,7 @@ public class MaterialListHudRenderer {
                 }
             }
         } else {
-            for (int i = startIdx; i < endIdx; i++) {
+            for (int i : cachedVisibleIndices) {
                 int w = (int)(client.textRenderer.getWidth(hudItems.get(i).name) * scale);
                 if (w > maxNameW) maxNameW = w;
                 int nw = (int)(client.textRenderer.getWidth(String.valueOf(hudItems.get(i).missing)) * scale);
@@ -477,7 +565,8 @@ public class MaterialListHudRenderer {
         // 优化 #2：HUD 高度固定 = 字体大小 × 写入行数（无论实际有几行可见）
         int totalH = maxLines * lineHeight + 4;
 
-        String pageText = (startIdx + 1) + "-" + endIdx + "/" + hudItems.size();
+        // 页码：两种模式都显示（前移填补模式下按缺失>0的条目数计算）
+        String pageText = (startIdx + 1) + "-" + endIdx + "/" + pageTotal;
         int pageW = (int)(client.textRenderer.getWidth(pageText) * scale);
         int pageH = (int)(8 * scale);
         totalH += pageH + 2;
@@ -891,9 +980,11 @@ public class MaterialListHudRenderer {
                 case NAME -> {
                     String text = item.name;
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    drawScaledText(context, tr, text, cursorX, textY, 0xFFFFFFFF, fontScale);
+                    drawScaledText(context, tr, text, cursorX, textY,
+                            Configs.Colors.HUD_NAME.getIntegerValue(), fontScale);
 //#elseif MC == 11701 || MC == 11904
-//$$                    drawScaledText(matrices, tr, text, cursorX, textY, 0xFFFFFFFF, fontScale);
+//$$                    drawScaledText(matrices, tr, text, cursorX, textY,
+//$$                            Configs.Colors.HUD_NAME.getIntegerValue(), fontScale);
 //#endif
                     cursorX += (int)(tr.getWidth(text) * fontScale);
                 }
@@ -1048,16 +1139,8 @@ public class MaterialListHudRenderer {
         List<LitematicReader.MaterialEntry> cached = MaterialDataStore.getImportedMaterials().get(filePath);
         if (cached != null) return cached;
 
-        String fileName = filePath.getFileName().toString().toLowerCase();
-        if (fileName.endsWith(".litematic")) {
-            // 走注入器缓存加载：「同步投影渲染层」开启时对「从投影同步」条目自动应用层级过滤
-            return MaterialListInjector.loadMaterialsCached(filePath);
-        }
-
-        MaterialListImporter.ImportResult result = MaterialListImporter.importFromFile(filePath);
-        if (result != null) return result.materials();
-
-        return null;
+        // 统一走注入器的缓存加载：.litematic / .schem / .nbt / .schematic / txt / json / csv 全覆盖
+        return MaterialListInjector.loadMaterialsCached(filePath);
     }
 
     private static List<LitematicReader.MaterialEntry> getProjectMaterials(MaterialListScreen.LoadedEntry projectEntry) {
@@ -1112,6 +1195,16 @@ public class MaterialListHudRenderer {
         if (MinecraftClient.getInstance().options.hudHidden) return;
         if (hudItems.isEmpty()) return;
 
+        // 【是否计算背包数据】开关切换后立即重算，无需等待背包变化
+        boolean countInventory = Configs.FeatureToggles.COUNT_INVENTORY_MATERIALS.getBooleanValue();
+        if (lastCountInventoryEnabled == null) {
+            lastCountInventoryEnabled = countInventory;
+        } else if (lastCountInventoryEnabled.booleanValue() != countInventory) {
+            lastCountInventoryEnabled = countInventory;
+            recomputeAllMissing();
+            recomputeCachedDimensions();
+        }
+
         int x = getEffectiveHudX();
         int y = getEffectiveHudY();
 
@@ -1121,16 +1214,15 @@ public class MaterialListHudRenderer {
         int bgAlpha = Math.max(0, Math.min(100, MaterialDataStore.persistedHudBgAlpha));
         if (fontSize != cachedFontSize || maxLines != cachedMaxLines
                 || bgAlpha != cachedBgAlpha || currentPage != cachedCurrentPage
+                || isForwardFill() != cachedForwardFill
                 || MaterialDataStore.persistedHudShowBox != cachedShowBox
                 || MaterialDataStore.persistedHudShowGroup != cachedShowGroup
                 || getHudFormat().equals(cachedFormatString) == false) {
             recomputeCachedDimensions();
         }
 
+        if (cachedVisibleIndices.length == 0) return;
         if (cachedTotalW <= 0 || cachedTotalH <= 0) return;
-
-        int startIdx = currentPage * maxLines;
-        int endIdx = Math.min(startIdx + maxLines, hudItems.size());
 
         MinecraftClient client = MinecraftClient.getInstance();
 
@@ -1150,10 +1242,33 @@ public class MaterialListHudRenderer {
         // 图标等比缩放到与文字同高；文字按 fontScale 缩放，使「字号设置」真正生效，
         // 并继承游戏 GUI 缩放（HUD 绘制在 GUI 缩放坐标系中）→ 实际大小 = UI大小 × 字号倍率。
         int visibleLine = 0;
-        for (int i = startIdx; i < endIdx; i++) {
+        // 前移填补模式：条目目标行位置变化时平滑过渡（波纹前移/删除）
+        float rowAnimFactor = 1.0f;
+        java.util.HashSet<Integer> rowStillVisible = null;
+        if (cachedForwardFill) {
+            long now = System.nanoTime();
+            float dt = forwardFillAnimLastNanos == 0L ? 0.05f
+                    : Math.min(0.25f, (now - forwardFillAnimLastNanos) / 1.0e9f);
+            forwardFillAnimLastNanos = now;
+            rowAnimFactor = 1.0f - (float) Math.exp(-dt * 18.0f);
+            rowStillVisible = new java.util.HashSet<>();
+        } else if (forwardFillAnimLastNanos != 0L || !forwardFillRowY.isEmpty()) {
+            forwardFillAnimLastNanos = 0L;
+            forwardFillRowY.clear();
+        }
+        for (int i : cachedVisibleIndices) {
             HudItem hi = hudItems.get(i);
-            int lineY = y + 2 + visibleLine * cachedLineHeight;
+            int targetLineY = y + 2 + visibleLine * cachedLineHeight;
             visibleLine++;
+            int lineY = targetLineY;
+            if (rowStillVisible != null) {
+                rowStillVisible.add(i);
+                Float prevY = forwardFillRowY.get(i);
+                float curY = prevY == null ? targetLineY : prevY + (targetLineY - prevY) * rowAnimFactor;
+                if (Math.abs(targetLineY - curY) < 0.5f) curY = targetLineY;
+                forwardFillRowY.put(i, curY);
+                lineY = Math.round(curY);
+            }
             if (cachedCustomFormat) {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 drawCustomHudRow(context, client, hi, x + 2, lineY + 1, fontScale);
@@ -1188,7 +1303,8 @@ public class MaterialListHudRenderer {
 //#elseif MC == 11701 || MC == 11904
 //$$            drawScaledText(matrices, client.textRenderer, hi.name,
 //#endif
-                    x + 2 + cachedIconSize + 4, lineY + 1, 0xFFFFFFFF, fontScale);
+                    x + 2 + cachedIconSize + 4, lineY + 1,
+                    Configs.Colors.HUD_NAME.getIntegerValue(), fontScale);
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
 //#endif
@@ -1208,15 +1324,18 @@ public class MaterialListHudRenderer {
 //#endif
                     countLeftX, lineY + 1, fontScale);
         }
+        if (rowStillVisible != null) forwardFillRowY.keySet().retainAll(rowStillVisible);
 
-        // 页码
-        int pageY = y + 2 + maxLines * cachedLineHeight + 2;
+        // 页码（前移填补模式下按缺失>0的条目数计算页数）
+        {
+            int pageY = y + 2 + maxLines * cachedLineHeight + 2;
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawScaledText(context, client.textRenderer, cachedPageText,
+            drawScaledText(context, client.textRenderer, cachedPageText,
 //#elseif MC == 11701 || MC == 11904
 //$$        drawScaledText(matrices, client.textRenderer, cachedPageText,
 //#endif
-                x + (cachedTotalW - cachedPageW) / 2, pageY, 0xFFAAAAAA, fontScale);
+                    x + (cachedTotalW - cachedPageW) / 2, pageY, 0xFFAAAAAA, fontScale);
+        }
     }
 
     /** 绘制按 fontScale 缩放的文字（fontScale==1 时走最快路径）。 */

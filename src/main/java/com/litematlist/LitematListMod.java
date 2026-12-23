@@ -158,10 +158,33 @@ public class LitematListMod implements ModInitializer, ClientModInitializer, IIn
         // 加载持久化数据（替换映射和忽略物品）
         // 持久化数据将在玩家加入世界时加载（按世界隔离）
         MaterialDataStore.initPersistence();
+        // 容器缓存有效时间（箱子追踪）
+        com.litematlist.stocking.ChestCacheSettings.load();
 
         InitializationHandler.getInstance().registerInitializationHandler(this);
 
+        // 与 Litematica Container Filler 共用 L+C：其配置界面初始化时若组合键仍按住，
+        // 说明是同一个按键组合触发的 → 抢占为本模组主界面
+        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (isConflictScreen(screen) && isMainGuiComboHeld(client)) {
+                mainGuiReclaimTicks = Math.max(mainGuiReclaimTicks, 5);
+            }
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // 快捷键冲突保护：其他模组若抢先打开了它的界面，在随后几 tick 内抢回本模组主界面
+            if (mainGuiReclaimTicks > 0) {
+                mainGuiReclaimTicks--;
+                if (!(MinecraftClient.getInstance().currentScreen instanceof MaterialListScreen)) {
+                    MinecraftClient.getInstance().setScreen(new MaterialListScreen());
+                }
+            }
+            // Container Filler 与本模组共用 L+C：其配置界面打开时若组合键仍按住，则抢回主界面
+            if (isConflictScreen(MinecraftClient.getInstance().currentScreen)
+                    && isMainGuiComboHeld(MinecraftClient.getInstance())) {
+                MinecraftClient.getInstance().setScreen(new MaterialListScreen());
+                mainGuiReclaimTicks = 5;
+            }
             if (Hotkeys.OPEN_MAIN_GUI.getKeybind().isPressed()) {
                 MinecraftClient.getInstance().setScreen(new MaterialListScreen());
             }
@@ -754,6 +777,8 @@ public class LitematListMod implements ModInitializer, ClientModInitializer, IIn
 
     /** 每客户端 tick 检查各材料列表的「快捷打开」快捷键 */
     private void handleEntryHotkeys(MinecraftClient client) {
+        // 备货区域条目的快捷打开
+        com.litematlist.stocking.StockingManager.handleHotkeys(client);
         java.util.List<MaterialListScreen.LoadedEntry> entries = MaterialListScreen.getLoadedEntries();
         if (entries.isEmpty()) return;
 
@@ -795,6 +820,26 @@ public class LitematListMod implements ModInitializer, ClientModInitializer, IIn
         }
     }
 
+    /** 是否为与本模组快捷键冲突的模组界面（Litematica Container Filler） */
+    private static boolean isConflictScreen(net.minecraft.client.gui.screen.Screen screen) {
+        return screen != null && screen.getClass().getName().startsWith(CONFLICT_SCREEN_PREFIX);
+    }
+
+    /** 本模组主界面快捷键当前是否全部按住（直接读取物理按键状态，绕过 malilib 的界面上下文限制） */
+    private static boolean isMainGuiComboHeld(MinecraftClient client) {
+        java.util.List<Integer> keys = Hotkeys.OPEN_MAIN_GUI.getKeybind().getKeys();
+        if (keys.isEmpty() || client == null) return false;
+        for (int key : keys) {
+            if (key < 0) return false;
+//#if MC == 12110 || MC == 12111
+            if (!net.minecraft.client.util.InputUtil.isKeyPressed(client.getWindow(), key)) return false;
+//#else
+//$$            if (!net.minecraft.client.util.InputUtil.isKeyPressed(client.getWindow().getHandle(), key)) return false;
+//#endif
+        }
+        return true;
+    }
+
     private IKeybind buildEntryHotkey(String hotkey) {
         try {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -807,6 +852,11 @@ public class LitematListMod implements ModInitializer, ClientModInitializer, IIn
             return null;
         }
     }
+
+    /** 与本模组主界面快捷键冲突的模组界面（Litematica Container Filler 配置界面） */
+    private static final String CONFLICT_SCREEN_PREFIX = "com.mimicenzymes.litematicafiller";
+    /** 快捷键冲突时，持续若干 tick 抢回主界面 */
+    private static int mainGuiReclaimTicks = 0;
 
     @Override
     public void registerModHandlers() {
@@ -826,6 +876,14 @@ public class LitematListMod implements ModInitializer, ClientModInitializer, IIn
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$                InputEventHandler.getKeybindManager().registerKeybindProvider(this);
 //#endif
+        // 默认快捷键与其他模组冲突时，保证本模组主界面优先
+        Hotkeys.OPEN_MAIN_GUI.getKeybind().setCallback((action, key) -> {
+            if (action == fi.dy.masa.malilib.hotkeys.KeyAction.PRESS) {
+                MinecraftClient.getInstance().setScreen(new MaterialListScreen());
+                mainGuiReclaimTicks = 5;
+            }
+            return true;
+        });
         LOGGER.info("LitematListMod 已注册 MaLib 处理器（Config + ConfigScreen + Keybind）");
     }
 

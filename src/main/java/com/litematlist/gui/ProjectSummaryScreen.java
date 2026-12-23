@@ -76,6 +76,8 @@ import net.minecraft.client.input.CharInput;
 //#endif
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.block.BlockState;
 //#if MC == 12110 || MC == 12111
 import com.litematlist.PinyinSearch;
 //#endif
@@ -157,6 +159,8 @@ public class ProjectSummaryScreen extends GuiBase {
 //$$    // ---- 宸插拷鐣?----
 //#endif
     private final Set<String> currentIgnored = new HashSet<>();
+    /** 手动添加来源被忽略的键（manualKey + "|" + 物品键），仅对当前界面生效 */
+    private static final Set<String> manuallyIgnored = new HashSet<>();
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     private final Set<String> expandedItems = new HashSet<>(); // 记录展开的物品（稳定键）
 //#endif
@@ -302,11 +306,17 @@ public class ProjectSummaryScreen extends GuiBase {
         final String key;        // 稳定键：普通=替换后物品ID；精确=精确ID
         final boolean exact;     // 是否为精确物品来源
         final ItemStack exactStack; // 精确物品堆叠（普通为 null）
+        final String manualKey;  // 手动添加来源的存储键（非手动来源为 null）
         SourceEntry(String listName, int count, Item item, Item originalItem, Path filePath,
                     String key, boolean exact, ItemStack exactStack) {
+            this(listName, count, item, originalItem, filePath, key, exact, exactStack, null);
+        }
+        SourceEntry(String listName, int count, Item item, Item originalItem, Path filePath,
+                    String key, boolean exact, ItemStack exactStack, String manualKey) {
             this.listName = listName; this.count = count; this.item = item;
             this.originalItem = originalItem; this.filePath = filePath;
             this.key = key; this.exact = exact; this.exactStack = exactStack;
+            this.manualKey = manualKey;
         }
     }
 
@@ -338,6 +348,12 @@ public class ProjectSummaryScreen extends GuiBase {
         int getRowHeight() { return ROW_HEIGHT + (expanded ? (int) sources.stream().filter(s -> !isSourceIgnored(s)).count() * ROW_HEIGHT : 0); }
 
         boolean isSourceIgnored(SourceEntry src) {
+            if (src.manualKey != null) {
+                return manuallyIgnored.contains(src.manualKey + "|" + src.key);
+            }
+            if (src.filePath == null) {
+                return false; // 项目级「手动添加」来源没有对应文件，不参与忽略
+            }
             if (src.exact) {
                 // 精确物品：忽略状态按精确ID存放在子列表的精确忽略集合中
                 return MaterialDataStore.getExactIgnoredForPath(src.filePath).contains(src.key);
@@ -418,17 +434,42 @@ public class ProjectSummaryScreen extends GuiBase {
 
         int buttonY = this.height - 38;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 【刷新列表】按钮
+        // 左下角【添加物品】按钮
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 銆愬埛鏂板垪琛ㄣ€戞寜閽?
+//$$        // 左下角【添加物品】按钮
 //#endif
-        ButtonGeneric refreshBtn = new ButtonGeneric(20, buttonY, 80, 20, I18n.tr("litematlist.button.refresh_list"));
+        String addItemLabel = I18n.tr("litematlist.button.add_item");
+        int addItemW = Math.max(80, this.textRenderer.getWidth(addItemLabel) + 16);
+        ButtonGeneric addItemBtn = new ButtonGeneric(20, buttonY, addItemW, 20, addItemLabel);
+        addItemBtn.setRenderDefaultBackground(true);
+        this.addButton(addItemBtn, (IButtonActionListener) (btn, mb) ->
+                MinecraftClient.getInstance().setScreen(new com.litematlist.preview.FillBlockPickerScreen(
+                        this, this::onBlockPicked, true)));
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        // 【刷新列表】按钮（原左下方位置的水平镜像）
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$        // 【刷新列表】按钮（原左下方位置的水平镜像）
+//#endif
+        String refreshLabel = I18n.tr("litematlist.button.refresh_list");
+        int refreshW = Math.max(80, this.textRenderer.getWidth(refreshLabel) + 16);
+        ButtonGeneric refreshBtn = new ButtonGeneric(this.width - 20 - refreshW, buttonY, refreshW, 20, refreshLabel);
         refreshBtn.setRenderDefaultBackground(true);
         this.addButton(refreshBtn, (IButtonActionListener) (btn, mb) -> { loaded = false; initGui(); });
 
         ButtonGeneric backButton = new ButtonGeneric(this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
         backButton.setRenderDefaultBackground(true);
         this.addButton(backButton, (IButtonActionListener) (btn, mb) -> MinecraftClient.getInstance().setScreen(parent));
+        if (com.litematlist.stocking.StockingManager.hasBindingForProject(projectName, projectEntries)) {
+            String unbindLabel = I18n.tr("litematlist.button.cancel_stocking");
+            int unbindW = Math.max(90, this.textRenderer.getWidth(unbindLabel) + 16);
+            ButtonGeneric unbindBtn = new ButtonGeneric(this.width / 2 + 65, buttonY, unbindW, 20, unbindLabel);
+            unbindBtn.setRenderDefaultBackground(true);
+            this.addButton(unbindBtn, (IButtonActionListener) (btn, mb) -> {
+                com.litematlist.stocking.StockingManager.unbindForProject(projectName, projectEntries);
+                initGui();
+            });
+        }
 
         boolean isEmpty = projectEntries.isEmpty();
 
@@ -646,6 +687,45 @@ public class ProjectSummaryScreen extends GuiBase {
 //#endif
     }
 
+    /** 来源是否来自玩家导入的材料列表文件（txt/json/csv） */
+    private static boolean isImportedSource(SourceEntry src) {
+        return isImportedPath(src.filePath);
+    }
+
+    /** 路径是否为玩家导入的材料列表文件（txt/json/csv） */
+    private static boolean isImportedPath(Path path) {
+        if (path == null) {
+            return false;
+        }
+        String name = path.getFileName().toString().toLowerCase();
+        return name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".csv");
+    }
+
+    /** 修改数量使用的稳定物品键（与【查看材料列表】一致：精确物品用精确ID，普通物品用原始物品ID） */
+    private static String sourceCountKey(SourceEntry src) {
+        return src.exact ? "exact:" + src.key : originalItemKey(src.originalItem);
+    }
+
+    /** 原始物品的注册ID（用于读取玩家修改过的来源数量） */
+    private static String originalItemKey(Item item) {
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        return Registries.ITEM.getId(item).toString();
+//#elseif MC == 11701
+//$$        return Registry.ITEM.getId(item).toString();
+//#endif
+    }
+
+    /** 应用玩家修改过的项目总计数量 */
+    private void applyMaterialCountOverride(MergedRow row) {
+        if (!Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
+            return;
+        }
+        Integer override = MaterialDataStore.getMaterialCountOverride("project:" + projectName, row.key);
+        if (override != null) {
+            row.totalCount = Math.max(0, override);
+        }
+    }
+
     private void loadMergedMaterials() {
         rows.clear();
         Map<String, List<SourceEntry>> sourceMap = new LinkedHashMap<>();
@@ -658,14 +738,17 @@ public class ProjectSummaryScreen extends GuiBase {
 
         for (MaterialListScreen.LoadedEntry entry : projectEntries) {
             Path filePath = entry.filePath();
-            if (filePath == null) continue;
+            if (filePath == null && !entry.manualList) continue;
             String listName = entry.name();
             if (MaterialListScreen.isTxtEntry(entry)) listName += "（txt）";
             else if (MaterialListScreen.isJsonEntry(entry)) listName += "（JSON）";
+            String listKey = filePath != null ? filePath.toString() : "manual:" + entry.name();
 
             try {
                 List<LitematicReader.MaterialEntry> entries;
-                if (MaterialDataStore.getImportedMaterials().containsKey(filePath)) {
+                if (filePath == null) {
+                    entries = java.util.Collections.emptyList();
+                } else if (MaterialDataStore.getImportedMaterials().containsKey(filePath)) {
                     entries = MaterialDataStore.getImportedMaterials().get(filePath);
                 } else if (filePath.toString().toLowerCase().endsWith(".txt") || filePath.toString().toLowerCase().endsWith(".json") || filePath.toString().toLowerCase().endsWith(".csv")) {
                     MaterialListImporter.ImportResult result = MaterialListImporter.importFromFile(filePath);
@@ -679,8 +762,13 @@ public class ProjectSummaryScreen extends GuiBase {
                         // 精确物品（带非默认组件的特殊物品）：按精确ID独立成行，保留精确信息不塌缩进基础物品
                         String key = me.blockName();
                         ItemStack exactStack = me.toItemStack();
+                        int exactCount = me.totalCount();
+                        if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue() && isImportedPath(filePath)) {
+                            Integer ov = MaterialDataStore.getMaterialCountOverride(filePath.toString(), "exact:" + key);
+                            if (ov != null) exactCount = Math.max(0, ov);
+                        }
                         sourceMap.computeIfAbsent(key, k -> new ArrayList<>())
-                                .add(new SourceEntry(listName, me.totalCount(), me.item(), me.item(), filePath, key, true, exactStack));
+                                .add(new SourceEntry(listName, exactCount, me.item(), me.item(), filePath, key, true, exactStack));
                         exactKeys.add(key);
                         keyCategory.merge(key, me.category(), Math::min);
                         rowItems.putIfAbsent(key, me.item());
@@ -700,15 +788,28 @@ public class ProjectSummaryScreen extends GuiBase {
 //$$                    String key = Registry.ITEM.getId(item).toString();
 //#endif
                     keyCategory.merge(key, me.category(), Math::min);
+                    int sourceCount = me.totalCount();
+                    if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue() && isImportedPath(filePath)) {
+                        Integer ov = MaterialDataStore.getMaterialCountOverride(
+                                filePath.toString(), originalItemKey(originalItem));
+                        if (ov != null) sourceCount = Math.max(0, ov);
+                    }
                     sourceMap.computeIfAbsent(key, k -> new ArrayList<>())
-                            .add(new SourceEntry(listName, me.totalCount(), item, originalItem, filePath, key, false, null));
+                            .add(new SourceEntry(listName, sourceCount, item, originalItem, filePath, key, false, null));
                     itemNames.putIfAbsent(key, item.getName().getString());
                     rowItems.putIfAbsent(key, item);
                 }
+                // 该列表玩家手动添加的物品：作为独立来源参与折叠
+                addManualSources(sourceMap, itemNames, rowItems, keyCategory, listKey,
+                        I18n.tr("litematlist.label.manual_source") + " · " + entry.name());
             } catch (Exception e) {
                 LitematListMod.LOGGER.error("合并材料列表失败: {}", filePath, e);
             }
         }
+
+        // 项目级手动添加的物品
+        addManualSources(sourceMap, itemNames, rowItems, keyCategory,
+                "project:" + projectName, I18n.tr("litematlist.label.manual_source"));
 
         currentIgnored.clear();
         currentPinned.clear();
@@ -776,16 +877,94 @@ public class ProjectSummaryScreen extends GuiBase {
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$        // 鍒濆鎸夋€昏鏁伴噺浠庨珮鍒颁綆鎺掑垪
 //#endif
+        // 应用玩家修改过的总计数量
+        for (MergedRow row : rows) {
+            applyMaterialCountOverride(row);
+        }
         // 初始顺序：分类优先（建筑材料→容器数据→实体数据→实体容器数据），组内按总计数量从高到低
         rows.sort(Comparator.comparingInt((MergedRow r) -> r.category)
                 .thenComparing(Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed()));
         LitematListMod.LOGGER.info("合并项目材料: {} 种物品, 忽略: {}", rows.size(), currentIgnored.size());
     }
 
+    /** 将某个存储键下的手动添加材料作为来源加入合并表 */
+    private void addManualSources(Map<String, List<SourceEntry>> sourceMap,
+                                  Map<String, String> itemNames,
+                                  Map<String, Item> rowItems,
+                                  Map<String, Integer> keyCategory,
+                                  String manualKey, String sourceLabel) {
+        Map<String, Integer> manual = MaterialDataStore.getManualMaterials(manualKey);
+        for (Map.Entry<String, Integer> e : manual.entrySet()) {
+            int count = e.getValue() == null ? 0 : e.getValue();
+            if (count <= 0) continue;
+            Item item = itemFromId(e.getKey());
+            if (item == null || item == Items.AIR) continue;
+            String key = e.getKey();
+            sourceMap.computeIfAbsent(key, k -> new ArrayList<>())
+                    .add(new SourceEntry(sourceLabel, count, item, item, null, key, false, null, manualKey));
+            itemNames.putIfAbsent(key, item.getName().getString());
+            rowItems.putIfAbsent(key, item);
+            keyCategory.putIfAbsent(key, LitematicReader.MaterialEntry.CATEGORY_BUILDING);
+        }
+    }
+
+    /** 按注册ID解析物品（无效或不存在时返回 null） */
+    private static Item itemFromId(String itemId) {
+        try {
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            Identifier id = Identifier.tryParse(itemId);
+            return id == null ? null : Registries.ITEM.get(id);
+//#elseif MC == 11701
+//$$            Identifier id = Identifier.tryParse(itemId);
+//$$            return id == null ? null : Registry.ITEM.get(id);
+//#elseif MC == 11904 || MC == 12001
+//$$            Identifier id = Identifier.tryParse(itemId);
+//$$            return id == null ? null : Registries.ITEM.get(id);
+//#endif
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 物品注册ID（用于手动物品的稳定键） */
+    private static String itemKey(Item item) {
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        Identifier id = Registries.ITEM.getId(item);
+//#elseif MC == 11701
+//$$        Identifier id = Registry.ITEM.getId(item);
+//#elseif MC == 11904 || MC == 12001
+//$$        Identifier id = Registries.ITEM.getId(item);
+//#endif
+        return id != null ? id.toString() : "";
+    }
+
+    /** 方块选择器选中后：要求输入数量，并写入项目级手动添加材料 */
+    private void onBlockPicked(net.minecraft.block.BlockState state) {
+        if (state == null) return;
+        Item item = state.getBlock().asItem();
+        if (item == null || item == Items.AIR) {
+            return; // 没有物品形式的方块无法加入材料列表
+        }
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        Identifier id = Registries.ITEM.getId(item);
+//#elseif MC == 11701
+//$$        Identifier id = Registry.ITEM.getId(item);
+//#endif
+        if (id == null) return;
+        String key = id.toString();
+        MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(this, new ItemStack(item),
+                item.getName().getString(), 1, 1, amount -> {
+                    MaterialDataStore.addManualMaterial("project:" + projectName, key, amount);
+                    expandedItems.remove(key); // 添加后保持折叠状态
+                    this.loaded = false;
+                }));
+    }
+
     private void syncIgnoreToSubLists(String key, boolean ignored) {
         for (MergedRow row : rows) {
             if (row.key.equals(key)) {
                 for (SourceEntry src : row.sources) {
+                    if (src.manualKey != null) continue; // 手动添加来源不参与忽略同步
                     if (src.exact) {
                         // 精确物品：同步到子列表的精确忽略集合
                         Set<String> subExact = MaterialDataStore.getExactIgnoredForPath(src.filePath);
@@ -819,6 +998,7 @@ public class ProjectSummaryScreen extends GuiBase {
         for (MergedRow row : rows) {
             if (row.key.equals(key)) {
                 for (SourceEntry src : row.sources) {
+                    if (src.manualKey != null) continue; // 手动添加来源不参与置顶同步
                     if (src.exact) {
                         // 精确物品：同步到子列表的精确置顶集合
                         Set<String> subExact = MaterialDataStore.getExactPinnedForPath(src.filePath);
@@ -852,6 +1032,50 @@ public class ProjectSummaryScreen extends GuiBase {
 //$$            if (rowY + row.getRowHeight() > maxRenderY) break; // 搴曢儴鎸夐挳鍖哄煙锛屼笉鍒涘缓鎸夐挳锛堜笌 render 涓€鑷达級
 //#endif
 
+            // 修改数量按钮：玩家导入列表来源（编辑总计）/ 仅手动添加来源（编辑手动数量）
+            SourceEntry activeManualSource = null;
+            boolean hasActiveImported = false;
+            boolean hasActiveSource = false;
+            boolean allActiveManual = true;
+            for (SourceEntry src : row.sources) {
+                if (row.isSourceIgnored(src)) continue;
+                hasActiveSource = true;
+                if (isImportedSource(src)) hasActiveImported = true;
+                if (src.manualKey != null) {
+                    if (activeManualSource == null) activeManualSource = src;
+                } else {
+                    allActiveManual = false;
+                }
+            }
+            // 多来源（可折叠）行不在折叠状态显示修改数量：改为在展开后的来源行中显示
+            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()
+                    && row.sources.size() == 1
+                    && (hasActiveImported || (hasActiveSource && allActiveManual))) {
+                // 固定位置：统一排在右侧按钮组最左侧（不再随数字长度左右漂移）
+                int modifyX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W - BTN_GAP - BTN_REPLACE_W
+                        - BTN_GAP - BTN_CANCEL_W - BTN_GAP - BTN_IGNORE_W;
+                if (modifyX >= colMissX) {
+                    ButtonGeneric modifyBtn = new ButtonGeneric(modifyX, rowY + 1, BTN_IGNORE_W, 20,
+                            I18n.tr("litematlist.button.modify_count"));
+                    modifyBtn.setRenderDefaultBackground(true);
+                    final MergedRow modifyRow = row;
+                    if (allActiveManual && activeManualSource != null) {
+                        final SourceEntry manualSrc = activeManualSource;
+                        this.addButton(modifyBtn, (IButtonActionListener) (b, mb) ->
+                                MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
+                                        this, new ItemStack(row.item), row.name, manualSrc.count, 0,
+                                        newValue -> MaterialDataStore.setManualMaterialCount(
+                                                manualSrc.manualKey, manualSrc.key, newValue))));
+                    } else {
+                        this.addButton(modifyBtn, (IButtonActionListener) (b, mb) ->
+                                MinecraftClient.getInstance().setScreen(new MaterialCountEditScreen(
+                                        this, modifyRow.totalCount, newTotal ->
+                                                MaterialDataStore.setMaterialCountOverride(
+                                                        "project:" + projectName, modifyRow.key, newTotal))));
+                    }
+                }
+            }
+
             if (row.sources.size() > 1) {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 // 多来源：展开时显示替换/取消替换和忽略按钮
@@ -876,6 +1100,49 @@ public class ProjectSummaryScreen extends GuiBase {
                         int replaceX = ignoreX - BTN_REPLACE_W - BTN_GAP;
                         final MergedRow r = row;
                         final SourceEntry s = src;
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        // 手动添加来源：只显示修改数量按钮
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$                        // 手动添加来源：只显示修改数量按钮
+//#endif
+                        if (src.manualKey != null) {
+                            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
+                                int manualModifyX = replaceX - BTN_CANCEL_W - BTN_GAP - BTN_GAP - BTN_IGNORE_W;
+                                if (manualModifyX >= colMissX) {
+                                    ButtonGeneric manualModifyBtn = new ButtonGeneric(manualModifyX, subY + 1,
+                                            BTN_IGNORE_W, 20, I18n.tr("litematlist.button.modify_count"));
+                                    manualModifyBtn.setRenderDefaultBackground(true);
+                                    final SourceEntry manualSrc = src;
+                                    this.addButton(manualModifyBtn, (IButtonActionListener) (b, mb) ->
+                                            MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
+                                                    this, new ItemStack(row.item), row.name, manualSrc.count, 0,
+                                                    newValue -> MaterialDataStore.setManualMaterialCount(
+                                                            manualSrc.manualKey, manualSrc.key, newValue))));
+                                }
+                            }
+                        } else if (isImportedSource(src)) {
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                            // 玩家导入列表来源：修改该来源自身的数量（原理图来源不可修改）
+//#endif
+                            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
+                                int srcModifyX = replaceX - BTN_CANCEL_W - BTN_GAP - BTN_GAP - BTN_IGNORE_W;
+                                if (srcModifyX >= colMissX) {
+                                    ButtonGeneric srcModifyBtn = new ButtonGeneric(srcModifyX, subY + 1,
+                                            BTN_IGNORE_W, 20, I18n.tr("litematlist.button.modify_count"));
+                                    srcModifyBtn.setRenderDefaultBackground(true);
+                                    final SourceEntry modSrc = src;
+                                    this.addButton(srcModifyBtn, (IButtonActionListener) (b, mb) ->
+                                            MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
+                                                    this, new ItemStack(row.item), row.name, modSrc.count, 0,
+                                                    newValue -> {
+                                                        MaterialDataStore.setMaterialCountOverride(
+                                                                modSrc.filePath.toString(), sourceCountKey(modSrc), newValue);
+                                                        this.loaded = false;
+                                                    })));
+                                }
+                            }
+                        }
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                         // 替换/取消替换按钮（精确物品不支持按物品替换，隐藏）
@@ -1036,7 +1303,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#endif
                 }
 
-                // 忽略按钮（置顶材料不显示）
+                // 忽略按钮（置顶材料不显示；手动添加来源不参与忽略）
                 if (!(allowPin && currentPinned.contains(row.key))) {
                     ButtonGeneric ignoreBtn = new ButtonGeneric(ignoreX, rowY + 1, BTN_IGNORE_W, 20, I18n.tr("litematlist.button.ignore"));
                     ignoreBtn.setRenderDefaultBackground(true);
@@ -1069,6 +1336,14 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     private void ignoreSource(MergedRow parent, SourceEntry source) {
+        if (source.manualKey != null) {
+            manuallyIgnored.add(source.manualKey + "|" + source.key);
+            ignoreJustClicked = true;
+            loaded = false;
+            MaterialListHudRenderer.refreshHud();
+            initGui();
+            return;
+        }
         if (source.exact) {
             MaterialDataStore.getExactIgnoredForPath(source.filePath).add(source.key);
         } else {
@@ -1111,7 +1386,14 @@ public class ProjectSummaryScreen extends GuiBase {
     private void replaceSource(MergedRow parent, SourceEntry source) {
         MinecraftClient.getInstance().setScreen(
                 new BlockPickerScreen(this, newItem -> {
-                    MaterialDataStore.setReplacement(source.filePath, source.originalItem, newItem);
+                    if (source.manualKey != null) {
+                        String newId = itemKey(newItem);
+                        if (!newId.isEmpty()) {
+                            MaterialDataStore.moveManualMaterial(source.manualKey, source.key, newId);
+                        }
+                    } else {
+                        MaterialDataStore.setReplacement(source.filePath, source.originalItem, newItem);
+                    }
                     MaterialDataStore.savePersistence();
                     loaded = false;
                     MaterialListHudRenderer.refreshHud();
@@ -1161,6 +1443,7 @@ public class ProjectSummaryScreen extends GuiBase {
                     }
                 }
                 row.totalCount = row.getActiveTotal();
+                applyMaterialCountOverride(row);
                 visible.add(row);
             }
         }
@@ -1199,10 +1482,19 @@ public class ProjectSummaryScreen extends GuiBase {
 
     /** 计算行的已有数量：精确物品按「物品+组件」精确匹配，普通物品按物品类型匹配 */
     private int getPlayerItemCount(MergedRow row) {
-        if (row.exact && row.exactStack != null && !row.exactStack.isEmpty()) {
-            return getExactPlayerCount(row.exactStack);
+        int have = 0;
+        // 「是否计算背包数据」关闭后不再统计玩家背包，只统计备货区域
+        if (Configs.FeatureToggles.COUNT_INVENTORY_MATERIALS.getBooleanValue()) {
+            if (row.exact && row.exactStack != null && !row.exactStack.isEmpty()) {
+                have = getExactPlayerCount(row.exactStack);
+            } else {
+                have = getPlayerItemCount(row.item);
+            }
         }
-        return getPlayerItemCount(row.item);
+        // 已绑定到本项目（或其子材料列表）的备货区域，其容器缓存也计入「已有」
+        have += com.litematlist.stocking.StockingManager.getCountForProject(
+                projectName, projectEntries, row.item, row.exact ? row.exactStack : null);
+        return have;
     }
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1700,7 +1992,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             drawContext.drawItem(row.itemStack, iconX, rowY + 2);
 //#elseif MC == 11701
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(row.itemStack, iconX, rowY + 2);
+//$$            MaterialDetailScreen.drawVanillaItemIcon(row.itemStack, iconX, rowY + 2);
 //#elseif MC == 11904
 //$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, row.itemStack, iconX, rowY + 2);
 //#endif
@@ -1802,7 +2094,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     drawContext.drawItem(subIcon, subNameX, subY + 2);
 //#elseif MC == 11701
-//$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(subIcon, subNameX, subY + 2);
+//$$                    MaterialDetailScreen.drawVanillaItemIcon(subIcon, subNameX, subY + 2);
 //#elseif MC == 11904
 //$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, subIcon, subNameX, subY + 2);
 //#endif
@@ -1819,7 +2111,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                         drawContext.drawItem(new ItemStack(src.originalItem), origIconX, subY + 2);
 //#elseif MC == 11701
-//$$                        MinecraftClient.getInstance().getItemRenderer().renderInGui(new ItemStack(src.originalItem), origIconX, subY + 2);
+//$$                        MaterialDetailScreen.drawVanillaItemIcon(new ItemStack(src.originalItem), origIconX, subY + 2);
 //#elseif MC == 11904
 //$$                        MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, new ItemStack(src.originalItem), origIconX, subY + 2);
 //#endif

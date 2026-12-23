@@ -41,6 +41,18 @@ public class Configs implements IConfigHandler
 //$$        );
 //#endif
 
+        public static final ConfigBoolean ALLOW_EDIT_MATERIAL_COUNT = new ConfigBoolean(
+                "allowEditMaterialCount",
+                true,
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                "允许在玩家导入的材料列表中修改物品的总计数量"
+        ).apply(LitematListMod.MOD_ID + ".config.generic");
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$                "允许玩家修改材料数量",
+//$$                "开启后，可在玩家导入的材料列表（txt/JSON/CSV）的【查看材料列表】中修改物品的总计数量\n项目文件夹的【查看总材料列表】仅对来自玩家导入列表的物品显示【修改数量】按钮"
+//$$        );
+//#endif
+
         public static final ConfigBoolean ALWAYS_TAKE_OVER_MATERIAL_LIST = new ConfigBoolean(
                 "alwaysTakeOverMaterialList",
                 true,
@@ -71,24 +83,6 @@ public class Configs implements IConfigHandler
 //$$        );
 //#endif
 
-//#if MC == 11701
-//$$        public static final ConfigBoolean SHOW_UPLOAD_AREA_BUTTON = new ConfigBoolean(
-//#endif
-//#if MC == 11701
-//$$                "showUploadAreaButton",
-//#endif
-//#if MC == 11701
-//$$                true,
-//#endif
-//#if MC == 11701
-//$$                "在主页面右上角显示「上传区域」按钮，用于对接 TweakerMore 自动备货和HUD显示列表"
-//#endif
-//#if MC == 11701
-//$$        );
-//#endif
-//#if MC == 11701
-//$$
-//#endif
         public static final ConfigBoolean ALLOW_MANUAL_HUD_REFRESH = new ConfigBoolean(
                 "allowManualHudRefresh",
                 true,
@@ -111,7 +105,7 @@ public class Configs implements IConfigHandler
 
         public static final ConfigBoolean TREE_ZOOM_CONTROL = new ConfigBoolean(
                 "treeZoomControl",
-                false,
+                true,
                 "在树状图界面右下角显示缩放档位控制（【-】百分比【+】），可整体缩放预览树状图"
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         ).apply(LitematListMod.MOD_ID + ".config.generic");
@@ -119,19 +113,39 @@ public class Configs implements IConfigHandler
 //$$        );
 //#endif
 
-        public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
-                SHOW_ESC_HINT,
-                ALLOW_MANUAL_REORDER,
-                ALWAYS_TAKE_OVER_MATERIAL_LIST,
-                DISABLE_MATERIAL_HUD,
-                DISABLE_SYNCMATICA_MATERIAL_HUD,
-//#if MC == 11701
-//$$                SHOW_UPLOAD_AREA_BUTTON,
+        public static final ConfigBoolean HIDE_NO_MISSING_IN_TREE = new ConfigBoolean(
+                "hideNoMissingInTree",
+                false,
+                "开启后，材料列表或项目文件夹中缺失数量为 0 的物品不在树状图中显示"
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        ).apply(LitematListMod.MOD_ID + ".config.generic");
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$        );
 //#endif
-                ALLOW_MANUAL_HUD_REFRESH,
-                WHITELIST_DELETE_CONFIRM,
-                TREE_ZOOM_CONTROL
-        );
+
+        public static final ImmutableList<IConfigBase> OPTIONS = buildOptions();
+
+        private static ImmutableList<IConfigBase> buildOptions()
+        {
+            ImmutableList.Builder<IConfigBase> builder = ImmutableList.builder();
+            builder.add(
+                    SHOW_ESC_HINT,
+                    ALLOW_MANUAL_REORDER,
+                    ALLOW_EDIT_MATERIAL_COUNT,
+                    ALWAYS_TAKE_OVER_MATERIAL_LIST,
+                    DISABLE_MATERIAL_HUD,
+                    ALLOW_MANUAL_HUD_REFRESH,
+                    WHITELIST_DELETE_CONFIRM,
+                    TREE_ZOOM_CONTROL,
+                    HIDE_NO_MISSING_IN_TREE
+            );
+            // 未安装 Syncmatica Revolution 时不显示此开关（对应 Mixin 也不会加载）
+            if (com.litematlist.SyncmaticaBridge.isModLoaded())
+            {
+                builder.add(DISABLE_SYNCMATICA_MATERIAL_HUD);
+            }
+            return builder.build();
+        }
     }
 
     /**
@@ -188,10 +202,51 @@ public class Configs implements IConfigHandler
                 "syncRenderLayer",
                 false,
                 "",
-                "开启后，「从投影同步」的材料列表在打开时会按投影当前渲染层规则（全部/单层/层级范围/上方所有/下方所有）重新解析原理图，只统计命中层级的方块"
+                "同步litematica的渲染层规则"
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         ).apply(LitematListMod.MOD_ID + ".config.generic");
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$        );
+//#endif
+
+        public static final ConfigBooleanHotkeyed COUNT_INVENTORY_MATERIALS = new ConfigBooleanHotkeyed(
+                "countInventoryMaterials",
+                true,
+                "",
+                "开启后，材料列表与项目总材料列表的「已有」数量会统计玩家背包中的数据\n关闭后「已有」数量不计算背包数据，只统计【备货区域】的数据"
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        ).apply(LitematListMod.MOD_ID + ".config.feature_toggles");
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$        );
+//#endif
+
+        public static final ConfigBooleanHotkeyed HUD_FORWARD_FILL = new ConfigBooleanHotkeyed(
+                "hudForwardFill",
+                false,
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                "",
+                "开启后HUD中缺失数量为0的物品将不显示，次页物品将前移填补。此功能性能开销可能较大"
+        ).apply(LitematListMod.MOD_ID + ".config.feature_toggles");
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$                "",
+//$$                "是否支持HUD前移填补",
+//$$                "开启后HUD中缺失数量为0的物品将不显示，次页物品将前移填补。此功能性能开销可能较大"
+//$$        );
+//#endif
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        public static final ConfigBooleanHotkeyed PRECISE_REPLACE = new ConfigBooleanHotkeyed(
+                "preciseReplace",
+                true,
+                "",
+                "开启后替换方块时，次方块的特殊属性必须与配置完全一致才会被替换；关闭时只匹配方块类型（类似原版 replace 指令）"
+        ).apply(LitematListMod.MOD_ID + ".config.feature_toggles");
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$        public static final ConfigBooleanHotkeyed PRECISE_REPLACE = new ConfigBooleanHotkeyed(
+//$$                "preciseReplace",
+//$$                true,
+//$$                "",
+//$$                "开启后替换方块时，次方块的特殊属性必须与配置完全一致才会被替换；关闭时只匹配方块类型（类似原版 replace 指令）"
 //$$        );
 //#endif
 
@@ -200,7 +255,10 @@ public class Configs implements IConfigHandler
                 CALC_SCHEMATIC_ENTITIES,
                 CALC_SCHEMATIC_ENTITY_CONTAINERS,
                 CALCULATE_CONTAINER_DATA,
-                SYNC_RENDER_LAYER
+                SYNC_RENDER_LAYER,
+                COUNT_INVENTORY_MATERIALS,
+                HUD_FORWARD_FILL,
+                PRECISE_REPLACE
         );
     }
 
@@ -301,6 +359,12 @@ public class Configs implements IConfigHandler
      */
     public static class Colors
     {
+        public static final ConfigColor HUD_NAME = color(
+                "hudNameColor",
+                "#FFFFFFFF",
+                "HUD 中物品名称（[name] 部分）的颜色"
+        );
+
         public static final ConfigColor HUD_MISSING_COUNT = color(
                 "hudMissingCount",
                 "#FFFF5555",
@@ -320,6 +384,7 @@ public class Configs implements IConfigHandler
         );
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
+                HUD_NAME,
                 HUD_MISSING_COUNT,
                 HUD_MISSING_GROUP,
                 HUD_MISSING_BOX
@@ -359,6 +424,7 @@ public class Configs implements IConfigHandler
                 ConfigUtils.readConfigBase(root, "Statistics", Statistics.OPTIONS);
                 ConfigUtils.readConfigBase(root, "Colors", Colors.OPTIONS);
                 ConfigUtils.readConfigBase(root, "Hotkeys", Hotkeys.HOTKEY_LIST);
+                RawMaterialConfig.loadFromJson(root);
             }
         }
     }
@@ -385,6 +451,7 @@ public class Configs implements IConfigHandler
         ConfigUtils.writeConfigBase(root, "Statistics", Statistics.OPTIONS);
         ConfigUtils.writeConfigBase(root, "Colors", Colors.OPTIONS);
         ConfigUtils.writeConfigBase(root, "Hotkeys", Hotkeys.HOTKEY_LIST);
+        root.add("RawMaterial", RawMaterialConfig.saveToJson());
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         JsonUtils.writeJsonToFileAsPath(root, configFile);

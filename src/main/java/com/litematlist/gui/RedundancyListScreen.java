@@ -226,7 +226,7 @@ public class RedundancyListScreen extends GuiBase {
                         50, rowY + 5, 0xFFFFFFFF);
 //#endif
 //#if MC == 11701
-//$$                MinecraftClient.getInstance().getItemRenderer().renderInGui(new ItemStack(item), 30, rowY + 2);
+//$$                MaterialDetailScreen.drawVanillaItemIcon(new ItemStack(item), 30, rowY + 2);
 //#elseif MC == 11904
 //$$                MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, new ItemStack(item), 30, rowY + 2);
 //#endif
@@ -290,4 +290,23 @@ public class RedundancyListScreen extends GuiBase {
 //$$        return super.mouseScrolled(mouseX, mouseY, amount);
 //#endif
     }
+
+    @Override
+//#if MC == 12110 || MC == 12111
+    public boolean keyPressed(net.minecraft.client.input.KeyInput keyInput) {
+        if (keyInput.key() == 256) { // ESC：返回上一级（原材料界面）
+            MinecraftClient.getInstance().setScreen(parent);
+            return true;
+        }
+        return super.keyPressed(keyInput);
+    }
+//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
+//$$    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//$$        if (keyCode == 256) { // ESC：返回上一级（原材料界面）
+//$$            MinecraftClient.getInstance().setScreen(parent);
+//$$            return true;
+//$$        }
+//$$        return super.keyPressed(keyCode, scanCode, modifiers);
+//$$    }
+//#endif
 }

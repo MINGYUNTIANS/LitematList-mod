@@ -426,6 +426,38 @@ public class SchematicPreviewRenderer implements AutoCloseable {
         }
     }
 
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    /** 全屏预览悬停检测：读取渲染空间中的方块状态（含层级过滤，范围外为 AIR） */
+    public net.minecraft.block.BlockState getHoverBlockState(BlockPos pos) {
+        return world.getBlockState(pos);
+    }
+
+    /** 全屏预览悬停检测：按方块实际模型轮廓取碰撞箱（台阶/活板门等不再是整方块） */
+    public net.minecraft.util.shape.VoxelShape getHoverOutline(BlockPos pos) {
+        return world.getBlockState(pos).getOutlineShape(world, pos);
+    }
+
+    /** 全屏预览：读取方块实体（容器方块可从中读取物品列表） */
+    public net.minecraft.block.entity.BlockEntity getHoverBlockEntity(BlockPos pos) {
+        return world.getBlockEntity(pos);
+    }
+
+    /** 渲染空间坐标 → .litematic 文件坐标 */
+    public BlockPos toSchematicPos(BlockPos renderPos) {
+        return world.toSchematicPos(renderPos);
+    }
+
+    /** .litematic 文件坐标 → 渲染空间坐标 */
+    public BlockPos toRenderPos(BlockPos schematicPos) {
+        return world.toRenderPos(schematicPos);
+    }
+
+    /** 指定轴向的文件原点坐标（供预览内层级规则换算） */
+    public int getAreasOrigin(int axis) {
+        return world.getAreasOrigin(axis);
+    }
+//#endif
+
 //#if MC == 12110 || MC == 12111
     public void prepareRender(CameraRenderState cameraRenderState, Framebuffer target) {
 //#endif

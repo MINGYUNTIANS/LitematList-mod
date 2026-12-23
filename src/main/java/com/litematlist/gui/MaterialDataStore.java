@@ -53,6 +53,9 @@ public class MaterialDataStore {
     private static final Gson GSON = new Gson();
     private static Path persistenceFile;
     private static String currentWorldId = null;
+    // 世界切换进行中标志：防止客户端 tick 的 ensurePersistenceLoaded 与 JOIN 事件并发时
+    // 把旧世界条目合并进新世界并回写（曾导致已删除列表重新出现）。
+    private static boolean switchingWorld = false;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     // ---- 持久化的屏幕开关状态 ----
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -114,12 +117,16 @@ public class MaterialDataStore {
 //#endif
     public static final Map<String, Set<String>> rawMaterialIgnored = new HashMap<>();
     public static final Map<String, Set<String>> rawMaterialSourceIgnored = new HashMap<>();
+    /** 配方层数: pathKey -> 显示层数 */
+    public static final Map<String, Integer> rawMaterialDepth = new HashMap<>();
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /** 上传至 PlayerControl++ 的条目 path */
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$    /** 涓婁紶鑷?PlayerControl++ 鐨勬潯鐩?path */
 //#endif
     public static String playerControlPlusUploaded = null;
+    /** 已上传到「已有的材料」区域的备货区域 ID（仅 1.21.10 使用） */
+    public static String existingUploadedRegionId = null;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /** PlayerControl++ 读取的配方树根节点列表（字段 k），注入后供其他模组接入 */
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -166,6 +173,86 @@ public class MaterialDataStore {
 //$$    // ---- 瀵煎叆鏉愭枡缂撳瓨锛坱xt 鏂囦欢瀵煎叆鐨勬潗鏂欏垪琛紝涓嶇粡杩?.litematic 瑙ｆ瀽锛?----
 //#endif
     static final Map<Path, List<LitematicReader.MaterialEntry>> importedMaterials = new HashMap<>();
+
+    // ---- 玩家手动修改的材料总计数量：列表标识（文件路径或 project:项目名）→ 物品键 → 数量 ----
+    static final Map<String, Map<String, Integer>> materialCountOverrides = new HashMap<>();
+
+    /** 读取玩家修改过的总计数量（无则返回 null） */
+    public static Integer getMaterialCountOverride(String listKey, String itemKey) {
+        ensurePersistenceLoaded();
+        Map<String, Integer> map = materialCountOverrides.get(listKey);
+        return map == null ? null : map.get(itemKey);
+    }
+
+    /** 写入玩家修改过的总计数量并立即持久化 */
+    public static void setMaterialCountOverride(String listKey, String itemKey, int count) {
+        materialCountOverrides.computeIfAbsent(listKey, k -> new HashMap<>())
+                .put(itemKey, Math.max(0, count));
+        savePersistence();
+    }
+
+    // ---- 玩家手动添加的材料：列表标识（文件路径 / manual:名称 / project:项目名）→ 物品ID → 数量 ----
+    static final Map<String, Map<String, Integer>> manualMaterials = new HashMap<>();
+
+    /** 获取某列表玩家手动添加的材料副本（物品ID → 数量） */
+    public static Map<String, Integer> getManualMaterials(String listKey) {
+        ensurePersistenceLoaded();
+        Map<String, Integer> map = manualMaterials.get(listKey);
+        return map == null ? new HashMap<>() : new HashMap<>(map);
+    }
+
+    /** 读取某物品在某列表中手动添加的数量（无则返回 0） */
+    public static int getManualMaterialCount(String listKey, String itemId) {
+        ensurePersistenceLoaded();
+        Map<String, Integer> map = manualMaterials.get(listKey);
+        return map == null ? 0 : map.getOrDefault(itemId, 0);
+    }
+
+    /** 增加某列表手动添加的材料数量（累加）并立即持久化 */
+    public static void addManualMaterial(String listKey, String itemId, int count) {
+        if (count <= 0) return;
+        manualMaterials.computeIfAbsent(listKey, k -> new LinkedHashMap<>())
+                .merge(itemId, count, Integer::sum);
+        savePersistence();
+    }
+
+    /** 设置某列表手动添加的材料数量（0 表示移除）并立即持久化 */
+    public static void setManualMaterialCount(String listKey, String itemId, int count) {
+        Map<String, Integer> map = manualMaterials.computeIfAbsent(listKey, k -> new LinkedHashMap<>());
+        if (count <= 0) {
+            map.remove(itemId);
+            if (map.isEmpty()) manualMaterials.remove(listKey);
+        } else {
+            map.put(itemId, count);
+        }
+        savePersistence();
+    }
+
+    /** 把手动添加的数量从旧物品迁移到新物品（替换用） */
+    public static void moveManualMaterial(String listKey, String oldItemId, String newItemId) {
+        ensurePersistenceLoaded();
+        Map<String, Integer> map = manualMaterials.get(listKey);
+        if (map == null || oldItemId == null || newItemId == null || oldItemId.equals(newItemId)) return;
+        Integer count = map.remove(oldItemId);
+        if (count == null || count <= 0) return;
+        map.merge(newItemId, count, Integer::sum);
+        savePersistence();
+    }
+
+    /** 移除某列表的全部手动添加材料 */
+    public static void removeManualMaterials(String listKey) {
+        manualMaterials.remove(listKey);
+        savePersistence();
+    }
+
+    /** 重命名列表/项目时迁移手动添加材料与数量修改数据 */
+    public static void renameListData(String oldKey, String newKey) {
+        if (oldKey == null || newKey == null || oldKey.equals(newKey)) return;
+        Map<String, Integer> manual = manualMaterials.remove(oldKey);
+        if (manual != null) manualMaterials.put(newKey, manual);
+        Map<String, Integer> overrides = materialCountOverrides.remove(oldKey);
+        if (overrides != null) materialCountOverrides.put(newKey, overrides);
+    }
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /**
@@ -226,23 +313,61 @@ public class MaterialDataStore {
         return exactPinnedItems.computeIfAbsent(path, k -> new HashSet<>());
     }
 
-    static void ensurePersistenceLoaded() {
-        ensurePersistenceLoaded(null);
+    /** 获取指定材料列表的配方层数（默认 5） */
+    public static int getRawRecipeDepth(String pathKey) {
+        ensurePersistenceLoaded();
+        Integer depth = rawMaterialDepth.get(pathKey);
+        return depth != null ? depth : 5;
     }
 
-    private static void ensurePersistenceLoaded(String explicitWorldId) {
-        String worldId = explicitWorldId != null ? explicitWorldId : getWorldId();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        
-//#endif
+    /** 记录指定材料列表的配方层数 */
+    public static void setRawRecipeDepth(String pathKey, int depth) {
+        rawMaterialDepth.put(pathKey, depth);
+    }
+
+    static synchronized void ensurePersistenceLoaded() {
+        String worldId = getWorldId();
         if (worldId == null) return; // 不在世界中，不加载持久化数据
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        
-//#endif
         if (persistenceLoaded && worldId.equals(currentWorldId)) return; // 已加载且 worldId 未变
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        
-//#endif
+        // 世界已变化：交给 switchToWorld 统一执行“保存旧世界 -> 清空 -> 加载新世界”，
+        // 避免客户端 tick 与 JOIN 事件并发时把旧世界条目合并进新世界并回写。
+        if (!switchingWorld) {
+            switchToWorld(worldId);
+            return;
+        }
+        loadPersistenceInternal(worldId);
+    }
+
+    /** 仅在持有 MaterialDataStore 类锁、且旧世界数据已清空时调用。 */
+    private static void loadPersistenceInternal(String worldId) {
+        if (worldId == null) return;
+        // 加载前彻底清空旧世界状态，避免任何调用路径把旧条目带进新世界
+        synchronized (MaterialListScreen.class) {
+            MaterialListScreen.clearLoadedEntries();
+        }
+        ignoredItems.clear();
+        replacements.clear();
+        pinnedItems.clear();
+        exactIgnoredItems.clear();
+        exactPinnedItems.clear();
+        exactReplacements.clear();
+        importedMaterials.clear();
+        materialCountOverrides.clear();
+        manualMaterials.clear();
+        com.litematlist.stocking.StockingManager.clearAll();
+        reorderedItems.clear();
+        rawMaterials.clear();
+        rawMaterialRedundancy.clear();
+        rawMaterialReplacements.clear();
+        rawMaterialIgnored.clear();
+        rawMaterialSourceIgnored.clear();
+        rawMaterialDepth.clear();
+        playerControlPlusUploaded = null;
+        existingUploadedRegionId = null;
+        // 上传区域：清除上一世界注入到 Litematica 的材料列表，避免跨存档残留
+        com.litematlist.MaterialListInjector.clearInjection();
+        RawMaterialScreen.resetTreeZoomPercent();
+        MaterialListHudRenderer.clearHudItems();
         persistenceLoaded = true;
         currentWorldId = worldId;
         persistenceFile = FabricLoader.getInstance().getConfigDir().resolve("litematlist/" + worldId + "/persistence.json");
@@ -251,6 +376,14 @@ public class MaterialDataStore {
             try (Reader reader = new InputStreamReader(new FileInputStream(persistenceFile.toFile()), java.nio.charset.StandardCharsets.UTF_8)) {
                 JsonObject root = GSON.fromJson(reader, JsonObject.class);
                 if (root != null) {
+                    if (root.has("worldId")) {
+                        String storedWorldId = root.get("worldId").getAsString();
+                        if (!worldId.equals(storedWorldId)) {
+                            LitematListMod.LOGGER.warn("[MaterialDataStore] 持久化文件世界标识不匹配，跳过加载: file={} expected={} actual={}",
+                                    persistenceFile, worldId, storedWorldId);
+                            return;
+                        }
+                    }
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     // 加载 ignored（合并到已有集合，避免覆盖 currentIgnored 引用）
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -347,13 +480,17 @@ public class MaterialDataStore {
 //$$                            // 否则会被当成假文件路径，导致上传区域【原材料表】走错加载分支
 //#endif
                             String pathStr = obj.get("path").getAsString();
-                            Path path = pathStr.isEmpty() ? null : Path.of(pathStr);
+                            Path path = pathStr.isEmpty() ? null : PathStorage.resolveStoredPath(pathStr);
                             boolean pinned = obj.has("pinned") && obj.get("pinned").getAsBoolean();
                             boolean fromLitematica = obj.has("fromLitematica") && obj.get("fromLitematica").getAsBoolean();
-                            MaterialListScreen.LoadedEntry le = MaterialListScreen.addEntryInternal(name, path, fromLitematica, pinned);
+                            boolean isProject = obj.has("isProject") && obj.get("isProject").getAsBoolean();
+                            boolean manualList = obj.has("manualList") && obj.get("manualList").getAsBoolean();
+                            MaterialListScreen.LoadedEntry le = MaterialListScreen.addEntryInternal(
+                                    name, path, fromLitematica, pinned, isProject, manualList);
                             if (le != null) {
                                 if (obj.has("projectId")) le.projectId = obj.get("projectId").getAsString();
                                 if (obj.has("isProject")) le.isProject = obj.get("isProject").getAsBoolean();
+                                if (obj.has("manualList")) le.manualList = obj.get("manualList").getAsBoolean();
                                 if (obj.has("hotkey")) le.hotkey = obj.get("hotkey").getAsString();
                                 if (obj.has("uploaded")) le.uploaded = obj.get("uploaded").getAsBoolean();
                             }
@@ -363,6 +500,33 @@ public class MaterialDataStore {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$                        LitematListMod.LOGGER.info("Loaded persistence data ({0})", entriesArr.size());
 //#endif
+                    }
+                    // 加载备货区域
+                    JsonArray stockingArr = root.getAsJsonArray("stockingRegions");
+                    if (stockingArr != null) {
+                        com.litematlist.stocking.StockingManager.loadFromJson(stockingArr);
+                    }
+                    // 加载玩家修改的材料总计数量
+                    JsonObject countOverrides = root.getAsJsonObject("materialCountOverrides");
+                    if (countOverrides != null) {
+                        for (var listEntry : countOverrides.entrySet()) {
+                            Map<String, Integer> items = materialCountOverrides
+                                    .computeIfAbsent(listEntry.getKey(), k -> new HashMap<>());
+                            for (var itemEntry : listEntry.getValue().getAsJsonObject().entrySet()) {
+                                items.put(itemEntry.getKey(), itemEntry.getValue().getAsInt());
+                            }
+                        }
+                    }
+                    // 加载玩家手动添加的材料
+                    JsonObject manualData = root.getAsJsonObject("manualMaterials");
+                    if (manualData != null) {
+                        for (var listEntry : manualData.entrySet()) {
+                            Map<String, Integer> items = manualMaterials
+                                    .computeIfAbsent(listEntry.getKey(), k -> new LinkedHashMap<>());
+                            for (var itemEntry : listEntry.getValue().getAsJsonObject().entrySet()) {
+                                items.put(itemEntry.getKey(), itemEntry.getValue().getAsInt());
+                            }
+                        }
                     }
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     // 加载 pinnedItems（材料清单中的置顶物品，合并到已有集合避免覆盖 currentPinned 引用）
@@ -489,8 +653,17 @@ public class MaterialDataStore {
                             rawMaterialSourceIgnored.put(entry.getKey(), set);
                         }
                     }
+                    JsonObject rawDepthData = root.getAsJsonObject("rawMaterialDepth");
+                    if (rawDepthData != null) {
+                        for (var entry : rawDepthData.entrySet()) {
+                            rawMaterialDepth.put(entry.getKey(), entry.getValue().getAsInt());
+                        }
+                    }
                     if (root.has("playerControlPlusUploaded")) {
                         playerControlPlusUploaded = root.get("playerControlPlusUploaded").getAsString();
+                    }
+                    if (root.has("existingUploadedRegionId")) {
+                        existingUploadedRegionId = root.get("existingUploadedRegionId").getAsString();
                     }
                     // 树状图缩放档位（按世界保存，退出存档/重启客户端后恢复）
                     if (root.has("treeZoomPercent")) {
@@ -517,7 +690,19 @@ public class MaterialDataStore {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$    /** 鍒囨崲涓栫晫鏃朵繚瀛樻棫鏁版嵁骞跺姞杞芥柊鏁版嵁 */
 //#endif
-    public static void switchToWorld(String newWorldId) {
+    public static synchronized void switchToWorld(String newWorldId) {
+        // 已经是目标世界：避免 JOIN 事件与 tick 并发时重复“保存 -> 清空 -> 加载”
+        if (newWorldId != null && persistenceLoaded && newWorldId.equals(currentWorldId)) {
+            return;
+        }
+        if (switchingWorld) {
+            return;
+        }
+        if (newWorldId == null && currentWorldId == null) {
+            return;
+        }
+        switchingWorld = true;
+        try {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         // 保存旧世界数据
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -541,13 +726,20 @@ public class MaterialDataStore {
         exactPinnedItems.clear();
         exactReplacements.clear();
         importedMaterials.clear();
+        materialCountOverrides.clear();
+        manualMaterials.clear();
+        com.litematlist.stocking.StockingManager.clearAll();
         reorderedItems.clear();
         rawMaterials.clear();
         rawMaterialRedundancy.clear();
         rawMaterialReplacements.clear();
         rawMaterialIgnored.clear();
         rawMaterialSourceIgnored.clear();
+        rawMaterialDepth.clear();
         playerControlPlusUploaded = null;
+        existingUploadedRegionId = null;
+        // 上传区域：清除上一世界注入到 Litematica 的材料列表，避免跨存档残留
+        com.litematlist.MaterialListInjector.clearInjection();
         // 树状图缩放档位回到默认，随后由新世界持久化数据覆盖
         RawMaterialScreen.resetTreeZoomPercent();
 //#if MC == 11701 || MC == 11904 || MC == 12001
@@ -570,7 +762,10 @@ public class MaterialDataStore {
 //$$        // 鍔犺浇鏂颁笘鐣屾暟鎹?
 //#endif
         if (newWorldId != null) {
-            ensurePersistenceLoaded(newWorldId);
+            loadPersistenceInternal(newWorldId);
+        }
+        } finally {
+            switchingWorld = false;
         }
     }
 
@@ -579,10 +774,15 @@ public class MaterialDataStore {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$    /** 淇濆瓨鎵€鏈夋寔涔呭寲鏁版嵁锛堝拷鐣ャ€佹浛鎹€佹潯鐩垪琛級 */
 //#endif
-    public static void savePersistence() {
+    public static synchronized void savePersistence() {
         if (persistenceFile == null) return;
+        // 忽略/替换等设置变化后，备货区域的“已有”缓存需要重算
+        com.litematlist.stocking.StockingManager.invalidateCache();
         try {
             JsonObject root = new JsonObject();
+            if (currentWorldId != null) {
+                root.addProperty("worldId", currentWorldId);
+            }
 
             // ignored
             JsonObject ignoredData = new JsonObject();
@@ -654,16 +854,42 @@ public class MaterialDataStore {
             for (MaterialListScreen.LoadedEntry le : MaterialListScreen.getLoadedEntries()) {
                 JsonObject obj = new JsonObject();
                 obj.addProperty("name", le.name());
-                obj.addProperty("path", le.filePath() != null ? le.filePath().toString() : "");
+                obj.addProperty("path", le.filePath() != null ? PathStorage.toStoredPath(le.filePath()) : "");
                 obj.addProperty("pinned", le.pinned);
                 obj.addProperty("fromLitematica", le.fromLitematica());
                 if (le.projectId != null) obj.addProperty("projectId", le.projectId);
                 if (le.isProject) obj.addProperty("isProject", true);
+                if (le.manualList) obj.addProperty("manualList", true);
                 if (le.hotkey != null && !le.hotkey.isEmpty()) obj.addProperty("hotkey", le.hotkey);
                 if (le.uploaded) obj.addProperty("uploaded", true);
                 entriesArr.add(obj);
             }
             root.add("entries", entriesArr);
+
+            // 备货区域
+            root.add("stockingRegions", com.litematlist.stocking.StockingManager.toJson());
+
+            // 玩家修改的材料总计数量
+            JsonObject countOverrides = new JsonObject();
+            for (var listEntry : materialCountOverrides.entrySet()) {
+                JsonObject items = new JsonObject();
+                for (var itemEntry : listEntry.getValue().entrySet()) {
+                    items.addProperty(itemEntry.getKey(), itemEntry.getValue());
+                }
+                countOverrides.add(listEntry.getKey(), items);
+            }
+            root.add("materialCountOverrides", countOverrides);
+
+            // 玩家手动添加的材料
+            JsonObject manualData = new JsonObject();
+            for (var listEntry : manualMaterials.entrySet()) {
+                JsonObject items = new JsonObject();
+                for (var itemEntry : listEntry.getValue().entrySet()) {
+                    items.addProperty(itemEntry.getKey(), itemEntry.getValue());
+                }
+                manualData.add(listEntry.getKey(), items);
+            }
+            root.add("manualMaterials", manualData);
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // pinnedItems（材料清单中的置顶物品）
@@ -754,8 +980,17 @@ public class MaterialDataStore {
             }
             root.add("rawMaterialSourceIgnored", rawSrcIgnData);
 
+            JsonObject rawDepthData = new JsonObject();
+            for (var entry : rawMaterialDepth.entrySet()) {
+                rawDepthData.addProperty(entry.getKey(), entry.getValue());
+            }
+            root.add("rawMaterialDepth", rawDepthData);
+
             if (playerControlPlusUploaded != null) {
                 root.addProperty("playerControlPlusUploaded", playerControlPlusUploaded);
+            }
+            if (existingUploadedRegionId != null) {
+                root.addProperty("existingUploadedRegionId", existingUploadedRegionId);
             }
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 树状图缩放档位（随世界持久化）
@@ -835,6 +1070,13 @@ public class MaterialDataStore {
 //#elseif MC == 11904 || MC == 12001
 //$$        return Registries.ITEM.get(Identifier.tryParse(replId));
 //#endif
+    }
+
+    /** 获取指定路径的精确物品替换映射（精确ID -> 物品ID） */
+    public static Map<String, String> getExactReplacementsForPath(Path filePath) {
+        ensurePersistenceLoaded();
+        Map<String, String> map = exactReplacements.get(filePath.toString());
+        return map == null ? java.util.Collections.emptyMap() : map;
     }
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -921,6 +1163,48 @@ public class MaterialDataStore {
     static final Map<Path, List<Item>> reorderedItems = new HashMap<>();
     static final Map<Path, Set<Item>> pinnedItems = new HashMap<>();
     static final Map<Path, Set<String>> exactPinnedItems = new HashMap<>();
+
+    /** 本地文件重命名后，迁移所有以旧路径为键的持久化数据 */
+    public static void onPathRenamed(Path oldPath, Path newPath) {
+        ensurePersistenceLoaded();
+        migratePathKey(ignoredItems, oldPath, newPath);
+        migratePathKey(exactIgnoredItems, oldPath, newPath);
+        migratePathKey(importedMaterials, oldPath, newPath);
+        migratePathKey(reorderedItems, oldPath, newPath);
+        migratePathKey(pinnedItems, oldPath, newPath);
+        migratePathKey(exactPinnedItems, oldPath, newPath);
+        String oldKey = oldPath.toString();
+        String newKey = newPath.toString();
+        migrateStringKey(replacements, oldKey, newKey);
+        migrateStringKey(exactReplacements, oldKey, newKey);
+        migrateStringKey(rawMaterials, oldKey, newKey);
+        migrateStringKey(rawMaterialRedundancy, oldKey, newKey);
+        migrateStringKey(rawMaterialReplacements, oldKey, newKey);
+        migrateStringKey(rawMaterialIgnored, oldKey, newKey);
+        migrateStringKey(rawMaterialSourceIgnored, oldKey, newKey);
+        migrateStringKey(rawMaterialDepth, oldKey, newKey);
+        migrateStringKey(manualMaterials, oldKey, newKey);
+        migrateStringKey(materialCountOverrides, oldKey, newKey);
+        if (oldKey.equals(playerControlPlusUploaded)) {
+            playerControlPlusUploaded = newKey;
+        }
+        savePersistence();
+        LitematListMod.LOGGER.info("[MaterialDataStore] 已迁移路径数据: {} -> {}", oldKey, newKey);
+    }
+
+    private static <V> void migratePathKey(Map<Path, V> map, Path oldPath, Path newPath) {
+        V value = map.remove(oldPath);
+        if (value != null) {
+            map.put(newPath, value);
+        }
+    }
+
+    private static <V> void migrateStringKey(Map<String, V> map, String oldKey, String newKey) {
+        V value = map.remove(oldKey);
+        if (value != null) {
+            map.put(newKey, value);
+        }
+    }
 //#if MC == 12101
 //$$
 //#endif

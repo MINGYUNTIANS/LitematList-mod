@@ -685,7 +685,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             drawContext.drawItem(row.itemStack, 15, rowY + 2);
 //#elseif MC == 11701
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(row.itemStack, 15, rowY + 2);
+//$$            MaterialDetailScreen.drawVanillaItemIcon(row.itemStack, 15, rowY + 2);
 //#elseif MC == 11904
 //$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, row.itemStack, 15, rowY + 2);
 //#endif
@@ -747,7 +747,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     drawContext.drawItem(subIcon, 30, subY + 2);
 //#elseif MC == 11701
-//$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(subIcon, 30, subY + 2);
+//$$                    MaterialDetailScreen.drawVanillaItemIcon(subIcon, 30, subY + 2);
 //#elseif MC == 11904
 //$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, subIcon, 30, subY + 2);
 //#endif

@@ -17,6 +17,8 @@ public class LitematListMixinPlugin implements IMixinConfigPlugin {
 
     /** syncmatica_r（共享原理图增强）认领材料 HUD 渲染类 */
     private static final String SYNCMATICA_MATERIAL_HUD = "cn.net.rms.syncmatica_r.client.hud.MaterialHudOverlay";
+    /** 箱子追踪（ChestTracker）库存完整性检查类 */
+    private static final String CHESTTRACKER_MEMORY_INTEGRITY = "red.jackf.chesttracker.impl.memory.MemoryIntegrity";
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -32,7 +34,20 @@ public class LitematListMixinPlugin implements IMixinConfigPlugin {
         if (SYNCMATICA_MATERIAL_HUD.equals(targetClassName)) {
             return FabricLoader.getInstance().isModLoaded("syncmatica_r");
         }
+        if (CHESTTRACKER_MEMORY_INTEGRITY.equals(targetClassName)) {
+            return FabricLoader.getInstance().isModLoaded("chesttracker") && classExists(CHESTTRACKER_MEMORY_INTEGRITY);
+        }
         return true;
+    }
+
+    /** 旧版箱子追踪（1.x）没有该类，直接跳过 mixin 避免目标类缺失崩溃 */
+    private static boolean classExists(String className) {
+        try {
+            Class.forName(className, false, LitematListMixinPlugin.class.getClassLoader());
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     @Override

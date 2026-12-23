@@ -12,6 +12,7 @@ import net.minecraft.client.gui.DrawContext;
 //#endif
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 //#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 import net.minecraft.registry.Registries;
 //#elseif MC == 11701
@@ -116,6 +117,7 @@ public class RawMaterialConfigScreen extends GuiBase {
                 whitelistItems.clear();
                 whitelistItems.addAll(whitelistSet);
                 sortWhitelistByRegistry();
+                saveConfig();
                 initGui();
             }));
         });
@@ -172,6 +174,19 @@ public class RawMaterialConfigScreen extends GuiBase {
 
     private void saveConfig() {
         RawMaterialConfig.currentWhitelist = new HashSet<>(whitelistSet);
+        // 立即写盘，避免重启客户端后白名单丢失
+        Configs.saveToFile();
+    }
+
+    /** 配方类型对应的代表性工作方块物品（用于在名称左侧显示图标） */
+    private static Item recipeTypeItem(String key) {
+        return switch (key) {
+            case "stonecutter" -> Items.STONECUTTER;
+            case "crafting" -> Items.CRAFTING_TABLE;
+            case "furnace" -> Items.FURNACE;
+            case "smithing" -> Items.SMITHING_TABLE;
+            default -> Items.AIR;
+        };
     }
 
     // 阻止 MaLib 在 super.render() 中重复绘制全屏背景（背景已在本类 render 开头绘制，
@@ -377,10 +392,21 @@ public class RawMaterialConfigScreen extends GuiBase {
 //$$                this.textRenderer.drawWithShadow(matrices, "≡ ", sliderAreaLeft + 18, y + 8, 0xAAAAAA);
 //#endif
             }
+            // 工作方块图标（切石机/工作台/熔炉/锻造台）
+            Item recipeItem = recipeTypeItem(config.key);
+            if (recipeItem != Items.AIR) {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer, config.getDisplayName(), sliderAreaLeft + 34, y + 8, 0xFFFFFFFF);
+                drawContext.drawItem(new ItemStack(recipeItem), sliderAreaLeft + 34, y + 7);
+//#elseif MC == 11701
+//$$                MinecraftClient.getInstance().getItemRenderer().renderInGui(new ItemStack(recipeItem), sliderAreaLeft + 34, y + 7);
+//#elseif MC == 11904
+//$$                MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, new ItemStack(recipeItem), sliderAreaLeft + 34, y + 7);
+//#endif
+            }
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawTextWithShadow(this.textRenderer, config.getDisplayName(), sliderAreaLeft + 54, y + 8, 0xFFFFFFFF);
 //#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, config.getDisplayName(), sliderAreaLeft + 34, y + 8, 0xFFFFFFFF);
+//$$            this.textRenderer.drawWithShadow(matrices, config.getDisplayName(), sliderAreaLeft + 54, y + 8, 0xFFFFFFFF);
 //#endif
         }
 
@@ -477,6 +503,7 @@ public class RawMaterialConfigScreen extends GuiBase {
             whitelistItems.clear();
             whitelistItems.addAll(whitelistSet);
             sortWhitelistByRegistry();
+            saveConfig();
             pendingDeleteItem = null;
             initGui();
         });
@@ -519,6 +546,7 @@ public class RawMaterialConfigScreen extends GuiBase {
             whitelistItems.clear();
             whitelistItems.addAll(whitelistSet);
             sortWhitelistByRegistry();
+            saveConfig();
             // 重置配方类型顺序和启用状态
             recipeOrder.clear();
 //#if MC == 12108 || MC == 12110 || MC == 12111
@@ -641,6 +669,7 @@ public class RawMaterialConfigScreen extends GuiBase {
                         whitelistItems.clear();
                         whitelistItems.addAll(whitelistSet);
                         sortWhitelistByRegistry();
+                        saveConfig();
                         initGui();
                     }
                     return true;
@@ -677,6 +706,27 @@ public class RawMaterialConfigScreen extends GuiBase {
 //$$        return super.mouseScrolled(mouseX, mouseY, amount);
 //#endif
     }
+
+    @Override
+//#if MC == 12110 || MC == 12111
+    public boolean keyPressed(net.minecraft.client.input.KeyInput keyInput) {
+        if (keyInput.key() == 256) { // ESC：保存配置并返回上一级（原材料界面）
+            saveConfig();
+            MinecraftClient.getInstance().setScreen(parent);
+            return true;
+        }
+        return super.keyPressed(keyInput);
+    }
+//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
+//$$    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//$$        if (keyCode == 256) { // ESC：保存配置并返回上一级（原材料界面）
+//$$            saveConfig();
+//$$            MinecraftClient.getInstance().setScreen(parent);
+//$$            return true;
+//$$        }
+//$$        return super.keyPressed(keyCode, scanCode, modifiers);
+//$$    }
+//#endif
 }
 //#if MC == 12101 || MC == 12104 || MC == 12108
 //$$

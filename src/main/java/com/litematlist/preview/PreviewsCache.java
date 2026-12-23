@@ -1,5 +1,7 @@
 package com.litematlist.preview;
 
+import com.litematlist.LitematListMod;
+import com.litematlist.SchematicaSupport;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import fi.dy.masa.litematica.util.FileType;
 import net.minecraft.client.MinecraftClient;
@@ -17,36 +19,6 @@ import java.util.concurrent.CompletableFuture;
 /**
  * 原理图异步加载缓存（搬自 SchematicPreview，仅保留全屏预览所需部分）。
  */
-//#if MC == 12101 || MC == 12104
-//$$import fi.dy.masa.litematica.schematic.LitematicaSchematic;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import fi.dy.masa.litematica.util.FileType;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import net.minecraft.client.MinecraftClient;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import net.minecraft.util.Util;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import java.io.File;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import java.util.HashMap;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import java.util.Map;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$import java.util.concurrent.CompletableFuture;
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$
-//#endif
 public class PreviewsCache implements AutoCloseable {
 
 //#if MC == 12108 || MC == 12110 || MC == 12111
@@ -62,6 +34,9 @@ public class PreviewsCache implements AutoCloseable {
 //$$    public CompletableFuture<LitematicaSchematic> getSchematic(File file) {
 //#endif
         closed = false;
+        if (FileType.fromFile(file) == FileType.SCHEMATICA_SCHEMATIC) {
+            return schematics.computeIfAbsent(file, this::loadSchematicaAsync);
+        }
         return schematics.computeIfAbsent(file, f -> CompletableFuture.supplyAsync(() ->
 //#if MC == 12108 || MC == 12110 || MC == 12111
                 LitematicaSchematic.createFromFile(f.getParent(), f.getFileName().toString(), FileType.fromFile(f)),
@@ -76,11 +51,39 @@ public class PreviewsCache implements AutoCloseable {
         ));
     }
 
+//#if MC == 12108 || MC == 12110 || MC == 12111
+    /** .schematic 需要客户端线程执行 DataFixer 转换，转换后直接包装成预览用原理图 */
+    private CompletableFuture<LitematicaSchematic> loadSchematicaAsync(Path file) {
+        CompletableFuture<LitematicaSchematic> future = new CompletableFuture<>();
+        MinecraftClient.getInstance().execute(() ->
+                future.complete(SchematicaSupport.createPreviewSchematic(file)));
+        return future;
+    }
+//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
+//$$    /** .schematic 需要客户端线程执行 DataFixer 转换，转换后直接包装成预览用原理图 */
+//$$    private CompletableFuture<LitematicaSchematic> loadSchematicaAsync(File file) {
+//$$        CompletableFuture<LitematicaSchematic> future = new CompletableFuture<>();
+//$$        MinecraftClient.getInstance().execute(() ->
+//$$                future.complete(SchematicaSupport.createPreviewSchematic(file.toPath())));
+//$$        return future;
+//$$    }
+//#endif
+
     public void tickClose() {
         if (!closed && MinecraftClient.getInstance().currentScreen == null) {
             close();
         }
     }
+
+//#if MC == 12108 || MC == 12110 || MC == 12111
+    /** 移除指定文件的缓存，使下次渲染重新从磁盘读取 */
+    public void evict(Path file) {
+        CompletableFuture<LitematicaSchematic> future = schematics.remove(file);
+        if (future != null) {
+            future.cancel(true);
+        }
+    }
+//#endif
 
     @Override
     public void close() {
@@ -88,11 +91,4 @@ public class PreviewsCache implements AutoCloseable {
         schematics.clear();
         closed = true;
     }
-
 }
-//#if MC == 11701
-//$$
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$
-//#endif

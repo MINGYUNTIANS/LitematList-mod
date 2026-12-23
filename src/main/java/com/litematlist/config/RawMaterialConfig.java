@@ -7,6 +7,15 @@ import fi.dy.masa.malilib.util.game.RecipeBookUtils;
 //#endif
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+//#if MC == 11701
+//$$import net.minecraft.util.registry.Registry;
+//#elseif MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+import net.minecraft.registry.Registries;
+//#endif
 import java.util.*;
 
 /**
@@ -44,10 +53,10 @@ public class RawMaterialConfig {
 
         public String getDisplayName() {
             return switch (key) {
-                case "stonecutter" -> "切石机";
-                case "crafting" -> "工作台";
-                case "furnace" -> "熔炉";
-                case "smithing" -> "锻造台";
+                case "stonecutter" -> com.litematlist.I18n.tr("litematlist.recipe_type.stonecutter");
+                case "crafting" -> com.litematlist.I18n.tr("litematlist.recipe_type.crafting");
+                case "furnace" -> com.litematlist.I18n.tr("litematlist.recipe_type.furnace");
+                case "smithing" -> com.litematlist.I18n.tr("litematlist.recipe_type.smithing");
                 default -> key;
             };
         }
@@ -141,7 +150,8 @@ public class RawMaterialConfig {
         // 粗矿
         Items.RAW_IRON, Items.RAW_GOLD, Items.RAW_COPPER,
         // 建筑
-        Items.SNOW_BLOCK, Items.WHITE_WOOL, Items.GLASS, Items.STONE, Items.CLAY,
+        Items.SNOW_BLOCK, Items.WHITE_WOOL, Items.GLASS, Items.STONE, Items.CLAY, Items.BRICK,
+        Items.PRISMARINE_SHARD, Items.PRISMARINE_CRYSTALS, Items.NETHER_BRICK,
         Items.DIORITE, Items.ANDESITE, Items.GRANITE, Items.QUARTZ, Items.TUFF,
         Items.COBBLED_DEEPSLATE, Items.BLACKSTONE,
         // 铜块（4种氧化状态，切制铜块变种不在白名单中，可继续溯源）
@@ -158,21 +168,17 @@ public class RawMaterialConfig {
 //#if MC == 11701 || MC == 12110
         Items.GLOWSTONE, Items.ENDER_EYE, Items.BOOK, Items.AMETHYST_SHARD,
 //#elseif MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111
-//$$        Items.GLOWSTONE, Items.ENDER_EYE, Items.BOOK, Items.AMETHYST_SHARD, Items.SUGAR,
+//$$        Items.GLOWSTONE, Items.ENDER_EYE, Items.BOOK, Items.AMETHYST_SHARD,
 //#endif
 //#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         Items.RESIN_CLUMP, Items.LEATHER,
 //#elseif MC == 11701
-//$$        Items.LEATHER, Items.SUGAR,
+//$$        Items.LEATHER,
 //#elseif MC == 11904 || MC == 12001 || MC == 12101
 //$$        Items.LEATHER,
 //#endif
-//#if MC == 12110
         // 糖（列入白名单，但因存在甘蔗/蜂蜜瓶两种配方而保留配方溯源与工作台图标切换）
-//#endif
-//#if MC == 12110
         Items.SUGAR,
-//#endif
         // 新增：粘液块、蜂蜜块、箱子、铁砧、木炭（工作台和熔炉不在白名单中，可继续溯源至木板和圆石）
         Items.SLIME_BLOCK, Items.HONEY_BLOCK,
         Items.CHEST, Items.ANVIL, Items.CHARCOAL,
@@ -261,6 +267,59 @@ public class RawMaterialConfig {
 
     /** 最大递归深度，防止无限递归 */
     public static final int MAX_RECURSION_DEPTH = 20;
+
+    /** 从配置文件读取白名单；没有 whitelist 字段时保留默认白名单。 */
+    public static void loadFromJson(JsonObject root) {
+        if (!root.has("RawMaterial") || !root.get("RawMaterial").isJsonObject()) {
+            return;
+        }
+
+        JsonObject section = root.getAsJsonObject("RawMaterial");
+
+        if (!section.has("whitelist") || !section.get("whitelist").isJsonArray()) {
+            return;
+        }
+
+        Set<Item> loaded = new LinkedHashSet<>();
+
+        for (JsonElement element : section.getAsJsonArray("whitelist")) {
+//#if MC == 11701
+//$$            Item item = Registry.ITEM.get(Identifier.tryParse(element.getAsString()));
+//#elseif MC == 11904 || MC == 12001
+//$$            Item item = Registries.ITEM.get(Identifier.tryParse(element.getAsString()));
+//#elseif MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            Item item = Registries.ITEM.get(Identifier.of(element.getAsString()));
+//#endif
+
+            if (item != null) {
+                loaded.add(item);
+            }
+        }
+
+        // 空数组也视为有效配置（玩家可能主动清空白名单）
+        currentWhitelist = loaded;
+    }
+
+    /** 把当前白名单序列化为配置文件的 RawMaterial 段。 */
+    public static JsonObject saveToJson() {
+        JsonObject section = new JsonObject();
+        JsonArray array = new JsonArray();
+
+        for (Item item : currentWhitelist) {
+//#if MC == 11701
+//$$            Identifier id = Registry.ITEM.getId(item);
+//#elseif MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            Identifier id = Registries.ITEM.getId(item);
+//#endif
+
+            if (id != null) {
+                array.add(id.toString());
+            }
+        }
+
+        section.add("whitelist", array);
+        return section;
+    }
 }
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$

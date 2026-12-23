@@ -158,15 +158,17 @@ public class ProjectScreen extends GuiBase {
             int viewX = settingsX - viewBtnW - gap;
             int previewX = viewX - previewBtnW - gap;
 
-            if (!MaterialListScreen.isTxtEntry(entry) && !MaterialListScreen.isJsonEntry(entry)) {
+            if (!entry.manualList && !MaterialListScreen.isTxtEntry(entry) && !MaterialListScreen.isJsonEntry(entry)
+                    && !MaterialListScreen.isCsvEntry(entry)) {
                 ButtonGeneric previewBtn = new ButtonGeneric(previewX, rowY + 1, previewBtnW, 20, I18n.tr("litematlist.button.preview_schematic"));
                 previewBtn.setRenderDefaultBackground(true);
                 if (!previewAvailable) {
                     previewBtn.setEnabled(false);
                 }
                 this.addButton(previewBtn, (IButtonActionListener) (b, mb) ->
-                        SchematicPreviewHelper.openFullscreenPreview(this, entry.filePath()));
-            } else if (MaterialListScreen.isTxtEntry(entry) || MaterialListScreen.isJsonEntry(entry)) {
+                        SchematicPreviewHelper.openFullscreenPreview(this, entry.filePath(), entry.fromLitematica()));
+            } else if (entry.manualList || MaterialListScreen.isTxtEntry(entry) || MaterialListScreen.isJsonEntry(entry)
+                    || MaterialListScreen.isCsvEntry(entry)) {
                 ButtonGeneric renameBtn = new ButtonGeneric(previewX, rowY + 1, previewBtnW, 20, I18n.tr("litematlist.button.rename"));
                 renameBtn.setRenderDefaultBackground(true);
                 if (parentLocked) renameBtn.setEnabled(false);
@@ -184,6 +186,9 @@ public class ProjectScreen extends GuiBase {
 
             ButtonGeneric settingsBtn = new ButtonGeneric(settingsX, rowY + 1, settingsBtnW, 20, I18n.tr("litematlist.button.settings"));
             settingsBtn.setRenderDefaultBackground(true);
+            if (entry.manualList) {
+                settingsBtn.setEnabled(false); // 手动材料列表没有文件设置
+            }
             this.addButton(settingsBtn, (IButtonActionListener) (b, mb) ->
                     MinecraftClient.getInstance().setScreen(new MaterialConfigScreen(this, entry)));
 
@@ -353,7 +358,8 @@ public class ProjectScreen extends GuiBase {
 //$$        drawCenteredText(matrices,
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                "共 " + projectEntries.size() + " 个材料列表", this.width / 2, 24, 0xFFFFFFFF);
+                I18n.tr("litematlist.project.material_list_count", projectEntries.size()),
+                this.width / 2, 24, 0xFFFFFFFF);
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$                "Total: " + projectEntries.size() + " material lists", this.width / 2, 24, 0xFFFFFFFF);
 //#endif

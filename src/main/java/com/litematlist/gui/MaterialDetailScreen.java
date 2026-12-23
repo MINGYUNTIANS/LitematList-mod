@@ -28,6 +28,7 @@ import com.litematlist.I18n;
 //#endif
 import com.litematlist.RawMaterialAnalyzer;
 import com.litematlist.SyncmaticaBridge;
+import com.litematlist.preview.FillBlockPickerScreen;
 //#if MC == 12101 || MC == 12104 || MC == 12108
 //$$import com.litematlist.LitematListMod;
 //#endif
@@ -81,6 +82,7 @@ import net.minecraft.client.input.CharInput;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.block.BlockState;
 //#if MC == 12110 || MC == 12111
 import com.litematlist.PinyinSearch;
 //#endif
@@ -288,6 +290,33 @@ public class MaterialDetailScreen extends GuiBase {
 //$$    private static final Identifier SEARCH_ICON = new Identifier("litematlist", "textures/gui/search.png");
 //#endif
 
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    // ---- 展开/折叠图标（与【查看总材料列表】一致） ----
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$    // ---- 展开/折叠图标 ----
+//#endif
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static final Identifier EXPAND_NORMAL = Identifier.of("litematlist", "textures/gui/expand/expand_normal.png");
+//#elseif MC == 11701
+//$$    private static final Identifier EXPAND_NORMAL = new Identifier("litematlist", "textures/gui/expand/expand_normal.png");
+//#endif
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static final Identifier EXPAND_HOVERED = Identifier.of("litematlist", "textures/gui/expand/expand_hovered.png");
+//#elseif MC == 11701
+//$$    private static final Identifier EXPAND_HOVERED = new Identifier("litematlist", "textures/gui/expand/expand_hovered.png");
+//#endif
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static final Identifier COLLAPSE_NORMAL = Identifier.of("litematlist", "textures/gui/expand/collapse_normal.png");
+//#elseif MC == 11701
+//$$    private static final Identifier COLLAPSE_NORMAL = new Identifier("litematlist", "textures/gui/expand/collapse_normal.png");
+//#endif
+//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static final Identifier COLLAPSE_HOVERED = Identifier.of("litematlist", "textures/gui/expand/collapse_hovered.png");
+//#elseif MC == 11701
+//$$    private static final Identifier COLLAPSE_HOVERED = new Identifier("litematlist", "textures/gui/expand/collapse_hovered.png");
+//#endif
+    private static final int EXPAND_ICON_SIZE = 16;
+
     private boolean allowPin = persistedAllowPin;
     private int pinBtnX, pinBtnY, pinBtnW;
     private String pinBtnLabel = "";
@@ -308,6 +337,13 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$    private boolean fromUploadArea = false; // 鏄惁浠庝笂浼犲尯鍩熻繘鍏ワ紙绂佺敤鏇挎崲/蹇界暐锛?
 //#endif
+    /** 虚拟条目（备货区域材料列表）：不使用真实文件，也不参与备货绑定 */
+    private boolean virtualEntry = false;
+
+    // ---- 手动添加的材料：物品ID → 数量（本列表） ----
+    private final Map<String, Integer> manualCounts = new HashMap<>();
+    // ---- 已展开的折叠物品（物品ID） ----
+    private final Set<String> expandedItems = new HashSet<>();
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     // 按钮区域左边界
@@ -327,11 +363,31 @@ public class MaterialDetailScreen extends GuiBase {
         this.filePath = filePath;
         this.fromUploadArea = fromUploadArea;
         this.title = I18n.tr("litematlist.title.material_detail", schematicName);
-        this.currentIgnored = ignoredItems.computeIfAbsent(filePath, k -> new HashSet<>());
-        this.currentPinned = pinnedItems.computeIfAbsent(filePath, k -> new HashSet<>());
-        this.currentExactIgnored = exactIgnoredItems.computeIfAbsent(filePath, k -> new HashSet<>());
-        this.currentExactPinned = exactPinnedItems.computeIfAbsent(filePath, k -> new HashSet<>());
+        if (filePath != null) {
+            this.currentIgnored = ignoredItems.computeIfAbsent(filePath, k -> new HashSet<>());
+            this.currentPinned = pinnedItems.computeIfAbsent(filePath, k -> new HashSet<>());
+            this.currentExactIgnored = exactIgnoredItems.computeIfAbsent(filePath, k -> new HashSet<>());
+            this.currentExactPinned = exactPinnedItems.computeIfAbsent(filePath, k -> new HashSet<>());
+        } else {
+            // 手动材料列表没有对应文件，忽略/置顶等按路径存储的数据只在当前界面内有效
+            this.currentIgnored = new HashSet<>();
+            this.currentPinned = new HashSet<>();
+            this.currentExactIgnored = new HashSet<>();
+            this.currentExactPinned = new HashSet<>();
+        }
         initSortMode();
+    }
+
+    /** 当前列表在持久化数据中的标识：普通列表=文件路径，空材料列表=manual:名称 */
+    private String listKey() {
+        return filePath != null ? filePath.toString() : "manual:" + schematicName;
+    }
+
+    /** 备货区域材料列表：使用内存中的材料快照，不读写真实文件。 */
+    public MaterialDetailScreen(GuiBase parent, String schematicName, Path filePath,
+                                boolean fromUploadArea, boolean virtualEntry) {
+        this(parent, schematicName, filePath, fromUploadArea);
+        this.virtualEntry = virtualEntry;
     }
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -394,20 +450,48 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$        // 锛堝洜涓?ensurePersistenceLoaded 鍙兘鍦?loadMaterials 涓娆¤皟鐢紝闇€瑕佸埛鏂板紩鐢級
 //#endif
-        this.currentIgnored = ignoredItems.computeIfAbsent(filePath, k -> new HashSet<>());
-        this.currentPinned = pinnedItems.computeIfAbsent(filePath, k -> new HashSet<>());
-        this.currentExactIgnored = exactIgnoredItems.computeIfAbsent(filePath, k -> new HashSet<>());
-        this.currentExactPinned = exactPinnedItems.computeIfAbsent(filePath, k -> new HashSet<>());
+        this.currentIgnored = filePath != null ? ignoredItems.computeIfAbsent(filePath, k -> new HashSet<>()) : new HashSet<>();
+        this.currentPinned = filePath != null ? pinnedItems.computeIfAbsent(filePath, k -> new HashSet<>()) : new HashSet<>();
+        this.currentExactIgnored = filePath != null ? exactIgnoredItems.computeIfAbsent(filePath, k -> new HashSet<>()) : new HashSet<>();
+        this.currentExactPinned = filePath != null ? exactPinnedItems.computeIfAbsent(filePath, k -> new HashSet<>()) : new HashSet<>();
         calculateColumnPositions();
 
         this.buttonAreaStart = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W - BTN_GAP - BTN_REPLACE_W - BTN_GAP - BTN_CANCEL_W - BTN_GAP;
 
         int buttonY = this.height - 38;
 
+        // 左下角【添加物品】按钮
+        String addItemLabel = I18n.tr("litematlist.button.add_item");
+        int addItemW = Math.max(80, this.textRenderer.getWidth(addItemLabel) + 16);
+        ButtonGeneric addItemBtn = new ButtonGeneric(20, buttonY, addItemW, 20, addItemLabel);
+        addItemBtn.setRenderDefaultBackground(true);
+        this.addButton(addItemBtn, (IButtonActionListener) (btn, mb) ->
+                MinecraftClient.getInstance().setScreen(new FillBlockPickerScreen(this, this::onBlockPicked, true)));
+
+        // 右下角【刷新列表】按钮（原左下方位置的水平镜像）
+        String refreshLabel = I18n.tr("litematlist.button.refresh_list");
+        int refreshW = Math.max(80, this.textRenderer.getWidth(refreshLabel) + 16);
+        ButtonGeneric refreshBtn = new ButtonGeneric(this.width - 20 - refreshW, buttonY, refreshW, 20, refreshLabel);
+        refreshBtn.setRenderDefaultBackground(true);
+        this.addButton(refreshBtn, (IButtonActionListener) (btn, mb) -> {
+            this.loaded = false;
+            initGui();
+        });
+
         ButtonGeneric backButton = new ButtonGeneric(this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
         backButton.setRenderDefaultBackground(true);
         this.addButton(backButton, (IButtonActionListener) (btn, mb) ->
                 MinecraftClient.getInstance().setScreen(parent));
+        if (!virtualEntry && filePath != null && com.litematlist.stocking.StockingManager.hasBindingForPath(filePath)) {
+            String unbindLabel = I18n.tr("litematlist.button.cancel_stocking");
+            int unbindW = Math.max(90, this.textRenderer.getWidth(unbindLabel) + 16);
+            ButtonGeneric unbindBtn = new ButtonGeneric(this.width / 2 + 65, buttonY, unbindW, 20, unbindLabel);
+            unbindBtn.setRenderDefaultBackground(true);
+            this.addButton(unbindBtn, (IButtonActionListener) (btn, mb) -> {
+                com.litematlist.stocking.StockingManager.unbindForPath(filePath);
+                initGui();
+            });
+        }
 
         int ignoredCount = currentIgnored.size();
         String ignoredLabel = ignoredCount > 0 ? I18n.tr("litematlist.button.ignored_count", ignoredCount) : I18n.tr("litematlist.button.ignored");
@@ -515,11 +599,11 @@ public class MaterialDetailScreen extends GuiBase {
             for (MaterialRow row : rows) {
                 // 精确物品行不参与忽略
                 if (!row.exact && currentIgnored.contains(row.item)) {
-                    ignoredTotals.put(row.item, row.totalCount);
+                    ignoredTotals.put(row.item, getEffectiveTotal(row));
                 }
             }
             MinecraftClient.getInstance().setScreen(
-                    new IgnoredItemsScreen(this, schematicName, filePath, filePath.toString(), currentIgnored, ignoredTotals));
+                    new IgnoredItemsScreen(this, schematicName, filePath, listKey(), currentIgnored, ignoredTotals));
         });
 
         createRowButtons();
@@ -537,7 +621,7 @@ public class MaterialDetailScreen extends GuiBase {
                     ? this.textRenderer.getWidth(row.displayText)
                     : this.textRenderer.getWidth(row.name);
             maxNameWidth = Math.max(maxNameWidth, Math.min(nameWidth, MAX_NAME_DISPLAY_WIDTH));
-            maxTotalWidth = Math.max(maxTotalWidth, this.textRenderer.getWidth(String.valueOf(row.totalCount)));
+            maxTotalWidth = Math.max(maxTotalWidth, this.textRenderer.getWidth(String.valueOf(getEffectiveTotal(row))));
         }
 
         int nameEndX = 35 + maxNameWidth + 20;
@@ -549,6 +633,14 @@ public class MaterialDetailScreen extends GuiBase {
     private void loadMaterials() {
         rows.clear();
         ensurePersistenceLoaded();
+        manualCounts.clear();
+        manualCounts.putAll(MaterialDataStore.getManualMaterials(listKey()));
+        if (filePath == null) {
+            // 空材料列表：没有文件来源，物品全部来自玩家手动添加
+            buildManualOnlyRows();
+            LitematListMod.LOGGER.info("加载手动材料列表: {} ({} 种)", schematicName, rows.size());
+            return;
+        }
         try {
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 优先从导入缓存加载（txt 文件导入的材料）
@@ -668,6 +760,22 @@ public class MaterialDetailScreen extends GuiBase {
                 ));
             }
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            // 应用玩家修改过的总计数量（仅玩家导入的材料列表）
+            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue() && isPlayerImportedList()) {
+                for (int i = 0; i < rows.size(); i++) {
+                    MaterialRow row = rows.get(i);
+                    Integer override = MaterialDataStore.getMaterialCountOverride(
+                            filePath.toString(), materialCountKey(row));
+                    if (override != null) {
+                        int newTotal = Math.max(0, override);
+                        int delta = newTotal - row.totalCount;
+                        rows.set(i, new MaterialRow(row.itemStack, row.name, newTotal, row.item,
+                                row.originalItem, Math.max(0, row.missingCount + delta),
+                                row.exact, row.displayText));
+                    }
+                }
+            }
+            buildManualOnlyRows();
             LitematListMod.LOGGER.info("加载了 {} 种材料（已忽略 {} 种）", rows.size(), currentIgnored.size());
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$            LitematListMod.LOGGER.info("Synced {} rows, {} ignored", rows.size(), currentIgnored.size());
@@ -679,6 +787,91 @@ public class MaterialDetailScreen extends GuiBase {
 //$$            LitematListMod.LOGGER.error("Failed to sync material list: {0}", filePath, e);
 //#endif
         }
+    }
+
+    /** 为本列表中不存在于文件来源的手动添加物品创建独立行 */
+    private void buildManualOnlyRows() {
+        Set<String> existing = new HashSet<>();
+        for (MaterialRow row : rows) {
+            if (row.exact) continue;
+            String key = itemKey(row.item);
+            if (!key.isEmpty()) existing.add(key);
+        }
+        for (Map.Entry<String, Integer> e : manualCounts.entrySet()) {
+            if (e.getValue() == null || e.getValue() <= 0) continue;
+            if (existing.contains(e.getKey())) continue;
+            Item item = itemFromId(e.getKey());
+            if (item == null || item == Items.AIR) continue;
+            rows.add(new MaterialRow(new ItemStack(item), item.getName().getString(), 0, item, item, 0));
+        }
+    }
+
+    /** 物品注册ID（用于手动物品与折叠状态的稳定键） */
+    private static String itemKey(Item item) {
+//#if MC == 11701
+//$$        Identifier id = Registry.ITEM.getId(item);
+//#else
+        Identifier id = Registries.ITEM.getId(item);
+//#endif
+        return id != null ? id.toString() : "";
+    }
+
+    /** 按注册ID解析物品（无效或不存在时返回 null） */
+    private static Item itemFromId(String itemId) {
+        try {
+//#if MC == 11701
+//$$            Identifier id = Identifier.tryParse(itemId);
+//$$            return id == null ? null : Registry.ITEM.get(id);
+//#elseif MC == 11904 || MC == 12001
+//$$            Identifier id = Identifier.tryParse(itemId);
+//$$            return id == null ? null : Registries.ITEM.get(id);
+//#else
+            Identifier id = Identifier.tryParse(itemId);
+            return id == null ? null : Registries.ITEM.get(id);
+//#endif
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 当前行的手动添加数量 */
+    private int getManualCount(MaterialRow row) {
+        if (row.exact) return 0;
+        String key = itemKey(row.item);
+        if (key.isEmpty()) return 0;
+        Integer count = manualCounts.get(key);
+        return count == null ? 0 : count;
+    }
+
+    /** 当前行显示的总计（原有数量 + 手动添加数量） */
+    private int getEffectiveTotal(MaterialRow row) {
+        return row.totalCount + getManualCount(row);
+    }
+
+    /** 该行是否可折叠（同时存在原有来源与手动添加来源） */
+    private boolean isFoldable(MaterialRow row) {
+        return !row.exact && row.totalCount > 0 && getManualCount(row) > 0;
+    }
+
+    /** 该行当前是否处于展开状态 */
+    private boolean isExpanded(MaterialRow row) {
+        return isFoldable(row) && expandedItems.contains(itemKey(row.item));
+    }
+
+    /** 方块选择器选中后：要求输入数量，并写入本列表的手动添加材料 */
+    private void onBlockPicked(BlockState state) {
+        if (state == null) return;
+        Item item = state.getBlock().asItem();
+        if (item == null || item == Items.AIR) {
+            return; // 没有物品形式的方块（水/岩浆/空气等）无法加入材料列表
+        }
+        String key = itemKey(item);
+        MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(this, new ItemStack(item),
+                item.getName().getString(), 1, 1, amount -> {
+                    MaterialDataStore.addManualMaterial(listKey(), key, amount);
+                    this.expandedItems.remove(key); // 添加后保持折叠状态
+                    this.loaded = false;
+                }));
     }
 
     /**
@@ -696,7 +889,18 @@ public class MaterialDetailScreen extends GuiBase {
                         filter.axis(), filter.min(), filter.max(), filePath);
             }
         }
-        List<LitematicReader.MaterialEntry> list = LitematicReader.loadMaterialList(filePath, filter);
+        List<LitematicReader.MaterialEntry> list;
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        if (com.litematlist.SchematicMaterialReader.isSupported(filePath)) {
+            // .schem / .nbt / .schematic：走 Litematica 统一格式解析（与原材料界面共用缓存）
+            list = MaterialListInjector.loadMaterialsCached(filePath);
+            if (list == null) {
+                list = java.util.Collections.emptyList();
+            }
+        } else {
+            list = LitematicReader.loadMaterialList(filePath, filter);
+        }
+//#endif
 
         if (syncLayer) {
             // 上传状态条目：立即更新上传区域数据（重新注入 DataManager + HUD）
@@ -747,18 +951,21 @@ public class MaterialDetailScreen extends GuiBase {
             int rowY = LIST_TOP + (i - scrollOffset) * ROW_HEIGHT;
             final int visibleIdx = i;
 
+            final MaterialRow targetRow = row;
+            boolean main = row.isMain();
+            // 可折叠主行：替换/忽略/修改数量全部下移到展开后的来源子行中
+            boolean foldableRow = main && !row.exact && row.baseCount > 0 && row.manualCount > 0;
             int ignoreX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W;
             int replaceX = ignoreX - BTN_GAP - BTN_REPLACE_W;
             int cancelX = replaceX - BTN_GAP - BTN_CANCEL_W;
-
-            final MaterialRow targetRow = row;
+            boolean canReplaceIgnore = row.isBaseSub() || row.isManualSub() || (main && !foldableRow);
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 取消替换按钮（物品已被替换时显示，可恢复为原理图原始物品/精确物品原状）
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$            // 鍙栨秷鏇挎崲鎸夐挳锛堢墿鍝佸凡琚浛鎹㈡椂鏄剧ず锛屽彲鎭㈠涓哄師鐞嗗浘鍘熷鐗╁搧锛?
 //#endif
-            if (row.item != row.originalItem) {
+            if (canReplaceIgnore && !row.isManualSub() && row.item != row.originalItem) {
                 ButtonGeneric cancelBtn = new ButtonGeneric(cancelX, rowY + 1, BTN_CANCEL_W, 20, I18n.tr("litematlist.button.cancel_replace"));
                 cancelBtn.setRenderDefaultBackground(true);
                 this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> {
@@ -772,7 +979,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$            // 鏇挎崲鎸夐挳
 //#endif
-            {
+            if (canReplaceIgnore) {
                 ButtonGeneric replaceBtn = new ButtonGeneric(replaceX, rowY + 1, BTN_REPLACE_W, 20, I18n.tr("litematlist.button.replace"));
                 replaceBtn.setRenderDefaultBackground(true);
                 this.addButton(replaceBtn, (IButtonActionListener) (b, mb) -> {
@@ -786,13 +993,52 @@ public class MaterialDetailScreen extends GuiBase {
 //$$            // 蹇界暐鎸夐挳锛堢疆椤舵潗鏂欎笉鏄剧ず蹇界暐鎸夐挳锛?
 //#endif
             // 忽略按钮（置顶材料不显示忽略按钮，精确物品按精确ID判断）
-            if (!isRowPinned(row)) {
+            if (canReplaceIgnore && !isRowPinned(row)) {
                 ButtonGeneric ignoreBtn = new ButtonGeneric(ignoreX, rowY + 1, BTN_IGNORE_W, 20, I18n.tr("litematlist.button.ignore"));
                 ignoreBtn.setRenderDefaultBackground(true);
                 this.addButton(ignoreBtn, (IButtonActionListener) (b, mb) -> {
-                    ignoreItem(visibleIdx);
+                    if (row.isManualSub()) {
+                        ignoreManualSource(row);
+                    } else {
+                        ignoreItem(visibleIdx);
+                    }
                     initGui();
                 });
+            }
+
+            // 修改数量按钮：原有来源子行（玩家导入列表）/ 手动添加子行 / 仅手动添加的独立行
+            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
+                boolean showBaseModify = (row.isBaseSub() && isPlayerImportedList())
+                        || (main && isPlayerImportedList() && row.manualCount == 0);
+                boolean showManualModify = (row.isManualSub() && row.manualCount > 0)
+                        || (main && row.manualCount > 0 && row.baseCount == 0);
+                if (showBaseModify || showManualModify) {
+                    // 固定位置：统一排在右侧按钮组最左侧（不再随数字长度左右漂移）
+                    int modifyX = cancelX - BTN_GAP - BTN_IGNORE_W;
+                    if (modifyX >= colMissX) {
+                        ButtonGeneric modifyBtn = new ButtonGeneric(modifyX, rowY + 1, BTN_IGNORE_W, 20,
+                                I18n.tr("litematlist.button.modify_count"));
+                        modifyBtn.setRenderDefaultBackground(true);
+                        final MaterialRow modifyRow = row;
+                        if (showManualModify) {
+                            final String key = itemKey(row.item);
+                            this.addButton(modifyBtn, (IButtonActionListener) (b, mb) ->
+                                    MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
+                                            this, new ItemStack(row.item), row.name, row.manualCount, 0, newValue -> {
+                                                MaterialDataStore.setManualMaterialCount(listKey(), key, newValue);
+                                                this.loaded = false;
+                                            })));
+                        } else {
+                            this.addButton(modifyBtn, (IButtonActionListener) (b, mb) ->
+                                    MinecraftClient.getInstance().setScreen(new MaterialCountEditScreen(
+                                            this, modifyRow.baseCount, newTotal -> {
+                                                MaterialDataStore.setMaterialCountOverride(
+                                                        filePath.toString(), materialCountKey(modifyRow), newTotal);
+                                                this.loaded = false; // 返回后重新加载并应用新数量
+                                            })));
+                        }
+                    }
+                }
             }
         }
     }
@@ -815,7 +1061,7 @@ public class MaterialDetailScreen extends GuiBase {
                 currentIgnored.add(row.item);
             }
             // 清除缓存的原材料分析数据，下一次打开原材料列表时重新分析（排除已忽略物品）
-            String pathKey = filePath.toString();
+            String pathKey = listKey();
             rawMaterials.remove(pathKey);
             rawMaterialRedundancy.remove(pathKey);
             savePersistence(); // 立即持久化忽略
@@ -827,6 +1073,40 @@ public class MaterialDetailScreen extends GuiBase {
 //$$            LitematListMod.LOGGER.info("Replaced: {0} ({1})", row.name, row.item);
 //#endif
         }
+    }
+
+    /** 忽略「手动添加」来源：直接移除本列表中该物品的手动添加数量 */
+    private void ignoreManualSource(MaterialRow row) {
+        String key = itemKey(row.item);
+        if (key.isEmpty()) {
+            return;
+        }
+        MaterialDataStore.setManualMaterialCount(listKey(), key, 0);
+        this.manualCounts.remove(key);
+        this.expandedItems.remove(key);
+        this.loaded = false;
+        MaterialListHudRenderer.refreshHud(); // 更新HUD
+    }
+
+    /** 当前条目是否为玩家导入的材料列表文件（txt/json/csv） */
+    private boolean isPlayerImportedList() {
+        if (filePath == null) return false;
+        String name = filePath.getFileName().toString().toLowerCase();
+        return name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".csv");
+    }
+
+    /** 修改数量使用的稳定物品键（精确物品按精确ID，普通物品按物品ID） */
+    private static String materialCountKey(MaterialRow row) {
+        if (row.exact) {
+            return "exact:" + row.name;
+        }
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        return net.minecraft.registry.Registries.ITEM.getId(row.originalItem).toString();
+//#elseif MC == 11701
+//$$        return net.minecraft.util.registry.Registry.ITEM.getId(row.originalItem).toString();
+//#elseif MC == 11904 || MC == 12001
+//$$        return net.minecraft.registry.Registries.ITEM.getId(row.originalItem).toString();
+//#endif
     }
 
     /** 该行是否已置顶（普通物品按 Item，精确物品按精确ID） */
@@ -911,7 +1191,7 @@ public class MaterialDetailScreen extends GuiBase {
             if (isRowIgnored(row)) continue;
             if (hideNoMissing) {
                 int haveCount = getRowHaveCount(row);
-                if (row.totalCount - haveCount <= 0) continue;
+                if (getEffectiveTotal(row) - haveCount <= 0) continue;
             }
             // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID；精确物品同时支持按完整精确ID搜索）
             if (searchActive && !searchText.isEmpty()) {
@@ -975,7 +1255,7 @@ public class MaterialDetailScreen extends GuiBase {
         return visible;
     }
 
-    private int getPlayerItemCount(Item item) {
+    public static int getPlayerItemCount(Item item) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return 0;
         int count = 0;
@@ -997,10 +1277,21 @@ public class MaterialDetailScreen extends GuiBase {
 
     /** 计算行的已有数量：精确物品按「物品+组件」精确匹配，普通物品按物品类型匹配 */
     private int getRowHaveCount(MaterialRow row) {
-        if (row.exact && row.itemStack != null && !row.itemStack.isEmpty()) {
-            return getExactPlayerCount(row.itemStack);
+        int have = 0;
+        // 「是否计算背包数据」关闭后不再统计玩家背包，只统计备货区域
+        if (Configs.FeatureToggles.COUNT_INVENTORY_MATERIALS.getBooleanValue()) {
+            if (row.exact && row.itemStack != null && !row.itemStack.isEmpty()) {
+                have = getExactPlayerCount(row.itemStack);
+            } else {
+                have = getPlayerItemCount(row.item);
+            }
         }
-        return getPlayerItemCount(row.item);
+        // 已绑定到本材料列表的备货区域，其容器缓存也计入「已有」
+        if (!virtualEntry && filePath != null) {
+            have += com.litematlist.stocking.StockingManager.getCountForPath(filePath, row.item,
+                    row.exact ? row.itemStack : null);
+        }
+        return have;
     }
 //#if MC == 12110 || MC == 12111
 
@@ -1014,7 +1305,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$    /** 玩家背包中与目标堆叠「物品+NBT 数据」完全一致（忽略数量）的数量（含潜影盒内部） */
 //#endif
-    private int getExactPlayerCount(ItemStack target) {
+    public static int getExactPlayerCount(ItemStack target) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return 0;
         int count = 0;
@@ -1047,6 +1338,14 @@ public class MaterialDetailScreen extends GuiBase {
 //#if MC == 12110 || MC == 12111
 
 //#endif
+//#if MC == 11701
+//$$    /** 与原版物品栏一致地绘制物品图标：先恢复深度测试，避免面片叠加显得过亮 */
+//$$    public static void drawVanillaItemIcon(ItemStack stack, int x, int y) {
+//$$        RenderSystem.enableDepthTest();
+//$$        MinecraftClient.getInstance().getItemRenderer().renderInGui(stack, x, y);
+//$$    }
+//#endif
+
     /** 按实际像素宽度截断显示名（超出时以…结尾）；未超出返回原文 */
     private String truncateNameByWidth(String name, int maxWidth) {
         if (this.textRenderer.getWidth(name) <= maxWidth) return name;
@@ -1092,10 +1391,33 @@ public class MaterialDetailScreen extends GuiBase {
                 }
             }
             pinned.addAll(unpinned);
-            return pinned;
+            return flattenDisplayRows(pinned);
         }
 
-        return visible;
+        return flattenDisplayRows(visible);
+    }
+
+    /**
+     * 将「原有来源 + 手动添加」折叠物品展开为固定行高的显示行：
+     * 主行显示总计；展开后追加「材料列表」与「手动添加」两个来源子行。
+     */
+    private List<MaterialRow> flattenDisplayRows(List<MaterialRow> parents) {
+        List<MaterialRow> out = new ArrayList<>();
+        for (MaterialRow row : parents) {
+            int manual = getManualCount(row);
+            int base = row.totalCount;
+            int shownTotal = base + manual;
+            out.add(new MaterialRow(row.itemStack, row.name, shownTotal, row.item, row.originalItem,
+                    Math.max(0, shownTotal - getRowHaveCount(row)), row.exact, row.displayText,
+                    base, manual, MaterialRow.ROW_MAIN));
+            if (!row.exact && base > 0 && manual > 0 && expandedItems.contains(itemKey(row.item))) {
+                out.add(new MaterialRow(row.itemStack, row.name, base, row.item, row.originalItem,
+                        0, row.exact, row.displayText, base, manual, MaterialRow.ROW_BASE));
+                out.add(new MaterialRow(new ItemStack(row.item), row.name, manual, row.item, row.originalItem,
+                        0, false, null, 0, manual, MaterialRow.ROW_MANUAL));
+            }
+        }
+        return out;
     }
 
     private List<MaterialRow> sortRowList(List<MaterialRow> list) {
@@ -1149,10 +1471,10 @@ public class MaterialDetailScreen extends GuiBase {
 //$$            // 涓€娆℃€ф帓搴?
 //#endif
             Comparator<MaterialRow> cmp = switch (newMode) {
-                case TOTAL_DESC -> Comparator.comparingInt((MaterialRow r) -> r.totalCount).reversed();
-                case TOTAL_ASC -> Comparator.comparingInt(r -> r.totalCount);
-                case HAVE_DESC -> Comparator.comparingInt((MaterialRow r) -> r.totalCount - r.missingCount).reversed();
-                case HAVE_ASC -> Comparator.comparingInt(r -> r.totalCount - r.missingCount);
+                case TOTAL_DESC -> Comparator.comparingInt((MaterialRow r) -> getEffectiveTotal(r)).reversed();
+                case TOTAL_ASC -> Comparator.comparingInt(r -> getEffectiveTotal(r));
+                case HAVE_DESC -> Comparator.comparingInt((MaterialRow r) -> getEffectiveTotal(r) - r.missingCount).reversed();
+                case HAVE_ASC -> Comparator.comparingInt(r -> getEffectiveTotal(r) - r.missingCount);
                 case MISS_DESC -> Comparator.comparingInt((MaterialRow r) -> r.missingCount).reversed();
                 case MISS_ASC -> Comparator.comparingInt(r -> r.missingCount);
                 default -> null;
@@ -1169,6 +1491,20 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
 
     private void replaceItem(MaterialRow target, Item newItem) {
+        // 仅手动添加的物品：把手动数量迁移到新物品
+        if (target.baseCount == 0 && target.manualCount > 0) {
+            String oldKey = itemKey(target.item);
+            String newKey = itemKey(newItem);
+            int count = manualCounts.containsKey(oldKey) ? manualCounts.get(oldKey) : 0;
+            if (count > 0 && !oldKey.isEmpty() && !newKey.isEmpty() && !oldKey.equals(newKey)) {
+                MaterialDataStore.setManualMaterialCount(listKey(), oldKey, 0);
+                MaterialDataStore.addManualMaterial(listKey(), newKey, count);
+            }
+            this.expandedItems.remove(oldKey);
+            this.loaded = false;
+            return;
+        }
+        if (filePath == null) return;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         String pathKey = filePath.toString();
 //#endif
@@ -1254,6 +1590,7 @@ public class MaterialDetailScreen extends GuiBase {
     }
 
     private void restoreOriginalItem(MaterialRow target) {
+        if (filePath == null) return;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         String pathKey = filePath.toString();
 //#endif
@@ -1381,12 +1718,13 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
                 String itemId = row.exact ? row.name : (id != null ? id.toString() : "unknown");
                 int have = getRowHaveCount(row);
+                int total = getEffectiveTotal(row);
                 exportRows.add(new MaterialListExporter.Row(
                         itemId,
                         row.name != null ? row.name : "",
-                        row.totalCount,
-                        Math.max(0, row.totalCount - have),
-                        Math.min(have, row.totalCount)));
+                        total,
+                        Math.max(0, total - have),
+                        Math.min(have, total)));
             }
             String title = "原理图'" + schematicName + "'材料列表";
             if ("txt".equals(format)) {
@@ -1519,23 +1857,25 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
             } else if (mouseX >= 10 && mouseX <= listRight
                     && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT) {
-                hoveredRow = i;
+                hoveredRow = row.isMain() ? i : hoveredRow;
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 drawContext.fill(10, rowY, listRight, rowY + ROW_HEIGHT, 0x40FFFFFF);
 //#elseif MC == 11701 || MC == 11904
 //$$                DrawableHelper.fill(matrices, 10, rowY, listRight, rowY + ROW_HEIGHT, 0x40FFFFFF);
 //#endif
 
-                int totalW = this.textRenderer.getWidth(String.valueOf(row.totalCount));
-                int haveW = this.textRenderer.getWidth(String.valueOf(getRowHaveCount(row)));
-                int missW = this.textRenderer.getWidth(String.valueOf(Math.max(0, row.totalCount - getRowHaveCount(row))));
+                if (row.isMain()) {
+                    int totalW = this.textRenderer.getWidth(String.valueOf(row.totalCount));
+                    int haveW = this.textRenderer.getWidth(String.valueOf(getRowHaveCount(row)));
+                    int missW = this.textRenderer.getWidth(String.valueOf(Math.max(0, row.totalCount - getRowHaveCount(row))));
 
-                if (mouseX >= colTotalX - 10 && mouseX <= colTotalX + totalW + 10) {
-                    hoveredColumn = 0;
-                } else if (mouseX >= colHaveX - 10 && mouseX <= colHaveX + haveW + 10) {
-                    hoveredColumn = 1;
-                } else if (mouseX >= colMissX - 10 && mouseX <= colMissX + missW + 10) {
-                    hoveredColumn = 2;
+                    if (mouseX >= colTotalX - 10 && mouseX <= colTotalX + totalW + 10) {
+                        hoveredColumn = 0;
+                    } else if (mouseX >= colHaveX - 10 && mouseX <= colHaveX + haveW + 10) {
+                        hoveredColumn = 1;
+                    } else if (mouseX >= colMissX - 10 && mouseX <= colMissX + missW + 10) {
+                        hoveredColumn = 2;
+                    }
                 }
             } else if ((i - scrollOffset) % 2 == 0) {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1666,6 +2006,27 @@ public class MaterialDetailScreen extends GuiBase {
             MaterialRow row = displayRows.get(i);
             int rowY = LIST_TOP + (i - scrollOffset) * ROW_HEIGHT;
 
+            // ---- 折叠物品的来源子行：材料列表本身 / 手动添加 ----
+            if (!row.isMain()) {
+                int subIconX = 23;
+                int subNameX = 43;
+                String label = row.isManualSub()
+                        ? I18n.tr("litematlist.label.manual_source")
+                        : I18n.tr("litematlist.label.list_source");
+                String subText = label + " " + row.totalCount;
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                drawContext.drawItem(row.itemStack, subIconX, rowY + 2);
+                drawContext.drawTextWithShadow(this.textRenderer, subText, subNameX, rowY + 5, 0xFFCCCCCC);
+//#elseif MC == 11701
+//$$                MaterialDetailScreen.drawVanillaItemIcon(row.itemStack, subIconX, rowY + 2);
+//$$                this.textRenderer.drawWithShadow(matrices, subText, subNameX, rowY + 5, 0xFFCCCCCC);
+//#elseif MC == 11904
+//$$                MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, row.itemStack, subIconX, rowY + 2);
+//$$                this.textRenderer.drawWithShadow(matrices, subText, subNameX, rowY + 5, 0xFFCCCCCC);
+//#endif
+                continue;
+            }
+
             int iconX = 15;
             int nameX = 35;
 
@@ -1674,7 +2035,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$            // 鏍囪鏉愭枡妯″紡锛氬厛鐢绘爣璁板浘鏍囷紝鍐嶅亸绉荤墿鍝佸浘鏍囧拰鏂囧瓧
 //#endif
-            if (allowPin) {
+            if (allowPin && row.isMain()) {
                 boolean isPinned = isRowPinned(row);
                 boolean pinHovered = mouseX >= 15 && mouseX <= 31 && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
                 Identifier pinTexture;
@@ -1701,7 +2062,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             drawContext.drawItem(row.itemStack, iconX, rowY + 2);
 //#elseif MC == 11701
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(row.itemStack, iconX, rowY + 2);
+//$$            MaterialDetailScreen.drawVanillaItemIcon(row.itemStack, iconX, rowY + 2);
 //#elseif MC == 11904
 //$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, row.itemStack, iconX, rowY + 2);
 //#endif
@@ -1730,6 +2091,27 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904
 //$$            this.textRenderer.drawWithShadow(matrices, String.valueOf(row.totalCount), colTotalX, rowY + 5, 0xFFFFFFFF);
 //#endif
+            // 折叠/展开图标：同时存在原有来源与手动添加时，在右侧显示（与【查看总材料列表】一致）
+            if (!row.exact && row.baseCount > 0 && row.manualCount > 0) {
+                boolean expanded = expandedItems.contains(itemKey(row.item));
+                int expandX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W / 2 - EXPAND_ICON_SIZE / 2;
+                boolean expHovered = mouseX >= expandX && mouseX <= expandX + EXPAND_ICON_SIZE
+                        && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
+                Identifier expIcon = expanded
+                        ? (expHovered ? COLLAPSE_HOVERED : COLLAPSE_NORMAL)
+                        : (expHovered ? EXPAND_HOVERED : EXPAND_NORMAL);
+//#if MC == 12108 || MC == 12110 || MC == 12111
+                drawContext.drawTexture(RenderPipelines.GUI_TEXTURED, expIcon, expandX, rowY + 3, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+//#elseif MC == 11701 || MC == 11904
+//$$                RenderSystem.setShaderTexture(0, expIcon); DrawableHelper.drawTexture(matrices, expandX, rowY + 3, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+//#elseif MC == 12001
+//$$                drawContext.drawTexture(expIcon, expandX, rowY + 3, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+//#elseif MC == 12101
+//$$                drawContext.drawTexture( expIcon, expandX, rowY + 3, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+//#elseif MC == 12104
+//$$                drawContext.drawTexture(RenderLayer::getGuiTextured, expIcon, expandX, rowY + 3, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+//#endif
+            }
 
             int haveCount = getRowHaveCount(row);
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -2218,6 +2600,24 @@ public class MaterialDetailScreen extends GuiBase {
                 return true;
             }
 
+            // 折叠/展开点击（右侧展开/折叠图标，与【查看总材料列表】一致）
+            List<MaterialRow> foldRows = getSortedRows();
+            int foldRow = getRowAtY((int) mouseY, foldRows);
+            if (foldRow >= 0 && foldRow < foldRows.size()) {
+                MaterialRow foldTarget = foldRows.get(foldRow);
+                int foldIconX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W / 2 - EXPAND_ICON_SIZE / 2;
+                if (foldTarget.isMain() && !foldTarget.exact
+                        && foldTarget.baseCount > 0 && foldTarget.manualCount > 0
+                        && mouseX >= foldIconX && mouseX <= foldIconX + EXPAND_ICON_SIZE) {
+                    String key = itemKey(foldTarget.item);
+                    if (!expandedItems.remove(key)) {
+                        expandedItems.add(key);
+                    }
+                    initGui();
+                    return true;
+                }
+            }
+
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 标记材料点击
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
@@ -2232,6 +2632,9 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
                 if (pinRow >= 0 && mouseX >= 15 && mouseX <= 31) {
                     MaterialRow row = displayRows.get(pinRow);
+                    if (!row.isMain()) {
+                        return true; // 来源子行不参与置顶
+                    }
                     // 精确物品按精确ID切换置顶
                     if (row.exact) {
                         if (currentExactPinned.contains(row.name)) {
@@ -2607,11 +3010,27 @@ public class MaterialDetailScreen extends GuiBase {
     }
 
     private record MaterialRow(ItemStack itemStack, String name, int totalCount, Item item, Item originalItem,
-                               int missingCount, boolean exact, Text displayText) {
+                               int missingCount, boolean exact, Text displayText,
+                               int baseCount, int manualCount, int rowKind) {
+        static final int ROW_MAIN = 0;
+        static final int ROW_BASE = 1;
+        static final int ROW_MANUAL = 2;
+
         /** 普通行便捷构造（exact=false，显示名直接用 name 纯文本） */
         MaterialRow(ItemStack itemStack, String name, int totalCount, Item item, Item originalItem, int missingCount) {
-            this(itemStack, name, totalCount, item, originalItem, missingCount, false, null);
+            this(itemStack, name, totalCount, item, originalItem, missingCount, false, null,
+                    totalCount, 0, ROW_MAIN);
         }
+
+        MaterialRow(ItemStack itemStack, String name, int totalCount, Item item, Item originalItem,
+                    int missingCount, boolean exact, Text displayText) {
+            this(itemStack, name, totalCount, item, originalItem, missingCount, exact, displayText,
+                    totalCount, 0, ROW_MAIN);
+        }
+
+        boolean isMain() { return rowKind == ROW_MAIN; }
+        boolean isBaseSub() { return rowKind == ROW_BASE; }
+        boolean isManualSub() { return rowKind == ROW_MANUAL; }
     }
 }
 

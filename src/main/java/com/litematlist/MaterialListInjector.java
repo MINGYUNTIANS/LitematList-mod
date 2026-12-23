@@ -153,6 +153,23 @@ public class MaterialListInjector {
             return materials;
         }
 
+        // 2.5 .schem / .nbt / .schematic：通过 Litematica 统一格式统计材料
+        if (SchematicMaterialReader.isSupported(filePath)) {
+            long mtime = filePath.toFile().lastModified();
+            Long cachedMtime = fileLastModified.get(filePath);
+            List<LitematicReader.MaterialEntry> cached = materialCache.get(filePath);
+            if (cached != null && cachedMtime != null && cachedMtime == mtime) {
+                return cached;
+            }
+            materials = SchematicMaterialReader.load(filePath);
+            if (materials != null && !materials.isEmpty()) {
+                materialCache.put(filePath, materials);
+                fileLastModified.put(filePath, mtime);
+                fileFilterSig.put(filePath, "all");
+            }
+            return materials;
+        }
+
         // 3. txt/json/csv 文件导入
         MaterialListImporter.ImportResult result = MaterialListImporter.importFromFile(filePath);
         if (result != null) {
@@ -160,7 +177,6 @@ public class MaterialListInjector {
         }
         return null;
     }
-
     /**
      * 从指定条目加载材料数据并注入到 DataManager。
      */

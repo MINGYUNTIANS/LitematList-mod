@@ -137,18 +137,10 @@ public class RawMaterialTreeAnalyzer {
         "minecraft:wooden_sword", "minecraft:wooden_pickaxe", "minecraft:wooden_axe",
         "minecraft:wooden_shovel", "minecraft:wooden_hoe",
         "minecraft:item_frame",
-//#if MC == 12110
         // 画（配方中的羊毛为 #minecraft:wool 标签，默认白色羊毛且可通配替换）
-//#endif
-//#if MC == 12110
         "minecraft:painting",
-//#endif
-//#if MC == 12110
         // 蛋糕（配方中的鸡蛋为 #minecraft:eggs 标签，1.21.5+ 共 3 种鸡蛋可通配互替）
-//#endif
-//#if MC == 12110
         "minecraft:cake",
-//#endif
         "minecraft:stone_sword", "minecraft:stone_pickaxe", "minecraft:stone_axe",
         "minecraft:stone_shovel", "minecraft:stone_hoe",
         "minecraft:chiseled_bookshelf",
@@ -196,33 +188,9 @@ public class RawMaterialTreeAnalyzer {
         // TNT（沙子/砂砾通配）
 //#endif
         "minecraft:tnt",
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        // 画（配方中的羊毛为 #minecraft:wool 标签，默认白色羊毛且可通配替换）
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        "minecraft:painting",
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        // 蛋糕（配方中的鸡蛋为 #minecraft:eggs 标签）
-//#elseif MC == 12108
-//$$        // 蛋糕（配方中的鸡蛋为 #minecraft:eggs 标签，1.21.5+ 共 3 种鸡蛋可通配互替）
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        "minecraft:cake",
-//#endif
-//#if MC == 12111
-//$$        // 画（配方中的羊毛为 #minecraft:wool 标签，默认白色羊毛且可通配替换）
-//#endif
-//#if MC == 12111
-//$$        "minecraft:painting",
-//#endif
-//#if MC == 12111
-//$$        // 蛋糕（配方中的鸡蛋为 #minecraft:eggs 标签，1.21.5+ 共 3 种鸡蛋可通配互替）
-//#endif
-//#if MC == 12111
-//$$        "minecraft:cake",
-//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         // 发射器、投掷器、侦测器（圆石通配，同熔炉）
+//#endif
         "minecraft:dispenser", "minecraft:dropper", "minecraft:observer",
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         // 火把、灵魂火把、铜火把（煤炭/木炭通配，铜火把仅1.21.10+）
@@ -246,12 +214,6 @@ public class RawMaterialTreeAnalyzer {
     /** 通配原材料ID列表：成品通配物品的子材料中，这些物品可替换并显示齿轮图标 */
 //#endif
     private static final Set<String> WILDCARD_MATERIAL_IDS = Set.of(
-//#if MC == 12108
-//$$        "minecraft:egg", "minecraft:brown_egg", "minecraft:blue_egg",
-//#endif
-//#if MC == 12111
-//$$        "minecraft:egg", "minecraft:brown_egg", "minecraft:blue_egg",
-//#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         // 木板变种（可替换为任意木头）
 //#endif
@@ -288,20 +250,10 @@ public class RawMaterialTreeAnalyzer {
         // 煤炭/木炭互替（用于火把等配方）
         "minecraft:coal", "minecraft:charcoal",
         // 苔藓/藤蔓互替（用于苔石、苔石砖配方）
-//#if MC == 12111
-//$$        "minecraft:moss_block", "minecraft:vine"
-//#endif
-//#if MC == 12110
-        "minecraft:moss_block", "minecraft:vine",
-//#endif
-//#if MC == 12110
+        "minecraft:moss_block", "minecraft:vine"
+//#if MC == 12108 || MC == 12110 || MC == 12111
         // 鸡蛋（用于蛋糕配方，1.21.5+ 共 3 种，互相通配，默认普通鸡蛋）
-//#endif
-//#if MC == 12110
-        "minecraft:egg", "minecraft:brown_egg", "minecraft:blue_egg"
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        "minecraft:moss_block", "minecraft:vine"
+        , "minecraft:egg", "minecraft:brown_egg", "minecraft:blue_egg"
 //#endif
     );
 
@@ -397,6 +349,22 @@ public class RawMaterialTreeAnalyzer {
     /** 用户偏好的配方类型（用于切换合成方式） */
 //#endif
     private static final Map<String, String> PREFERRED_RECIPE_TYPES = new HashMap<>();
+    /** 同一配方类型下的具体配方序号偏好（用于同类型多配方切换） */
+    private static final Map<String, Integer> PREFERRED_RECIPE_VARIANTS = new HashMap<>();
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    /** 屏蔽熔炉配方的物品：铁粒/金粒/铜粒只按工作台合成溯源（锭 → 粒） */
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$    /** 灞忚斀鐔旂倝閰嶆柟鐨勭墿鍝侊細閾佺矑/閲戠矑/閾滃矑鍙寜宸ヤ綔鍙板悎鎴愭函婧?(閿?鈫?绮? */
+//#endif
+    private static final Set<String> FURNACE_BLOCKED_ITEM_IDS = Set.of(
+            "minecraft:iron_nugget", "minecraft:gold_nugget", "minecraft:copper_nugget");
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    /** 单次分析内的配方查询缓存：itemId + 配方类型组 → 查询结果（每次分析新建实例） */
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$    /** 鍗曟鍒嗘瀽鍐呯殑閰嶆柟鏌ヨ缂撳瓨锛歩temId + 閰嶆柟绫诲瀷缁?鈫?鏌ヨ缁撴灉 */
+//#endif
+    private final Map<String, List<?>> recipeLookupCache = new HashMap<>();
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
 //#endif
@@ -616,6 +584,7 @@ public class RawMaterialTreeAnalyzer {
     /** 切换物品的配方类型（循环切换备选类型） */
 //#endif
     public static String toggleRecipeType(String itemId, String currentType, List<String> alternatives) {
+        PREFERRED_RECIPE_VARIANTS.remove(itemId);
         if (alternatives == null || alternatives.isEmpty()) return currentType;
         String preferred = PREFERRED_RECIPE_TYPES.get(itemId);
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -669,10 +638,29 @@ public class RawMaterialTreeAnalyzer {
         return next;
     }
 
+    /** 切换配方：优先在同一类型的多个具体配方间循环，循环完后再切换备选配方类型 */
+    public static String toggleRecipeChoice(String itemId, String currentType,
+            List<String> alternatives, int variantCount) {
+        int nextVariant = PREFERRED_RECIPE_VARIANTS.getOrDefault(itemId, 0) + 1;
+        if (variantCount > 1 && nextVariant < variantCount) {
+            PREFERRED_RECIPE_VARIANTS.put(itemId, nextVariant);
+            return currentType + " #" + (nextVariant + 1);
+        }
+        PREFERRED_RECIPE_VARIANTS.remove(itemId);
+        if (alternatives != null && !alternatives.isEmpty()) {
+            return toggleRecipeType(itemId, currentType, alternatives);
+        }
+        return currentType + " #1";
+    }
+
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /** 冗余列表：合成过程中多出来的物品 */
 //#endif
     private final List<MaterialDataStore.RawMaterialEntry> redundancy = new ArrayList<>();
+    /** 分片分析状态：待处理根物品、当前索引、累计根节点 */
+    private List<MaterialEntry> pendingEntries = List.of();
+    private int analyzeIndex = 0;
+    private final List<RecipeTreeNode> analyzedRoots = new ArrayList<>();
 
     public RawMaterialTreeAnalyzer() {
         this.whitelist = RawMaterialConfig.currentWhitelist;
@@ -703,11 +691,41 @@ public class RawMaterialTreeAnalyzer {
      */
 //#endif
     public TreeResult analyze(List<MaterialEntry> entries) {
-        List<RecipeTreeNode> roots = new ArrayList<>();
+        beginAnalyze(entries);
+        while (hasPendingEntries()) {
+            analyzeNextEntry();
+        }
+        return finishAnalyze();
+    }
+
+    /** 开始一个可分批推进的分析任务（每批处理一个根物品） */
+    public void beginAnalyze(List<MaterialEntry> entries) {
+        this.pendingEntries = entries;
+        this.analyzeIndex = 0;
+        this.analyzedRoots.clear();
         redundancy.clear();
-        for (MaterialEntry entry : entries) {
+    }
+
+    /** 是否还有未处理的根物品 */
+    public boolean hasPendingEntries() {
+        return analyzeIndex < pendingEntries.size();
+    }
+
+    /** 处理下一个根物品（单次调用仍可能包含一棵完整子树的递归） */
+    public void analyzeNextEntry() {
+        if (!hasPendingEntries()) return;
+        analyzeOne(pendingEntries.get(analyzeIndex++));
+    }
+
+    /** 结束分析并返回累计结果 */
+    public TreeResult finishAnalyze() {
+        return new TreeResult(analyzedRoots, new ArrayList<>(redundancy));
+    }
+
+    /** 分析单个材料条目（拆分自原 analyze 的循环体） */
+    private void analyzeOne(MaterialEntry entry) {
             Item item = entry.item();
-            if (item == null) continue;
+            if (item == null) return;
             // 特殊物品（带非默认组件）：
             // - 带特殊瓦片的陶罐按精确ID中的 sherds 分解为各瓦片；
             // - 其余按基础物品溯源，其材料与普通同类物品完全一致，同时作为独立条目呈现。
@@ -735,20 +753,20 @@ public class RawMaterialTreeAnalyzer {
                     if (containerNode != null) {
                         // 携带精确堆叠：界面按特殊物品渲染变种图标与名称
                         containerNode.exactStack = entry.exactStack();
-                        roots.add(containerNode);
+                        analyzedRoots.add(containerNode);
                     }
-                    continue;
+                    return;
                 }
                 RecipeTreeNode potNode = traceDecoratedPot(entry);
                 if (potNode != null) {
-                    roots.add(potNode);
-                    continue;
+                    analyzedRoots.add(potNode);
+                    return;
                 }
                 // 带纹饰的盔甲：按锻造台配方分解为 盔甲 / 纹饰模板 / 镶嵌材质 三个子节点
                 RecipeTreeNode trimNode = traceTrimmedArmor(entry);
                 if (trimNode != null) {
-                    roots.add(trimNode);
-                    continue;
+                    analyzedRoots.add(trimNode);
+                    return;
                 }
                 depth = 0;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -769,9 +787,9 @@ public class RawMaterialTreeAnalyzer {
                 if (exactNode != null) {
                     // 携带精确堆叠：界面按特殊物品渲染变种图标与名称
                     exactNode.exactStack = entry.exactStack();
-                    roots.add(exactNode);
+                    analyzedRoots.add(exactNode);
                 }
-                continue;
+                return;
             }
             depth = 0;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -787,7 +805,7 @@ public class RawMaterialTreeAnalyzer {
             if (node != null) {
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                roots.add(node);
+                analyzedRoots.add(node);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             }
@@ -801,10 +819,8 @@ public class RawMaterialTreeAnalyzer {
 //$$            RecipeTreeNode node = traceItem(item.getRegistryEntry(), entry.totalCount(), null, "(顶层) " + entry.blockName(), visited);
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (node != null) roots.add(node);
+//$$            if (node != null) analyzedRoots.add(node);
 //#endif
-        }
-        return new TreeResult(roots, new ArrayList<>(redundancy));
     }
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1332,28 +1348,46 @@ public class RawMaterialTreeAnalyzer {
 //$$        String primaryTypeStr = null;
 //#endif
         List<String> alternativeTypes = new ArrayList<>();
+        int primaryVariantCount = 1;
         boolean waxedBothKinds = false;       // 涂蜡铜：同组内同时存在「成型」与「蜜脾涂蜡」配方
         boolean stonecutterAvailable = false; // 涂蜡铜：存在切石机配方（切换环的默认项）
+
+        boolean blockFurnaceRecipe = FURNACE_BLOCKED_ITEM_IDS.contains(itemIdStr);
 
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         for (List<RecipeBookUtils.Type> typeGroup : orderedPriority) {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$        for (List<String> typeGroup : orderedPriority) {
 //#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            // 铁粒/金粒/铜粒：屏蔽熔炉配方，避免变成烧炼工具/盔甲的长链条
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            if (blockFurnaceRecipe && typeGroup.contains(RecipeBookUtils.Type.FURNACE)) continue;
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$            if (blockFurnaceRecipe && typeGroup.contains("smelting")) continue;
+//#endif
             ItemStack shadow = new ItemStack(item);
+            String recipeLookupKey = itemIdStr + "|" + typeGroup;
+            List<?> cachedLookup = recipeLookupCache.get(recipeLookupKey);
+            if (cachedLookup == null) {
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                cachedLookup = RecipeBookUtils.getDisplayEntryFromRecipeBook(shadow, typeGroup);
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$                cachedLookup = RecipeHelper.lookupAllRecipes(shadow, typeGroup, client);
+//#endif
+                recipeLookupCache.put(recipeLookupKey, cachedLookup);
+            }
 //#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            @SuppressWarnings("unchecked")
             List<Pair<NetworkRecipeId, RecipeDisplayEntry>> lookup =
+                    (List<Pair<NetworkRecipeId, RecipeDisplayEntry>>) cachedLookup;
 //#elseif MC == 12101
-//$$            List<Pair<Identifier, RecipeDisplayEntry>> lookup =
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    RecipeBookUtils.getDisplayEntryFromRecipeBook(shadow, typeGroup);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            List<RecipeHelper.RecipeLookupResult> lookup = RecipeHelper.lookupAllRecipes(shadow, typeGroup, client);
+//$$            @SuppressWarnings("unchecked")
+//$$            List<Pair<Identifier, RecipeDisplayEntry>> lookup = (List<Pair<Identifier, RecipeDisplayEntry>>) cachedLookup;
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$            @SuppressWarnings("unchecked")
+//$$            List<RecipeHelper.RecipeLookupResult> lookup = (List<RecipeHelper.RecipeLookupResult>) cachedLookup;
 //#endif
             if (lookup.isEmpty()) continue;
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1441,6 +1475,13 @@ public class RawMaterialTreeAnalyzer {
                 primaryTypeEnum = typeGroup.get(0);
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                int validVariantCount = 0;
+                for (var p : lookup) {
+                    if (!p.getRight().craftingRequirements().isEmpty()) validVariantCount++;
+                }
+                primaryVariantCount = Math.max(1, validVariantCount);
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             } else if (!alternativeTypes.contains(typeName)) {
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1463,6 +1504,9 @@ public class RawMaterialTreeAnalyzer {
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$                primaryTypeStr = typeGroup.get(0);
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001
+//$$                primaryVariantCount = Math.max(1, lookup.size());
 //#endif
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$            } else {
@@ -1545,6 +1589,11 @@ public class RawMaterialTreeAnalyzer {
 //#if MC == 11701 || MC == 11904 || MC == 12001
 //$$            if (node != null && !alternativeTypes.isEmpty()) node.alternativeRecipeTypes = alternativeTypes;
 //#endif
+            if (node != null) {
+                node.recipeVariantCount = Math.max(1, primaryVariantCount);
+                node.recipeVariantIndex = Math.floorMod(
+                        PREFERRED_RECIPE_VARIANTS.getOrDefault(itemIdStr, 0), node.recipeVariantCount);
+            }
             return node;
         }
 
@@ -1754,9 +1803,12 @@ public class RawMaterialTreeAnalyzer {
             }
         }
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        return valid.getFirst();
+        int variantIndex = PREFERRED_RECIPE_VARIANTS.getOrDefault(itemIdStr, 0);
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        return valid.get(Math.floorMod(variantIndex, valid.size()));
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        return lookup.get(0);
+//$$        return lookup.get(Math.floorMod(PREFERRED_RECIPE_VARIANTS.getOrDefault(itemIdStr, 0), lookup.size()));
 //#endif
     }
 
@@ -4698,21 +4750,9 @@ public class RawMaterialTreeAnalyzer {
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             if (id.equals("minecraft:white_wool") || id.equals("minecraft:white_bed")
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     || id.equals("minecraft:bundle")
-//#endif
-//#if MC == 12111
-//$$                    || id.equals("minecraft:oak_leaves")) {
-//#endif
-//#if MC == 12110
                     || id.equals("minecraft:oak_leaves")
-//#endif
-//#if MC == 12110
                     || id.equals("minecraft:egg")) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108
-//$$                    || id.equals("minecraft:oak_leaves")) {
 //#endif
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 return stack.getRegistryEntry();

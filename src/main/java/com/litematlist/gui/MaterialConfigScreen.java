@@ -58,6 +58,8 @@ public class MaterialConfigScreen extends GuiBase {
     private String labelText = "";
     private int labelX, labelY;
     private int setBtnX, setBtnY, setBtnW, setBtnH;
+    // 「上传此材料列表」按钮的边界（用于悬停提示）
+    private int tmBtnX = -1, tmBtnY, tmBtnW, tmBtnH;
 
     // PlayerControl++ 注入失败日志的频率阈值：同一路径 30 秒内只输出一条，避免高频重试时刷屏
     private static final long PCP_FAIL_LOG_COOLDOWN = 30000;
@@ -135,40 +137,55 @@ public class MaterialConfigScreen extends GuiBase {
         });
 
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 「上传」按钮：仅主页面（根级）条目显示，项目文件夹内部不显示
+        // 上传按钮：仅主页面（根级）条目显示，项目文件夹内部不显示
 //#endif
         if (entry.projectId == null) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 如果上传区域已有条目，且不是当前条目，则禁用上传按钮
-//#endif
+            boolean pcpLoaded = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("playercontrolpp");
+            // ── 上传至 tweakermore ──
             MaterialListScreen.LoadedEntry alreadyUploaded = MaterialListScreen.getUploadedEntry();
-            boolean uploadDisabled = (alreadyUploaded != null && alreadyUploaded != entry);
+            boolean tmDisabled = (alreadyUploaded != null);
 
-            ButtonGeneric uploadBtn = new ButtonGeneric(this.width / 2 - 60, 100, 120, 20, I18n.tr("litematlist.button.upload"));
-            uploadBtn.setRenderDefaultBackground(true);
-            if (uploadDisabled) {
-                uploadBtn.setEnabled(false);
-            }
-            this.addButton(uploadBtn, (IButtonActionListener) (b, mb) -> {
+            String tmLabel = I18n.tr("litematlist.button.upload_to_tweakermore");
+            int uploadBtnW = Math.max(140, this.textRenderer.getWidth(tmLabel) + 16);
+            int buttonGap = 6;
+            int uploadY = 100;
+            int tmX = pcpLoaded ? this.width / 2 - uploadBtnW - buttonGap / 2
+                    : this.width / 2 - uploadBtnW / 2;
+
+            ButtonGeneric tmBtn = new ButtonGeneric(tmX, uploadY,
+                    uploadBtnW, 20, tmLabel);
+            tmBtn.setRenderDefaultBackground(true);
+            this.tmBtnX = tmX;
+            this.tmBtnY = uploadY;
+            this.tmBtnW = uploadBtnW;
+            this.tmBtnH = 20;
+            if (tmDisabled) tmBtn.setEnabled(false);
+            this.addButton(tmBtn, (IButtonActionListener) (b, mb) -> {
                 MaterialListScreen.uploadEntry(entry);
-
-                // 无条件注入配方树到 PlayerControl++ 字段（加载失败会回滚上传状态）
-                boolean pcpOk = injectPlayerControlPlus(entry);
-
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                LitematListMod.LOGGER.info("[MaterialConfigScreen] 上传到上传区域: {}", entry.name());
-//#elseif MC == 11701 || MC == 11904
-//$$                LitematListMod.LOGGER.info("[MaterialConfigScreen] 涓婁紶鍒颁笂浼犲尯鍩? {}", entry.name());
-//#endif
-                // 先切回父界面再弹提示，避免消息随本界面关闭而丢失
                 MinecraftClient.getInstance().setScreen(parent);
                 InfoUtils.showGuiOrInGameMessage(Message.MessageType.SUCCESS, "litematlist.message.upload_success");
-                if (pcpOk) {
-                    InfoUtils.showGuiOrInGameMessage(Message.MessageType.SUCCESS, "litematlist.message.pcp_upload_success");
-                } else {
-                    InfoUtils.showGuiOrInGameMessage(Message.MessageType.ERROR, "litematlist.message.pcp_upload_failed");
-                }
             });
+
+            // ── 上传至 PlayerControl++（未安装时隐藏） ──
+            if (pcpLoaded) {
+                boolean pcpDisabled = MaterialDataStore.playerControlPlusUploaded != null;
+                String pcpLabel = I18n.tr("litematlist.button.upload_to_pcp");
+                int pcpW = Math.max(140, this.textRenderer.getWidth(pcpLabel) + 16);
+
+                ButtonGeneric pcpBtn = new ButtonGeneric(this.width / 2 + buttonGap / 2, uploadY,
+                        pcpW, 20, pcpLabel);
+                pcpBtn.setRenderDefaultBackground(true);
+                if (pcpDisabled) pcpBtn.setEnabled(false);
+                this.addButton(pcpBtn, (IButtonActionListener) (b, mb) -> {
+                    boolean pcpOk = injectPlayerControlPlus(entry);
+                    MinecraftClient.getInstance().setScreen(parent);
+                    if (pcpOk) {
+                        InfoUtils.showGuiOrInGameMessage(Message.MessageType.SUCCESS, "litematlist.message.pcp_upload_success");
+                    } else {
+                        InfoUtils.showGuiOrInGameMessage(Message.MessageType.ERROR, "litematlist.message.pcp_upload_failed");
+                    }
+                });
+            }
         }
 
         int buttonY = this.height - 38;
@@ -362,6 +379,16 @@ public class MaterialConfigScreen extends GuiBase {
             drawTooltip(drawContext, I18n.tr("litematlist.tooltip.hotkey_conflict"), mouseX, mouseY);
 //#elseif MC == 11701 || MC == 11904
 //$$            drawTooltip(matrices, I18n.tr("litematlist.tooltip.hotkey_conflict"), mouseX, mouseY);
+//#endif
+        }
+
+        // 「上传此材料列表」按钮悬停提示
+        if (this.tmBtnX >= 0 && mouseX >= this.tmBtnX && mouseX <= this.tmBtnX + this.tmBtnW
+                && mouseY >= this.tmBtnY && mouseY <= this.tmBtnY + this.tmBtnH) {
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawTooltip(drawContext, I18n.tr("litematlist.tooltip.uploaded_list_tweakermore"), mouseX, mouseY);
+//#elseif MC == 11701 || MC == 11904
+//$$            drawTooltip(matrices, I18n.tr("litematlist.tooltip.uploaded_list_tweakermore"), mouseX, mouseY);
 //#endif
         }
     }

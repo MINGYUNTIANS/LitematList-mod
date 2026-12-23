@@ -14,6 +14,9 @@ import com.litematlist.PinyinSearch;
 import com.litematlist.config.ConfigGuiTab;
 import com.litematlist.config.Configs;
 import com.litematlist.config.Hotkeys;
+//#if MC == 11701
+//$$import fi.dy.masa.malilib.util.StringUtils;
+//#endif
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonBase;
@@ -131,7 +134,7 @@ public class GuiConfigs extends GuiConfigsBase
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
         // 当 TweakerMore 未安装时，在配置列表上方显示红色警告并支持悬停提示
 //#elseif MC == 11701 || MC == 11904 || MC == 12111
-//$$        // 当 TweakerMore 未安装时，将「显示上传区域按钮」的标签标红并显示悬停提示
+//$$        // 当 TweakerMore 未安装时，在配置列表上方显示红色警告并支持悬停提示
 //#endif
         if (!LitematListMod.isTweakermoreInstalled()) {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -280,17 +283,29 @@ public class GuiConfigs extends GuiConfigsBase
         protected WidgetConfigOption createListEntryWidget(int x, int y, int listIndex, boolean isOdd,
                 ConfigOptionWrapper wrapper)
         {
+//#if MC == 11701
+//$$            // 1.17.1 的旧版 maLib 不会翻译配置名，统一走 Translated 行部件
+//$$            return new ColoredNameConfigOption(x, y, this.browserEntryWidth, this.browserEntryHeight,
+//$$                    this.maxLabelWidth, this.configWidth, wrapper, listIndex, this.parent, this);
+//#else
             if (labelColorFor(wrapper.getConfig()) != DEFAULT_LABEL_COLOR)
             {
                 return new ColoredNameConfigOption(x, y, this.browserEntryWidth, this.browserEntryHeight,
                         this.maxLabelWidth, this.configWidth, wrapper, listIndex, this.parent, this);
             }
             return super.createListEntryWidget(x, y, listIndex, isOdd, wrapper);
+//#endif
         }
 
         /** 需要着色的配置项标签颜色；返回 DEFAULT_LABEL_COLOR 表示保持 maLib 默认样式 */
         private static int labelColorFor(IConfigBase config)
         {
+            // 「禁用Syncmatica_Revolution认领材料HUD」：未安装 syncmatica_r 时标红 #AA0000（此时开关无效）
+            if (config == Configs.Generic.DISABLE_SYNCMATICA_MATERIAL_HUD
+                    && !com.litematlist.SyncmaticaBridge.isModLoaded())
+            {
+                return 0xFFAA0000;
+            }
             // 「是否计算建筑材料」：橙色 #F17E18
             if (config == Configs.FeatureToggles.CALC_BUILDING_MATERIALS)
             {
@@ -368,6 +383,17 @@ public class GuiConfigs extends GuiConfigsBase
         @Override
         protected void addLabel(int x, int y, int width, int height, int textColor, String... lines)
         {
+//#if MC == 11701
+//$$            if (lines.length > 0)
+//$$            {
+//$$                String key = "config.name." + this.wrapper.getConfig().getName().toLowerCase(java.util.Locale.ROOT);
+//$$                String translated = StringUtils.translate(key);
+//$$                if (!translated.equals(key))
+//$$                {
+//$$                    lines[0] = translated;
+//$$                }
+//$$            }
+//#endif
             super.addLabel(x, y, width, height,
 //#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
                     ToggleColoredListWidget.labelColorFor(this.wrapper.getConfig()), lines);

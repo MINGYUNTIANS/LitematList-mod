@@ -65,7 +65,7 @@ public class MultiBlockPickerScreen extends GuiBase {
     private int visibleRows;
     private static final int ROW_HEIGHT = 20;
     private static final int LIST_TOP = 50;
-    private static final int ITEMS_PER_ROW = 10;
+    private static final int ITEMS_PER_ROW = 18;
     private static final int ICON_SIZE = 18;
     private static final int GAP = 2;
 

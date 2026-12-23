@@ -502,7 +502,7 @@ public class IgnoredItemsScreen extends GuiBase {
                     String.valueOf(total), 200, rowY + 5, 0xFFFFFFFF);
 //#endif
 //#if MC == 11701
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
+//$$            MaterialDetailScreen.drawVanillaItemIcon(new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
 //#elseif MC == 11904
 //$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
 //#endif

@@ -41,7 +41,7 @@ public class Hotkeys
 
     public static final ConfigHotkey OPEN_CONFIG_GUI = new ConfigHotkey(
             "openConfigGui",
-            "V,C",
+            "L,V",
             KeybindSettings.RELEASE_EXCLUSIVE,
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             "litematlist.config.hotkeys.comment.openConfigGui",
@@ -177,6 +177,86 @@ public class Hotkeys
 //$$    );
 //#endif
 
+    public static final ConfigHotkey PREVIEW_CORNER_1 = new ConfigHotkey(
+            "previewCorner1",
+            "",
+            KeybindSettings.RELEASE_EXCLUSIVE,
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            "litematlist.config.hotkeys.comment.previewCornerSync",
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            "按下后将选中的方块加入角点坐标",
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            "litematlist.config.hotkeys.name.previewCorner1"
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    ).apply(HOTKEYS_KEY);
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001
+//$$            "[3D预览]角点1坐标同步"
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001
+//$$    );
+//#endif
+
+    public static final ConfigHotkey PREVIEW_CORNER_2 = new ConfigHotkey(
+            "previewCorner2",
+            "",
+            KeybindSettings.RELEASE_EXCLUSIVE,
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            "litematlist.config.hotkeys.comment.previewCornerSync",
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            "按下后将选中的方块加入角点坐标",
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            "litematlist.config.hotkeys.name.previewCorner2"
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    ).apply(HOTKEYS_KEY);
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001
+//$$            "[3D预览]角点2坐标同步"
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001
+//$$    );
+//#endif
+
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    public static final ConfigHotkey PREVIEW_PICK_PRIMARY = new ConfigHotkey(
+            "previewPickPrimary",
+            "",
+            KeybindSettings.RELEASE_EXCLUSIVE,
+            "litematlist.config.hotkeys.comment.previewPickPrimary",
+            "长按后按鼠标中键：填充模式下设置填充方块，替换模式下设置要放置的主方块",
+            "litematlist.config.hotkeys.name.previewPickPrimary"
+    ).apply(HOTKEYS_KEY);
+
+    public static final ConfigHotkey PREVIEW_PICK_SECONDARY = new ConfigHotkey(
+            "previewPickSecondary",
+            "",
+            KeybindSettings.RELEASE_EXCLUSIVE,
+            "litematlist.config.hotkeys.comment.previewPickSecondary",
+            "长按后按鼠标中键：填充模式下设置填充方块，替换模式下设置被替换的次方块",
+            "litematlist.config.hotkeys.name.previewPickSecondary"
+    ).apply(HOTKEYS_KEY);
+//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//$$    public static final ConfigHotkey PREVIEW_PICK_PRIMARY = new ConfigHotkey(
+//$$            "previewPickPrimary",
+//$$            "",
+//$$            KeybindSettings.RELEASE_EXCLUSIVE,
+//$$            "长按后按鼠标中键：填充模式下设置填充方块，替换模式下设置要放置的主方块"
+//$$    );
+//$$
+//$$    public static final ConfigHotkey PREVIEW_PICK_SECONDARY = new ConfigHotkey(
+//$$            "previewPickSecondary",
+//$$            "",
+//$$            KeybindSettings.RELEASE_EXCLUSIVE,
+//$$            "长按后按鼠标中键：填充模式下设置填充方块，替换模式下设置被替换的次方块"
+//$$    );
+//#endif
+
     public static final List<ConfigHotkey> HOTKEY_LIST = ImmutableList.of(
             OPEN_MAIN_GUI,
             OPEN_CONFIG_GUI,
@@ -184,6 +264,10 @@ public class Hotkeys
             HUD_NEXT_PAGE,
             HUD_PREV_PAGE,
             QUICK_OPEN_HUD_CONFIG,
-            TOGGLE_HUD
+            TOGGLE_HUD,
+            PREVIEW_CORNER_1,
+            PREVIEW_CORNER_2,
+            PREVIEW_PICK_PRIMARY,
+            PREVIEW_PICK_SECONDARY
     );
 }

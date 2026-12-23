@@ -65,11 +65,6 @@ public class MaterialListScreen extends GuiBase {
     private static String errorMessage = null;
     private static long errorMessageTime = 0;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    /** 设置错误提示，2 秒后自动消失 */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 设置错误提示，3秒后自动消失 */
-//#endif
     public static void setError(String msg) {
         errorMessage = msg;
         errorMessageTime = System.currentTimeMillis();
@@ -143,13 +138,6 @@ public class MaterialListScreen extends GuiBase {
 //#endif
     private final List<PreviewBtnInfo> previewBtnInfos = new ArrayList<>();
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 上传区域按钮位置（用于 tooltip） ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 上传区域按钮位置（用于 tooltip）----
-//#endif
-    private int uploadAreaBtnX, uploadAreaBtnY, uploadAreaBtnW, uploadAreaBtnH;
-
     private record PreviewBtnInfo(int x, int y, int w, int h, boolean disabled) {}
 
     public MaterialListScreen() {
@@ -164,13 +152,13 @@ public class MaterialListScreen extends GuiBase {
         int listHeight = this.height - 40 - 5 - LIST_TOP;
         this.visibleRows = listHeight / ROW_HEIGHT;
 
-        // "新建项目材料列表[+]" 按钮 —— 放在表头右侧
+        // "新建项目[+]" 按钮 —— 放在表头右侧，点击后选择新建项目文件夹或空材料列表
         String newProjLabel = I18n.tr("litematlist.button.new_project");
         int newProjW = this.textRenderer.getWidth(newProjLabel) + 16;
         ButtonGeneric newProjBtn = new ButtonGeneric(34 + getHeaderTextWidth() + 16, HEADER_TOP, newProjW, HEADER_HEIGHT, newProjLabel);
         newProjBtn.setRenderDefaultBackground(true);
         this.addButton(newProjBtn, (IButtonActionListener) (b, mb) ->
-                MinecraftClient.getInstance().setScreen(new ProjectCreateScreen(this)));
+                MinecraftClient.getInstance().setScreen(new NewEntryScreen(this)));
 
         int buttonY = this.height - 38;
         int btnW = 80;
@@ -191,7 +179,18 @@ public class MaterialListScreen extends GuiBase {
         importBtn.setRenderDefaultBackground(true);
         this.addButton(importBtn, (IButtonActionListener) (b, mb) -> {
             LitematListMod.LOGGER.info("[MaterialListScreen] 点击「导入列表文件」");
-            MinecraftClient.getInstance().setScreen(new TxtBrowserScreen(this));
+            MinecraftClient client = MinecraftClient.getInstance();
+            // 延迟到下一 tick 打开，避免在按钮 mouseClicked 回调内同步 setScreen
+            // 触发 GuiSchematicBrowserBase/WidgetSchematicBrowser 的重入初始化问题。
+            client.execute(() -> {
+                try {
+                    TxtBrowserScreen screen = new TxtBrowserScreen(this);
+                    client.setScreen(screen);
+                    LitematListMod.LOGGER.info("[MaterialListScreen] 导入界面已打开: {}", client.currentScreen);
+                } catch (Throwable t) {
+                    LitematListMod.LOGGER.error("[MaterialListScreen] 打开导入界面失败", t);
+                }
+            });
         });
 
         // 添加材料列表
@@ -245,11 +244,9 @@ public class MaterialListScreen extends GuiBase {
         {
             String uploadLabel = I18n.tr("litematlist.button.upload_area");
             int uploadW = this.textRenderer.getWidth(uploadLabel) + 16;
-            uploadAreaBtnX = this.width - uploadW - 10;
-            uploadAreaBtnY = 26;
-            uploadAreaBtnW = uploadW;
-            uploadAreaBtnH = 20;
-            ButtonGeneric uploadAreaBtn = new ButtonGeneric(uploadAreaBtnX, uploadAreaBtnY, uploadAreaBtnW, uploadAreaBtnH, uploadLabel);
+            int uploadAreaBtnX = this.width - uploadW - 10;
+            int uploadAreaBtnY = 26;
+            ButtonGeneric uploadAreaBtn = new ButtonGeneric(uploadAreaBtnX, uploadAreaBtnY, uploadW, 20, uploadLabel);
             uploadAreaBtn.setRenderDefaultBackground(true);
             this.addButton(uploadAreaBtn, (IButtonActionListener) (b, mb) -> {
                 LitematListMod.LOGGER.info("[MaterialListScreen] 点击「上传区域」");
@@ -259,7 +256,17 @@ public class MaterialListScreen extends GuiBase {
             // HUD界面设置按钮（上传区域左侧）
             String hudConfigLabel = I18n.tr("litematlist.button.hud_config");
             int hudConfigW = this.textRenderer.getWidth(hudConfigLabel) + 16;
-            ButtonGeneric hudConfigBtn = new ButtonGeneric(this.width - uploadW - hudConfigW - 14, 26, hudConfigW, 20, hudConfigLabel);
+            // 备货区域按钮：位于「HUD界面设置」与「上传区域」之间
+            String stockingLabel = I18n.tr("litematlist.button.stocking_area");
+            int stockingW = this.textRenderer.getWidth(stockingLabel) + 16;
+            int stockingX = this.width - uploadW - 10 - 8 - stockingW;
+            ButtonGeneric stockingBtn = new ButtonGeneric(stockingX, 26, stockingW, 20, stockingLabel);
+            stockingBtn.setRenderDefaultBackground(true);
+            this.addButton(stockingBtn, (IButtonActionListener) (b, mb) -> {
+                LitematListMod.LOGGER.info("[MaterialListScreen] 点击「备货区域」");
+                MinecraftClient.getInstance().setScreen(new StockingAreaScreen(MaterialListScreen.this));
+            });
+            ButtonGeneric hudConfigBtn = new ButtonGeneric(stockingX - hudConfigW - 8, 26, hudConfigW, 20, hudConfigLabel);
             hudConfigBtn.setRenderDefaultBackground(true);
             this.addButton(hudConfigBtn, (IButtonActionListener) (b, mb) -> {
                 LitematListMod.LOGGER.info("[MaterialListScreen] 点击「HUD界面设置」");
@@ -268,6 +275,11 @@ public class MaterialListScreen extends GuiBase {
         }
 
         createRowButtons();
+    }
+
+    /** 按文字实际宽度计算按钮最小宽度（左右各 4px 内边距） */
+    private int buttonWidth(String label) {
+        return Math.max(20, this.textRenderer.getWidth(label) + 8);
     }
 
     private void createRowButtons() {
@@ -292,12 +304,12 @@ public class MaterialListScreen extends GuiBase {
             if (entry.isProject) {
                 // 项目文件夹：6个按钮 [打开] [重命名] [原材料] [查看总材料列表] [设置] [删除]
                 boolean locked = entry.uploaded;
-                int btnW = 70;
-                int openBtnW = 50;
-                int settingsBtnW = 46;
-                int deleteBtnW = 50;
-                int viewTotalW = 80;
-                int rawMaterialsW = 60;
+                int btnW = buttonWidth(I18n.tr("litematlist.button.rename"));
+                int openBtnW = buttonWidth(I18n.tr("litematlist.button.open"));
+                int settingsBtnW = buttonWidth(I18n.tr("litematlist.button.settings"));
+                int deleteBtnW = buttonWidth(I18n.tr("litematlist.button.delete"));
+                int viewTotalW = buttonWidth(I18n.tr("litematlist.button.view_total_material"));
+                int rawMaterialsW = buttonWidth(I18n.tr("litematlist.button.raw_materials"));
                 int gap = 2;
                 int deleteX = this.width - 12 - deleteBtnW;
                 int settingsX = deleteX - settingsBtnW - gap;
@@ -337,7 +349,7 @@ public class MaterialListScreen extends GuiBase {
 
                 ButtonGeneric settingsBtn = new ButtonGeneric(settingsX, rowY + 1, settingsBtnW, 20, I18n.tr("litematlist.button.settings"));
                 settingsBtn.setRenderDefaultBackground(true);
-                if (locked) settingsBtn.setEnabled(false);
+                // 设置按钮始终可用；上传占用只在设置界面内禁用对应上传按钮
                 this.addButton(settingsBtn, (IButtonActionListener) (b, mb) ->
                         MinecraftClient.getInstance().setScreen(new MaterialConfigScreen(this, entry)));
 
@@ -358,12 +370,58 @@ public class MaterialListScreen extends GuiBase {
 
             boolean locked = entry.uploaded;
 
+            if (entry.manualList) {
+                // 手动材料列表：无对应文件，仅 [添加至项目] [重命名] [查看材料列表] [移除]
+                int addToProjW = buttonWidth(I18n.tr("litematlist.button.add_to_project"));
+                int renameW = buttonWidth(I18n.tr("litematlist.button.rename"));
+                int viewBtnW = buttonWidth(I18n.tr("litematlist.button.view_material_list"));
+                int removeBtnW = buttonWidth(I18n.tr("litematlist.button.remove"));
+                int gap = 2;
+                int removeX = this.width - 12 - removeBtnW;
+                int viewX = removeX - viewBtnW - gap;
+                int renameX = viewX - renameW - gap;
+                int addToProjX = renameX - addToProjW - gap;
+
+                ButtonGeneric addToProjBtn = new ButtonGeneric(addToProjX, rowY + 1, addToProjW, 20, I18n.tr("litematlist.button.add_to_project"));
+                addToProjBtn.setRenderDefaultBackground(true);
+                if (locked) addToProjBtn.setEnabled(false);
+                final int moveIdx = rowIdx;
+                this.addButton(addToProjBtn, (IButtonActionListener) (b, mb) -> {
+                    List<LoadedEntry> projects = getProjectList();
+                    if (projects.isEmpty()) return;
+                    MinecraftClient.getInstance().setScreen(new ProjectSelectScreen(this, moveIdx, projects));
+                });
+
+                ButtonGeneric renameBtn = new ButtonGeneric(renameX, rowY + 1, renameW, 20, I18n.tr("litematlist.button.rename"));
+                renameBtn.setRenderDefaultBackground(true);
+                if (locked) renameBtn.setEnabled(false);
+                final int renameIdx = rowIdx;
+                this.addButton(renameBtn, (IButtonActionListener) (b, mb) ->
+                        MinecraftClient.getInstance().setScreen(new RenameScreen(this, renameIdx, entry.name())));
+
+                ButtonGeneric viewBtn = new ButtonGeneric(viewX, rowY + 1, viewBtnW, 20, I18n.tr("litematlist.button.view_material_list"));
+                viewBtn.setRenderDefaultBackground(true);
+                this.addButton(viewBtn, (IButtonActionListener) (b, mb) ->
+                        MinecraftClient.getInstance().setScreen(new MaterialDetailScreen(this, entry.name(), entry.filePath())));
+
+                ButtonGeneric removeBtn = new ButtonGeneric(removeX, rowY + 1, removeBtnW, 20, I18n.tr("litematlist.button.remove"));
+                removeBtn.setRenderDefaultBackground(true);
+                if (locked || isPcpUploaded(entry)) removeBtn.setEnabled(false);
+                final int removeIdx = rowIdx;
+                this.addButton(removeBtn, (IButtonActionListener) (b, mb) -> {
+                    removeEntry(removeIdx);
+                    scrollOffset = Math.min(scrollOffset, Math.max(0, loadedEntries.size() - getVisibleRows()));
+                    initGui();
+                });
+                continue;
+            }
+
             if (SyncmaticaBridge.isSyncPath(entry.filePath())) {
                 // Syncmatica 认领材料条目：仅 4 个按钮 [原材料] [查看材料列表] [设置] [移除]
-                int rawMaterialsW = 60;
-                int viewBtnW = 80;
-                int settingsBtnW = 46;
-                int removeBtnW = 50;
+                int rawMaterialsW = buttonWidth(I18n.tr("litematlist.button.raw_materials"));
+                int viewBtnW = buttonWidth(I18n.tr("litematlist.button.view_material_list"));
+                int settingsBtnW = buttonWidth(I18n.tr("litematlist.button.settings"));
+                int removeBtnW = buttonWidth(I18n.tr("litematlist.button.remove"));
                 int gap = 2;
                 int removeX = this.width - 12 - removeBtnW;
                 int settingsX = removeX - settingsBtnW - gap;
@@ -396,12 +454,13 @@ public class MaterialListScreen extends GuiBase {
                 continue;
             }
 
-            int addToProjW = 80;
-            int previewBtnW = 70;
-            int rawMaterialsW = 60;
-            int viewBtnW = 80;
-            int settingsBtnW = 46;
-            int removeBtnW = 50;
+            int addToProjW = buttonWidth(I18n.tr("litematlist.button.add_to_project"));
+            int previewBtnW = Math.max(buttonWidth(I18n.tr("litematlist.button.preview_schematic")),
+                    buttonWidth(I18n.tr("litematlist.button.rename")));
+            int rawMaterialsW = buttonWidth(I18n.tr("litematlist.button.raw_materials"));
+            int viewBtnW = buttonWidth(I18n.tr("litematlist.button.view_material_list"));
+            int settingsBtnW = buttonWidth(I18n.tr("litematlist.button.settings"));
+            int removeBtnW = buttonWidth(I18n.tr("litematlist.button.remove"));
             int gap = 2;
             int removeX = this.width - 12 - removeBtnW;
             int settingsX = removeX - settingsBtnW - gap;
@@ -421,7 +480,8 @@ public class MaterialListScreen extends GuiBase {
                 MinecraftClient.getInstance().setScreen(new ProjectSelectScreen(this, moveIdx, projects));
             });
 
-            if (!isTxtEntry(entry) && !isJsonEntry(entry) && !isCsvEntry(entry)) {
+            if (!SyncmaticaBridge.isSyncPath(entry.filePath())
+                    && !isTxtEntry(entry) && !isJsonEntry(entry) && !isCsvEntry(entry)) {
                 ButtonGeneric previewBtn = new ButtonGeneric(previewX, rowY + 1, previewBtnW, 20, I18n.tr("litematlist.button.preview_schematic"));
                 previewBtn.setRenderDefaultBackground(true);
                 if (!previewAvailable) {
@@ -433,7 +493,7 @@ public class MaterialListScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904 || MC == 12001
 //$$                    LitematListMod.LOGGER.info("[MaterialListScreen] 点击「预览原理图」 name={}, path={}", entry.name(), entry.filePath());
 //#endif
-                    SchematicPreviewHelper.openFullscreenPreview(this, entry.filePath());
+                    SchematicPreviewHelper.openFullscreenPreview(this, entry.filePath(), entry.fromLitematica());
                 });
                 previewBtnInfos.add(new PreviewBtnInfo(previewX, rowY + 1, previewBtnW, 20, !previewAvailable));
             } else if (isTxtEntry(entry) || isJsonEntry(entry) || isCsvEntry(entry)) {
@@ -460,13 +520,12 @@ public class MaterialListScreen extends GuiBase {
 
             ButtonGeneric settingsBtn = new ButtonGeneric(settingsX, rowY + 1, settingsBtnW, 20, I18n.tr("litematlist.button.settings"));
             settingsBtn.setRenderDefaultBackground(true);
-            if (locked) settingsBtn.setEnabled(false);
             this.addButton(settingsBtn, (IButtonActionListener) (b, mb) ->
                     MinecraftClient.getInstance().setScreen(new MaterialConfigScreen(this, entry)));
 
             ButtonGeneric removeBtn = new ButtonGeneric(removeX, rowY + 1, removeBtnW, 20, I18n.tr("litematlist.button.remove"));
             removeBtn.setRenderDefaultBackground(true);
-            if (locked) removeBtn.setEnabled(false);
+            if (locked || isPcpUploaded(entry)) removeBtn.setEnabled(false);
             final int removeIdx = rowIdx;
             this.addButton(removeBtn, (IButtonActionListener) (b, mb) -> {
                 removeEntry(removeIdx);
@@ -951,11 +1010,6 @@ public class MaterialListScreen extends GuiBase {
 //#elseif MC == 11701 || MC == 11904
 //$$        drawPinTooltip(matrices, mouseX, mouseY);
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawUploadAreaTooltip(drawContext, mouseX, mouseY);
-//#elseif MC == 11701 || MC == 11904
-//$$        drawUploadAreaTooltip(matrices, mouseX, mouseY);
-//#endif
     }
 
     private int getHeaderTextWidth() {
@@ -1030,8 +1084,8 @@ public class MaterialListScreen extends GuiBase {
             int color;
             if (i == draggedIndex && isDragging) {
                 color = 0x60FFFF00;
-            } else if (entry != null && isPcpUploaded(entry)) {
-                color = 0x300044FF; // 浅蓝色背景（PlayerControl++）
+            } else if (entry != null && isPcpUploaded(entry) && !entry.uploaded) {
+                color = 0xFF1E3A8A; // 深蓝色背景（仅 PlayerControl++；同时上传时优先红色）
             } else {
                 color = ((i - scrollOffset) % 2 == 0) ? 0x20FFFFFF : 0x10FFFFFF;
             }
@@ -1446,22 +1500,6 @@ public class MaterialListScreen extends GuiBase {
         }
     }
 
-    /** 绘制「上传区域」按钮的悬停提示 */
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private void drawUploadAreaTooltip(DrawContext drawContext, int mouseX, int mouseY) {
-//#elseif MC == 11701 || MC == 11904
-//$$    private void drawUploadAreaTooltip(MatrixStack matrices, int mouseX, int mouseY) {
-//#endif
-        if (mouseX >= uploadAreaBtnX && mouseX <= uploadAreaBtnX + uploadAreaBtnW
-                && mouseY >= uploadAreaBtnY && mouseY <= uploadAreaBtnY + uploadAreaBtnH) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawTooltipBox(drawContext, I18n.tr("litematlist.tooltip.upload_area"), mouseX, mouseY);
-//#elseif MC == 11701 || MC == 11904
-//$$            drawTooltipBox(matrices, I18n.tr("litematlist.tooltip.upload_area"), mouseX, mouseY);
-//#endif
-        }
-    }
-
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     private void drawTooltipBox(DrawContext drawContext, String tip, int mouseX, int mouseY) {
 //#elseif MC == 11701 || MC == 11904
@@ -1522,6 +1560,7 @@ public class MaterialListScreen extends GuiBase {
         boolean pinned;
         String projectId; // 所属项目ID（null=根列表）
         boolean isProject; // 是否为项目文件夹
+        boolean manualList; // 是否为玩家手动创建的空材料列表（无对应文件）
         String hotkey; // 快捷打开此材料列表的快捷键（存储 GLFW 键码字符串，""=未设置）
         boolean uploaded; // 是否已上传到「上传区域」（不持久化，切换世界后重置）
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1534,6 +1573,7 @@ public class MaterialListScreen extends GuiBase {
             this.pinned = false;
             this.projectId = null;
             this.isProject = false;
+            this.manualList = false;
             this.hotkey = "";
             this.uploaded = false;
         }
@@ -1544,6 +1584,7 @@ public class MaterialListScreen extends GuiBase {
         public String hotkey() { return hotkey; }
         public boolean uploaded() { return uploaded; }
         public boolean isProject() { return isProject; }
+        public boolean isManualList() { return manualList; }
     }
 
     public static boolean isTxtEntry(LoadedEntry entry) {
@@ -1577,11 +1618,25 @@ public class MaterialListScreen extends GuiBase {
 
     /** 内部添加条目（供持久化加载使用），返回创建的条目或已存在的条目 */
     public static LoadedEntry addEntryInternal(String name, Path filePath, boolean fromLitematica, boolean pinned) {
+        return addEntryInternal(name, filePath, fromLitematica, pinned, false, false);
+    }
+
+    /** 内部添加条目（区分项目文件夹/手动材料列表），返回创建的条目或已存在的条目 */
+    public static LoadedEntry addEntryInternal(String name, Path filePath, boolean fromLitematica,
+                                               boolean pinned, boolean isProject, boolean manualList) {
         for (LoadedEntry e : loadedEntries) {
-            if (e.filePath != null && e.filePath.equals(filePath)) return e;
+            if (filePath == null) {
+                // 项目文件夹与手动材料列表都没有文件路径，按「类型 + 名称」去重
+                if (e.filePath == null && e.name().equals(name)
+                        && e.isProject == isProject && e.manualList == manualList) return e;
+            } else if (filePath.equals(e.filePath)) {
+                return e;
+            }
         }
         LoadedEntry entry = new LoadedEntry(name, filePath, fromLitematica);
         entry.pinned = pinned;
+        entry.isProject = isProject;
+        entry.manualList = manualList;
         loadedEntries.add(entry);
         return entry;
     }
@@ -1592,6 +1647,9 @@ public class MaterialListScreen extends GuiBase {
         LoadedEntry entry = loadedEntries.remove(index);
         if (entry.filePath() != null) {
             MaterialDataStore.cleanupPathData(entry.filePath());
+            com.litematlist.stocking.StockingManager.onListRemoved(entry.filePath());
+        } else if (entry.manualList) {
+            MaterialDataStore.removeManualMaterials("manual:" + entry.name());
         }
         MaterialDataStore.savePersistence();
     }
@@ -1605,7 +1663,17 @@ public class MaterialListScreen extends GuiBase {
         renamed.pinned = old.pinned;
         renamed.projectId = old.projectId;
         renamed.isProject = old.isProject;
+        renamed.manualList = old.manualList;
+        renamed.hotkey = old.hotkey;
+        renamed.uploaded = old.uploaded;
         loadedEntries.set(index, renamed);
+        // 如果是项目文件夹/手动材料列表，迁移手动添加材料与数量修改数据
+        if (old.isProject) {
+            MaterialDataStore.renameListData("project:" + oldName, "project:" + newName);
+        }
+        if (old.manualList) {
+            MaterialDataStore.renameListData("manual:" + oldName, "manual:" + newName);
+        }
         // 如果是项目文件夹，同步更新所有子条目的 projectId
         if (old.isProject) {
             for (LoadedEntry e : loadedEntries) {
@@ -1613,6 +1681,7 @@ public class MaterialListScreen extends GuiBase {
                     e.projectId = newName;
                 }
             }
+            com.litematlist.stocking.StockingManager.onProjectRenamed(oldName, newName);
         }
         MaterialDataStore.savePersistence();
 //#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
@@ -1624,6 +1693,53 @@ public class MaterialListScreen extends GuiBase {
 
     // ==================== 项目操作 ====================
 
+    /** 本地文件在浏览器中被重命名后，同步主界面条目的显示名与路径 */
+    public static void onLocalFileRenamed(Path oldPath, Path newPath) {
+        String newName = PathStorage.baseName(newPath.getFileName().toString());
+        boolean changed = false;
+        for (int i = 0; i < loadedEntries.size(); i++) {
+            LoadedEntry old = loadedEntries.get(i);
+            if (old.filePath() != null && old.filePath().equals(oldPath)) {
+                LoadedEntry renamed = new LoadedEntry(newName, newPath, old.fromLitematica());
+                renamed.pinned = old.pinned;
+                renamed.projectId = old.projectId;
+                renamed.isProject = old.isProject;
+                renamed.hotkey = old.hotkey;
+                renamed.uploaded = old.uploaded;
+                loadedEntries.set(i, renamed);
+                changed = true;
+            }
+        }
+        MaterialDataStore.onPathRenamed(oldPath, newPath);
+        if (changed) {
+            MaterialDataStore.savePersistence();
+            LitematListMod.LOGGER.info("[MaterialListScreen] 已同步文件重命名: {} -> {}", oldPath, newPath);
+        }
+    }
+
+    /** 修改指定条目的文件路径（填充后另存时使用） */
+    public static void updateEntryPath(Path oldPath, Path newPath) {
+        boolean changed = false;
+        for (int i = 0; i < loadedEntries.size(); i++) {
+            LoadedEntry old = loadedEntries.get(i);
+            if (old.filePath() != null && old.filePath().equals(oldPath)) {
+                LoadedEntry moved = new LoadedEntry(old.name(), newPath, old.fromLitematica());
+                moved.pinned = old.pinned;
+                moved.projectId = old.projectId;
+                moved.isProject = old.isProject;
+                moved.hotkey = old.hotkey;
+                moved.uploaded = old.uploaded;
+                loadedEntries.set(i, moved);
+                changed = true;
+            }
+        }
+        MaterialDataStore.onPathRenamed(oldPath, newPath);
+        if (changed) {
+            MaterialDataStore.savePersistence();
+        }
+    }
+
+
     /** 创建项目文件夹 */
     public static void createProject(String name) {
         LoadedEntry project = new LoadedEntry(name, null, false);
@@ -1633,6 +1749,24 @@ public class MaterialListScreen extends GuiBase {
         loadedEntries.add(project);
         MaterialDataStore.savePersistence();
         LitematListMod.LOGGER.info("[MaterialListScreen] 创建项目: {}", name);
+    }
+
+    /** 创建空的普通材料列表（无对应文件，物品全部由玩家手动添加） */
+    public static void createManualList(String name) {
+        LoadedEntry entry = new LoadedEntry(name, null, false);
+        entry.manualList = true;
+        entry.projectId = null;
+        loadedEntries.add(entry);
+        MaterialDataStore.savePersistence();
+        LitematListMod.LOGGER.info("[MaterialListScreen] 创建手动材料列表: {}", name);
+    }
+
+    /** 是否已存在同名的项目文件夹或材料列表（用于新建时重名检查） */
+    public static boolean hasEntryName(String name) {
+        for (LoadedEntry e : loadedEntries) {
+            if (e.name().equals(name)) return true;
+        }
+        return false;
     }
 
     /** 获取所有项目列表 */
@@ -1720,6 +1854,14 @@ public class MaterialListScreen extends GuiBase {
         LoadedEntry project = loadedEntries.get(index);
         if (!project.isProject) return;
 
+        com.litematlist.stocking.StockingManager.onProjectRemoved(project.name(), getProjectEntries(project.name()));
+        // 清理项目级与项目内手动材料列表的持久化数据
+        MaterialDataStore.removeManualMaterials("project:" + project.name());
+        for (LoadedEntry child : getProjectEntries(project.name())) {
+            if (child.manualList) {
+                MaterialDataStore.removeManualMaterials("manual:" + child.name());
+            }
+        }
         // 删除所有子项
         loadedEntries.removeIf(e -> project.name().equals(e.projectId));
         // 删除项目本身（重新查找位置，因为子条目移除后索引可能已变化）

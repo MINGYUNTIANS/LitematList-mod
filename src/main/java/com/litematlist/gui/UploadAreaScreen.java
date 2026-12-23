@@ -8,8 +8,10 @@ import com.litematlist.LitematicReader.MaterialEntry;
 import com.litematlist.SchematicPreviewHelper;
 import com.litematlist.gui.MaterialDataStore.RawMaterialEntry;
 import fi.dy.masa.malilib.gui.GuiBase;
+import fi.dy.masa.malilib.gui.Message;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
+import fi.dy.masa.malilib.util.InfoUtils;
 import net.minecraft.client.MinecraftClient;
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 import net.minecraft.client.gui.DrawContext;
@@ -34,10 +36,17 @@ import java.util.*;
 public class UploadAreaScreen extends GuiBase {
 
     private final GuiBase parent;
-    private static final int BOX_PADDING = 12;
-    private static final int BOX_TOP_TWEAKERMORE = 45;
-    private static final int BOX_TOP_PCP = 130;
-    private static final int ROW_HEIGHT = 40;
+    private String toastText;
+    private long toastTime;
+//#if MC == 12110
+    private static final int BOX_PADDING = 8;
+//#else
+//$$    private static final int BOX_PADDING = 12;
+//#endif
+    private static final int ROW_HEIGHT = 34;
+    private static final int BOX_TOP_TWEAKERMORE = 34;
+    private static final int BOX_TOP_EXISTING = 92;
+    private static final int BOX_TOP_PCP = 150;
     private static final int BTN_H = 20;
     private static final int BOX_GAP = 10;
 
@@ -50,10 +59,25 @@ public class UploadAreaScreen extends GuiBase {
     private int pcpBoxLeft, pcpBoxRight, pcpBoxWidth, pcpRowY;
     private MaterialListScreen.LoadedEntry pcpEntry;
 
+    // 「已有的材料」方框
+    private int existingBoxLeft, existingBoxRight, existingBoxWidth, existingRowY;
+    private com.litematlist.stocking.StockingRegion existingRegion;
+
     public UploadAreaScreen(GuiBase parent) {
         super();
         this.parent = parent;
         this.title = I18n.tr("litematlist.title.upload_area");
+    }
+
+    /** 未安装 PlayerControl++ 时隐藏对应上传区域与按钮 */
+    private static boolean isPcpLoaded() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("playercontrolpp");
+    }
+
+    /** 屏幕内提示：最后绘制，保证始终在 GUI 最上层 */
+    private void showToast(String text) {
+        this.toastText = text;
+        this.toastTime = System.currentTimeMillis();
     }
 
     @Override
@@ -64,7 +88,7 @@ public class UploadAreaScreen extends GuiBase {
 
         // 查找 PCP 上传条目
         pcpEntry = null;
-        if (MaterialDataStore.playerControlPlusUploaded != null) {
+        if (isPcpLoaded() && MaterialDataStore.playerControlPlusUploaded != null) {
             for (MaterialListScreen.LoadedEntry e : MaterialListScreen.getLoadedEntries()) {
                 String p = e.filePath() != null ? e.filePath().toString() : e.name();
                 if (p.equals(MaterialDataStore.playerControlPlusUploaded)) {
@@ -79,6 +103,12 @@ public class UploadAreaScreen extends GuiBase {
             if (!MaterialConfigScreen.injectPlayerControlPlus(pcpEntry)) {
                 pcpEntry = null;
             }
+        }
+
+        // 「已有的材料」上传区域
+        existingRegion = com.litematlist.stocking.StockingManager.getUploadedRegion();
+        if (existingRegion == null && MaterialDataStore.existingUploadedRegionId != null) {
+            MaterialDataStore.existingUploadedRegionId = null;
         }
 
         // === tweakermore 方框 ===
@@ -142,6 +172,7 @@ public class UploadAreaScreen extends GuiBase {
             reuploadBtn.setRenderDefaultBackground(true);
             this.addButton(reuploadBtn, (IButtonActionListener) (b, mb) -> {
                 MaterialListInjector.injectIfNeeded();
+                showToast(I18n.tr("litematlist.message.reupload_success", uploaded.name()));
             });
             btnRight -= reuploadW + btnGap;
 
@@ -151,7 +182,7 @@ public class UploadAreaScreen extends GuiBase {
                 previewBtn.setRenderDefaultBackground(true);
                 if (!SchematicPreviewHelper.isAvailable()) previewBtn.setEnabled(false);
                 this.addButton(previewBtn, (IButtonActionListener) (b, mb) -> {
-                    SchematicPreviewHelper.openFullscreenPreview(this, uploaded.filePath());
+                    SchematicPreviewHelper.openFullscreenPreview(this, uploaded.filePath(), uploaded.fromLitematica());
                 });
                 this.tmPreviewBtnDisabled = !SchematicPreviewHelper.isAvailable();
                 this.tmPreviewBtnX = btnRight - previewW;
@@ -159,6 +190,44 @@ public class UploadAreaScreen extends GuiBase {
                 this.tmPreviewBtnW = previewW;
                 this.tmPreviewBtnH = BTN_H;
             }
+        }
+
+        // === 「已有的材料」方框 ===
+        this.existingBoxWidth = this.tmBoxWidth;
+        this.existingBoxLeft = this.tmBoxLeft;
+        this.existingBoxRight = this.tmBoxLeft + this.existingBoxWidth;
+        this.existingRowY = BOX_TOP_EXISTING + BOX_PADDING + (ROW_HEIGHT - BTN_H) / 2;
+
+        if (existingRegion != null) {
+            int btnRight = existingBoxRight - BOX_PADDING;
+
+            // 撤出
+            ButtonGeneric exWithdrawBtn = new ButtonGeneric(btnRight - withdrawW, existingRowY, withdrawW, BTN_H,
+                    I18n.tr("litematlist.button.withdraw"));
+            exWithdrawBtn.setRenderDefaultBackground(true);
+            this.addButton(exWithdrawBtn, (IButtonActionListener) (b, mb) -> {
+                com.litematlist.stocking.StockingManager.withdrawExisting();
+                existingRegion = null;
+                initGui();
+            });
+            btnRight -= withdrawW + btnGap;
+
+            // 查看材料列表
+            ButtonGeneric exViewBtn = new ButtonGeneric(btnRight - viewW, existingRowY, viewW, BTN_H,
+                    I18n.tr("litematlist.button.view_material_list"));
+            exViewBtn.setRenderDefaultBackground(true);
+            this.addButton(exViewBtn, (IButtonActionListener) (b, mb) ->
+                    com.litematlist.stocking.StockingManager.openMaterialList(this, existingRegion));
+            btnRight -= viewW + btnGap;
+
+            // 重新上传
+            ButtonGeneric exReuploadBtn = new ButtonGeneric(btnRight - reuploadW, existingRowY, reuploadW, BTN_H,
+                    I18n.tr("litematlist.button.reupload"));
+            exReuploadBtn.setRenderDefaultBackground(true);
+            this.addButton(exReuploadBtn, (IButtonActionListener) (b, mb) -> {
+                com.litematlist.stocking.StockingManager.refreshExistingUpload(existingRegion);
+                showToast(I18n.tr("litematlist.message.existing_upload_success", existingRegion.name));
+            });
         }
 
         // === PCP 方框 ===
@@ -197,24 +266,38 @@ public class UploadAreaScreen extends GuiBase {
                     I18n.tr("litematlist.button.reupload"));
             pcpReuploadBtn.setRenderDefaultBackground(true);
             this.addButton(pcpReuploadBtn, (IButtonActionListener) (b, mb) -> {
-                MaterialConfigScreen.injectPlayerControlPlus(pcpEntry);
+                boolean ok = MaterialConfigScreen.injectPlayerControlPlus(pcpEntry);
+                if (ok) {
+                    showToast(I18n.tr("litematlist.message.reupload_success", pcpEntry.name()));
+                } else {
+                    showToast(I18n.tr("litematlist.message.pcp_upload_failed"));
+                }
             });
         }
 
         // === 界面右侧【全部撤出】按钮：同时清空 tweakermore 与 PlayerControl++ 上传 ===
         int withdrawAllW = this.textRenderer.getWidth(I18n.tr("litematlist.button.withdraw_all")) + 16;
         int withdrawAllX = this.width - withdrawAllW - 12;
-        int withdrawAllY = (BOX_TOP_TWEAKERMORE + BOX_TOP_PCP + BOX_PADDING * 2 + ROW_HEIGHT) / 2 - BTN_H / 2;
+        int pcpBoxBottom = BOX_TOP_PCP + BOX_PADDING * 2 + ROW_HEIGHT;
+        int lastBoxBottom = pcpBoxBottom;
+        if (!isPcpLoaded() || pcpEntry == null) {
+            lastBoxBottom = existingRegion != null
+                    ? BOX_TOP_EXISTING + BOX_PADDING * 2 + ROW_HEIGHT
+                    : BOX_TOP_TWEAKERMORE + BOX_PADDING * 2 + ROW_HEIGHT;
+        }
+        int withdrawAllY = (BOX_TOP_TWEAKERMORE + lastBoxBottom) / 2 - BTN_H / 2;
         ButtonGeneric withdrawAllBtn = new ButtonGeneric(withdrawAllX, withdrawAllY, withdrawAllW, BTN_H,
                 I18n.tr("litematlist.button.withdraw_all"));
         withdrawAllBtn.setRenderDefaultBackground(true);
-        if (uploaded == null && pcpEntry == null) withdrawAllBtn.setEnabled(false);
+        if (uploaded == null && pcpEntry == null && existingRegion == null) withdrawAllBtn.setEnabled(false);
         this.addButton(withdrawAllBtn, (IButtonActionListener) (b, mb) -> {
             // 清空 tweakermore 上传（不改动 HUD 开关状态，开关随持久化保存）
             MaterialListScreen.clearUploadedEntry();
             // 清空 PlayerControl++ 上传
             MaterialDataStore.playerControlPlusUploaded = null;
             MaterialDataStore.playerControlPlusMaterialList = null;
+            // 清空「已有的材料」上传
+            com.litematlist.stocking.StockingManager.withdrawExisting();
             MaterialDataStore.savePersistence();
             initGui();
         });
@@ -293,9 +376,9 @@ public class UploadAreaScreen extends GuiBase {
 //#endif
         }
 
-        // === PCP 方框（浅蓝色） ===
+        // === PCP 方框（浅蓝色；未安装或已撤出时隐藏） ===
         int pcpBoxBottom = BOX_TOP_PCP + BOX_PADDING * 2 + ROW_HEIGHT;
-        if (pcpEntry != null) {
+        if (isPcpLoaded() && pcpEntry != null) {
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             drawContext.fill(pcpBoxLeft, BOX_TOP_PCP, pcpBoxRight, pcpBoxBottom, 0x400044FF);
 //#elseif MC == 11701 || MC == 11904
@@ -320,6 +403,24 @@ public class UploadAreaScreen extends GuiBase {
             drawContext.fill(pcpBoxRight - 1, BOX_TOP_PCP, pcpBoxRight, pcpBoxBottom, 0xFF888888);
 //#elseif MC == 11701 || MC == 11904
 //$$            DrawableHelper.fill(matrices, pcpBoxRight - 1, BOX_TOP_PCP, pcpBoxRight, pcpBoxBottom, 0xFF888888);
+//#endif
+        }
+
+        // === 「已有的材料」方框（绿色边框） ===
+        int exBoxBottom = BOX_TOP_EXISTING + BOX_PADDING * 2 + ROW_HEIGHT;
+        if (existingRegion != null) {
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.fill(existingBoxLeft, BOX_TOP_EXISTING, existingBoxRight, exBoxBottom, 0x40B6FCB6);
+            drawContext.fill(existingBoxLeft, BOX_TOP_EXISTING, existingBoxRight, BOX_TOP_EXISTING + 1, 0xFFB6FCB6);
+            drawContext.fill(existingBoxLeft, exBoxBottom - 1, existingBoxRight, exBoxBottom, 0xFFB6FCB6);
+            drawContext.fill(existingBoxLeft, BOX_TOP_EXISTING, existingBoxLeft + 1, exBoxBottom, 0xFFB6FCB6);
+            drawContext.fill(existingBoxRight - 1, BOX_TOP_EXISTING, existingBoxRight, exBoxBottom, 0xFFB6FCB6);
+//#elseif MC == 11701 || MC == 11904
+//$$            DrawableHelper.fill(matrices, existingBoxLeft, BOX_TOP_EXISTING, existingBoxRight, exBoxBottom, 0x40B6FCB6);
+//$$            DrawableHelper.fill(matrices, existingBoxLeft, BOX_TOP_EXISTING, existingBoxRight, BOX_TOP_EXISTING + 1, 0xFFB6FCB6);
+//$$            DrawableHelper.fill(matrices, existingBoxLeft, exBoxBottom - 1, existingBoxRight, exBoxBottom, 0xFFB6FCB6);
+//$$            DrawableHelper.fill(matrices, existingBoxLeft, BOX_TOP_EXISTING, existingBoxLeft + 1, exBoxBottom, 0xFFB6FCB6);
+//$$            DrawableHelper.fill(matrices, existingBoxRight - 1, BOX_TOP_EXISTING, existingBoxRight, exBoxBottom, 0xFFB6FCB6);
 //#endif
         }
 
@@ -364,7 +465,8 @@ public class UploadAreaScreen extends GuiBase {
 //#endif
         }
 
-        // PCP 标签
+        // PCP 标签（未安装时隐藏；撤出后仍保留标题，仅隐藏方框和按钮）
+        if (isPcpLoaded()) {
         String pcpLabel = I18n.tr("litematlist.label.upload_to_pcp");
 //#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         drawContext.drawText(this.textRenderer, pcpLabel, pcpBoxLeft + 4, BOX_TOP_PCP + 2, 0xFFAAAACC, false);
@@ -372,17 +474,7 @@ public class UploadAreaScreen extends GuiBase {
 //$$        this.textRenderer.draw(matrices, pcpLabel, pcpBoxLeft + 4, BOX_TOP_PCP + 2, 0xFFAAAACC);
 //#endif
 
-        if (pcpEntry == null) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawCenteredTextWithShadow(this.textRenderer, I18n.tr("litematlist.upload_area.empty"),
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    this.width / 2, BOX_TOP_PCP + BOX_PADDING + ROW_HEIGHT / 2, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, I18n.tr("litematlist.upload_area.empty"), this.width / 2 - this.textRenderer.getWidth(I18n.tr("litematlist.upload_area.empty")) / 2, BOX_TOP_PCP + BOX_PADDING + ROW_HEIGHT / 2, 0xFFFFFFFF);
-//#endif
-        } else {
+        if (pcpEntry != null) {
             String displayName = pcpEntry.name();
             int nameMaxW = pcpBoxWidth - BOX_PADDING * 2 - 200;
             if (this.textRenderer.getWidth(displayName) > nameMaxW) {
@@ -396,6 +488,84 @@ public class UploadAreaScreen extends GuiBase {
 //#endif
 //#if MC == 11701 || MC == 11904
 //$$            this.textRenderer.draw(matrices, displayName, pcpBoxLeft + BOX_PADDING, pcpRowY + 5, 0xFFFFFFFF);
+//#endif
+        } else {
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawCenteredTextWithShadow(this.textRenderer, I18n.tr("litematlist.upload_area.empty"),
+                    this.width / 2, BOX_TOP_PCP + 18, 0xFFFFFFFF);
+//#elseif MC == 11701 || MC == 11904
+//$$            String emptyText = I18n.tr("litematlist.upload_area.empty");
+//$$            this.textRenderer.drawWithShadow(matrices, emptyText,
+//$$                    this.width / 2 - this.textRenderer.getWidth(emptyText) / 2, BOX_TOP_PCP + 18, 0xFFFFFFFF);
+//#endif
+        }
+        }
+
+        // 「已有的材料」标题始终显示；方框和内容仅在已上传时显示
+        String exLabel = I18n.tr("litematlist.label.upload_to_existing");
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        drawContext.drawText(this.textRenderer, exLabel, existingBoxLeft + 4, BOX_TOP_EXISTING + 2, 0xFFB6FCB6, false);
+//#elseif MC == 11701 || MC == 11904
+//$$        this.textRenderer.draw(matrices, exLabel, existingBoxLeft + 4, BOX_TOP_EXISTING + 2, 0xFFB6FCB6);
+//#endif
+
+        if (existingRegion != null) {
+            String displayName = existingRegion.name;
+            int nameMaxW = existingBoxWidth - BOX_PADDING * 2 - 200;
+            if (this.textRenderer.getWidth(displayName) > nameMaxW) {
+                displayName = this.textRenderer.trimToWidth(displayName, nameMaxW - 10) + "...";
+            }
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawText(this.textRenderer, displayName,
+                    existingBoxLeft + BOX_PADDING, existingRowY + 5, 0xFFFFFFFF, false);
+//#elseif MC == 11701 || MC == 11904
+//$$            this.textRenderer.draw(matrices, displayName,
+//$$                    existingBoxLeft + BOX_PADDING, existingRowY + 5, 0xFFFFFFFF);
+//#endif
+        } else {
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawCenteredTextWithShadow(this.textRenderer, I18n.tr("litematlist.upload_area.empty"),
+                    this.width / 2, BOX_TOP_EXISTING + 18, 0xFFFFFFFF);
+//#elseif MC == 11701 || MC == 11904
+//$$            String emptyText = I18n.tr("litematlist.upload_area.empty");
+//$$            this.textRenderer.drawWithShadow(matrices, emptyText,
+//$$                    this.width / 2 - this.textRenderer.getWidth(emptyText) / 2, BOX_TOP_EXISTING + 18, 0xFFFFFFFF);
+//#endif
+        }
+
+        // === 屏幕内提示：最后绘制，保证显示在 GUI 最上层 ===
+        if (this.toastText != null && System.currentTimeMillis() - this.toastTime < 3000L) {
+            int toastW = this.textRenderer.getWidth(this.toastText) + 20;
+            int toastX = (this.width - toastW) / 2;
+            int toastY = this.height - 70;
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.fill(toastX, toastY, toastX + toastW, toastY + 18, 0xE0202020);
+            drawContext.fill(toastX, toastY, toastX + toastW, toastY + 1, 0xFF3E7D3E);
+            drawContext.fill(toastX, toastY + 17, toastX + toastW, toastY + 18, 0xFF3E7D3E);
+            drawContext.drawCenteredTextWithShadow(this.textRenderer, this.toastText,
+                    this.width / 2, toastY + 5, 0xFFB8FFB8);
+//#elseif MC == 11701 || MC == 11904
+//$$            DrawableHelper.fill(matrices, toastX, toastY, toastX + toastW, toastY + 18, 0xE0202020);
+//$$            DrawableHelper.fill(matrices, toastX, toastY, toastX + toastW, toastY + 1, 0xFF3E7D3E);
+//$$            DrawableHelper.fill(matrices, toastX, toastY + 17, toastX + toastW, toastY + 18, 0xFF3E7D3E);
+//$$            this.textRenderer.drawWithShadow(matrices, this.toastText,
+//$$                    this.width / 2 - this.textRenderer.getWidth(this.toastText) / 2, toastY + 5, 0xFFB8FFB8);
+//#endif
+        }
+
+        // 「上传的材料列表」标题悬停提示
+        int tmTitleW = this.textRenderer.getWidth(tmLabel);
+        if (mouseX >= tmBoxLeft + 4 && mouseX <= tmBoxLeft + 4 + tmTitleW
+                && mouseY >= BOX_TOP_TWEAKERMORE && mouseY <= BOX_TOP_TWEAKERMORE + 12) {
+//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            drawContext.drawTooltip(this.textRenderer,
+                    net.minecraft.text.Text.literal(I18n.tr("litematlist.tooltip.uploaded_list_tweakermore")), mouseX, mouseY);
+//#elseif MC == 11701
+//$$            this.renderTooltip(matrices,
+//$$                    new net.minecraft.text.LiteralText(I18n.tr("litematlist.tooltip.uploaded_list_tweakermore")), mouseX, mouseY);
+//#elseif MC == 11904
+//$$            this.renderTooltip(matrices,
+//$$                    net.minecraft.text.Text.literal(I18n.tr("litematlist.tooltip.uploaded_list_tweakermore")), mouseX, mouseY);
 //#endif
         }
     }

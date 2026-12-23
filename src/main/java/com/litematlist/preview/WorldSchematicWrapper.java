@@ -560,6 +560,31 @@ public class WorldSchematicWrapper extends World implements ChunkProvider {
         return size;
     }
 
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    /**
+     * 渲染坐标 → 原理图文件坐标。
+     * 渲染空间是以 areasOrigin 为原点的局部坐标，加上 areasOrigin 即为
+     * .litematic 文件包围盒中的绝对坐标。
+     */
+    public BlockPos toSchematicPos(BlockPos renderPos) {
+        return renderPos.add(areasOrigin);
+    }
+
+    /** 原理图文件坐标 → 渲染空间坐标（选区/点选输入时使用） */
+    public BlockPos toRenderPos(BlockPos schematicPos) {
+        return schematicPos.subtract(areasOrigin);
+    }
+
+    /** 指定轴向的文件原点坐标（预览内层级数值换算为文件坐标时使用） */
+    public int getAreasOrigin(int axis) {
+        return switch (axis) {
+            case 0 -> areasOrigin.getX();
+            case 2 -> areasOrigin.getZ();
+            default -> areasOrigin.getY();
+        };
+    }
+//#endif
+
     @Override
     public float getBrightness(Direction direction, boolean shaded) {
         return 1.0F;

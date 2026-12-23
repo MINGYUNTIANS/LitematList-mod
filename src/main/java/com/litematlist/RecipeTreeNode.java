@@ -28,6 +28,10 @@ public class RecipeTreeNode {
     /** 备选配方类型列表（用于切换合成方式） */
     public List<String> alternativeRecipeTypes;
 
+    /** 当前配方类型下可选的配方数量与当前序号（用于同类型多配方切换） */
+    public int recipeVariantCount = 1;
+    public int recipeVariantIndex = 0;
+
     /** 是否为通配物品的子材料（仅此类节点显示齿轮替换图标） */
     public boolean wildcardSubMaterial = false;
 
