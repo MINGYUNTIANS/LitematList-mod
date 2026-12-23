@@ -9,6 +9,7 @@
     "GuiMainMenuMixin",
     "InGameHudMixin",
     "MaterialListHudRendererMixin",
+    "MixinChestTrackerMemoryIntegrity",
     "MixinSyncmaticaMaterialHud"
   ],
   "injectors": {
