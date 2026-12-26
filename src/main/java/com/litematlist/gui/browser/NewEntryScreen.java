@@ -1,5 +1,6 @@
 package com.litematlist.gui.browser;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.ManualListCreateScreen;
 import com.litematlist.gui.ProjectCreateScreen;
 import com.litematlist.util.I18n;
@@ -8,17 +9,9 @@ import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 
-import net.minecraft.client.Minecraft;
-
-//#if MC < 260102
 /**
  * 新建入口界面：选择新建项目文件夹或新建空的普通材料列表。
  */
-//#else
-//$$ /**
- //$$ * New entry screen (26.x): choose project folder or empty manual material list.
- //$$ */
-//#endif
 public class NewEntryScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -53,26 +46,14 @@ public class NewEntryScreen extends GuiBase {
         this.addButton(
                 projectBtn,
                 (IButtonActionListener)
-                        (b, mb) ->
-//#if MC < 260102
-                                Minecraft.getInstance().setScreen(new ProjectCreateScreen(this)));
-//#else
-                                //$$ Minecraft.getInstance()
-                                        //$$ .setScreenAndShow(new ProjectCreateScreen(this)));
-//#endif
+                        (b, mb) -> ScreenCompat.open(new ProjectCreateScreen(this)));
 
         ButtonGeneric listBtn = new ButtonGeneric(centerX, buttonY + 26, buttonW, 20, listLabel);
         listBtn.setRenderDefaultBackground(true);
         this.addButton(
                 listBtn,
                 (IButtonActionListener)
-                        (b, mb) ->
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(new ManualListCreateScreen(this)));
-//#else
-                                        //$$ .setScreenAndShow(new ManualListCreateScreen(this)));
-//#endif
+                        (b, mb) -> ScreenCompat.open(new ManualListCreateScreen(this)));
 
         ButtonGeneric backBtn =
                 new ButtonGeneric(
@@ -82,13 +63,6 @@ public class NewEntryScreen extends GuiBase {
                         20,
                         I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.parent));
     }
 }

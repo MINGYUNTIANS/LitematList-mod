@@ -99,18 +99,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-//#if MC >= 12101
 /**
  * 配方树分析器：从成品材料列表递归溯源，构建配方树结构。
  * 基于 RawMaterialAnalyzer 逻辑，但输出 RecipeTreeNode 树而非扁平列表。
  */
-//#endif
 public class RawMaterialTreeAnalyzer {
-//#if MC == 11701 || MC == 12101
-//$$
-//#endif
 //#if MC == 11701
-    //$$ /** 1.17.1 兼容：RegistryEntry 类不存在（1.18 才引入），直接用 Item 作为标识对象。 */
+    //$$ /** 1.17.1 兼容：直接使用 Item 作为标识。 */
     //$$ private static Item getEntry(Item item) {
         //$$ return item;
     //$$ }
@@ -126,12 +121,7 @@ public class RawMaterialTreeAnalyzer {
         //$$ return id == null ? null : Registry.ITEM.get(id);
     //$$ }
 //#endif
-//#if MC != 12101
-
-//#endif
-//#if MC >= 12101
     /** 通配成品物品ID列表：这些物品的配方材料可替换为同类物品 */
-//#endif
     private static final Set<String> WILDCARD_ITEM_IDS =
             Set.of(
                     "minecraft:note_block",
@@ -161,24 +151,18 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:stone_shovel",
                     "minecraft:stone_hoe",
                     "minecraft:chiseled_bookshelf",
-//#if MC >= 12101
                     // 箱子、工作台（子材料木板应为通配可替换）
-//#endif
                     "minecraft:chest",
                     "minecraft:trapped_chest",
                     "minecraft:crafting_table",
-//#if MC >= 12101
                     // 木桶、织布机、熔炉、讲台（木板/半砖通配）
-//#endif
                     "minecraft:barrel",
                     "minecraft:loom",
                     "minecraft:furnace",
                     "minecraft:lectern",
                     // 烟熏炉（配方中的原木为 #minecraft:logs 标签，任意原木皆可）
                     "minecraft:smoker",
-//#if MC >= 12101
                     // 16色羊毛（溯源为染料+通配白色羊毛）
-//#endif
                     "minecraft:white_wool",
                     "minecraft:orange_wool",
                     "minecraft:magenta_wool",
@@ -195,9 +179,6 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:green_wool",
                     "minecraft:red_wool",
                     "minecraft:black_wool",
-//#if MC >= 12101
-                    // 16色床（溯源为染料+通配白色床）
-//#endif
                     "minecraft:white_bed",
                     "minecraft:orange_bed",
                     "minecraft:magenta_bed",
@@ -232,22 +213,13 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:green_bundle",
                     "minecraft:red_bundle",
                     "minecraft:black_bundle",
-//#if MC >= 12101
                     // 枯叶堆（熔炉烧制任意树叶，默认橡木树叶，通配所有树叶）
-//#endif
                     "minecraft:leaf_litter",
                     "minecraft:tnt",
-//#if MC >= 12101
                     // 发射器、投掷器、侦测器（圆石通配，同熔炉）
-//#endif
                     "minecraft:dispenser",
                     "minecraft:dropper",
                     "minecraft:observer",
-//#if MC >= 12101
-                    // 火把、灵魂火把、铜火把（煤炭/木炭通配，铜火把仅1.21.10+）
-//#else
-                    //$$ // 火把、灵魂火把（煤炭/木炭通配）
-//#endif
                     "minecraft:torch",
                     "minecraft:soul_torch",
 //#if MC >= 12101
@@ -262,9 +234,7 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:campfire",
                     "minecraft:soul_campfire");
 
-//#if MC >= 12101
     /** 通配原材料ID列表：成品通配物品的子材料中，这些物品可替换并显示齿轮图标 */
-//#endif
     private static final Set<String> WILDCARD_MATERIAL_IDS =
             Set.of(
                     "minecraft:oak_planks",
@@ -278,11 +248,7 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:bamboo_planks",
                     "minecraft:crimson_planks",
                     "minecraft:warped_planks",
-//#if MC >= 12101 && MC < 260102
-                    // 木板半砖变种（可替换为对应木头，用于讲台、木桶等）
-//#elseif MC >= 260102
-                    //$$ // 木板半砖变种（可替换为对应木头，用于雕文书架等）
-//#endif
+                    // 木板半砖变种（可替换为对应木头，用于雕文书架等）
                     "minecraft:oak_slab",
                     "minecraft:spruce_slab",
                     "minecraft:birch_slab",
@@ -294,26 +260,16 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:bamboo_slab",
                     "minecraft:crimson_slab",
                     "minecraft:warped_slab",
-//#if MC >= 12101
-                    // 圆石（可替换为黑石、深板岩圆石等）
-//#endif
                     "minecraft:cobblestone",
                     "minecraft:blackstone",
                     "minecraft:cobbled_deepslate",
-//#if MC >= 12101
                     // 羊毛/床/收纳袋支持染色通配（白色/无色为默认基底）
-//#endif
                     "minecraft:white_wool",
                     "minecraft:white_bed",
                     "minecraft:bundle",
-//#if MC >= 12101
-                    // 沙子/砂砾互替（用于TNT等配方）
-//#endif
                     "minecraft:sand",
                     "minecraft:gravel",
-//#if MC >= 12101
                     // 树叶（用于枯叶堆等配方，默认橡木树叶）
-//#endif
                     "minecraft:oak_leaves",
                     "minecraft:spruce_leaves",
                     "minecraft:birch_leaves",
@@ -336,9 +292,7 @@ public class RawMaterialTreeAnalyzer {
 //#else
                     //$$ "minecraft:vine",
 //#endif
-//#if MC >= 12106
                     // 鸡蛋（用于蛋糕配方，1.21.5+ 共 3 种，互相通配，默认普通鸡蛋）
-//#endif
 //#if MC >= 12106 && MC < 260102
                     ,
 //#endif
@@ -352,9 +306,7 @@ public class RawMaterialTreeAnalyzer {
         return WILDCARD_ITEM_IDS.contains(itemId);
     }
 
-//#if MC >= 12101
     /** 判断指定物品ID是否为通配原材料（可替换） */
-//#endif
     public static boolean isWildcardMaterial(String itemId) {
         return WILDCARD_MATERIAL_IDS.contains(itemId)
                 || isLogFamily(itemId)
@@ -393,14 +345,9 @@ public class RawMaterialTreeAnalyzer {
     private int depth = 0;
     private int maxDepth = 20;
 
-//#if MC >= 12101 && MC < 260102
     /** 溯源记录：当前顶层条目溯源路径中出现过的物品，防止循环溯源 */
-//#endif
 //#if MC < 12104
     //$$ private static long lastRecipeFallbackFailLogTime = 0;
-//#endif
-//#if MC == 12101
-//$$
 //#endif
 //#if MC < 12104
     //$$ private static final long RECIPE_FALLBACK_FAIL_LOG_COOLDOWN = 30000;
@@ -421,34 +368,20 @@ public class RawMaterialTreeAnalyzer {
     /** 同一配方类型下的具体配方序号偏好（用于同类型多配方切换） */
     private static final Map<String, Integer> PREFERRED_RECIPE_VARIANTS = new HashMap<>();
 
-//#if MC >= 12101
     /** 屏蔽熔炉配方的物品：铁粒/金粒/铜粒只按工作台合成溯源（锭 → 粒） */
-//#endif
     private static final Set<String> FURNACE_BLOCKED_ITEM_IDS =
             Set.of("minecraft:iron_nugget", "minecraft:gold_nugget", "minecraft:copper_nugget");
 
-//#if MC >= 12101
     /** 单次分析内的配方查询缓存：itemId + 配方类型组 → 查询结果（每次分析新建实例） */
-//#endif
     private final Map<String, List<?>> recipeLookupCache = new HashMap<>();
-//#if MC >= 12101
-
     /** 通配物品替换映射：原始物品ID → 替换后物品ID（全局同步替换） */
-//#endif
     private static final Map<String, String> WILDCARD_REPLACEMENTS = new HashMap<>();
-//#if MC >= 12101
-
     /** 通配物品按上下文替换映射：parentItemId:childItemId → 替换后物品ID（仅替换当前子合成表） */
-//#endif
     private static final Map<String, String> PER_CONTEXT_REPLACEMENTS = new HashMap<>();
 
-//#if MC >= 12101
     /** 设置全局通配物品替换（支持链式替换，自动查找原始 key） */
-//#endif
     public static void setWildcardReplacement(String originalId, String newId) {
-//#if MC >= 12101
         // 如果 originalId 本身是某个替换的值，找到真正的原始 key
-//#endif
         String realKey = originalId;
         for (Map.Entry<String, String> e : WILDCARD_REPLACEMENTS.entrySet()) {
             if (e.getValue().equals(originalId)) {
@@ -456,9 +389,7 @@ public class RawMaterialTreeAnalyzer {
                 break;
             }
         }
-//#if MC >= 12101
         // 检查 PER_CONTEXT_REPLACEMENTS（上下文替换），确保同步开时能正确追溯原始ID
-//#endif
         if (realKey.equals(originalId)) {
             for (Map.Entry<String, String> e : PER_CONTEXT_REPLACEMENTS.entrySet()) {
                 if (e.getValue().equals(originalId)) {
@@ -502,15 +433,11 @@ public class RawMaterialTreeAnalyzer {
         return WILDCARD_REPLACEMENTS.getOrDefault(itemId, itemId);
     }
 
-//#if MC >= 12101
     /** 设置按上下文（父物品）的通配物品替换（支持链式替换） */
-//#endif
     public static void setContextWildcardReplacement(
             String parentId, String childId, String newId) {
         String key = parentId + ":" + childId;
-//#if MC >= 12101
         // 如果 childId 本身是某个替换的值，找到真正的原始 childId
-//#endif
         String realChildId = childId;
         boolean resolvedFromGlobal = false;
         for (Map.Entry<String, String> e : PER_CONTEXT_REPLACEMENTS.entrySet()) {
@@ -519,9 +446,7 @@ public class RawMaterialTreeAnalyzer {
                 break;
             }
         }
-//#if MC >= 12101
         // 同样检查 WILDCARD_REPLACEMENTS（全局替换），确保同步关时也能正确追溯原始ID
-//#endif
         if (realChildId.equals(childId)) {
             for (Map.Entry<String, String> e : WILDCARD_REPLACEMENTS.entrySet()) {
                 if (e.getValue().equals(childId)) {
@@ -548,9 +473,7 @@ public class RawMaterialTreeAnalyzer {
         }
     }
 
-//#if MC >= 12101
     /** 获取按上下文的通配物品替换后的ID（未找到返回原ID） */
-//#endif
     public static String getContextWildcardReplacement(String parentId, String childId) {
         String key = parentId + ":" + childId;
         return PER_CONTEXT_REPLACEMENTS.getOrDefault(key, childId);
@@ -580,15 +503,10 @@ public class RawMaterialTreeAnalyzer {
 //#endif
         int idx = alternatives.indexOf(preferred);
         if (idx < 0 || idx >= alternatives.size() - 1) {
-//#if MC >= 12101
             // 切换回默认（移除preference）
-//#endif
             PREFERRED_RECIPE_TYPES.remove(itemId);
             return null;
         }
-//#if MC >= 12101
-
-//#endif
         String next = alternatives.get(idx + 1);
         PREFERRED_RECIPE_TYPES.put(itemId, next);
         return next;
@@ -629,11 +547,9 @@ public class RawMaterialTreeAnalyzer {
     public record TreeResult(
             List<RecipeTreeNode> roots, List<MaterialDataStore.RawMaterialEntry> redundancy) {}
 
-//#if MC >= 12101
     /**
      * 分析材料列表，返回配方树根节点列表和冗余物品。
      */
-//#endif
     public TreeResult analyze(List<MaterialEntry> entries) {
         beginAnalyze(entries);
         while (hasPendingEntries()) {
@@ -670,9 +586,7 @@ public class RawMaterialTreeAnalyzer {
         if (item == null) return;
 
         // - 带特殊瓦片的陶罐按精确ID中的 sherds 分解为各瓦片；
-//#if MC >= 260102
-        //$$ // - 带纹饰的盔甲按锻造台配方分解为 盔甲 / 纹饰模板 / 镶嵌材质 三个子节点；
-//#endif
+        // - 带纹饰的盔甲按锻造台配方分解为 盔甲 / 纹饰模板 / 镶嵌材质 三个子节点；
         // - 其余按基础物品溯源，其材料与普通同类物品完全一致，同时作为独立条目呈现。
         if (entry.isExact()) {
             // 装有物品的潜影盒/收纳袋：按普通潜影盒/收纳袋溯源。
@@ -702,9 +616,7 @@ public class RawMaterialTreeAnalyzer {
                 analyzedRoots.add(potNode);
                 return;
             }
-//#if MC < 260102
             // 带纹饰的盔甲：按锻造台配方分解为 盔甲 / 纹饰模板 / 镶嵌材质 三个子节点
-//#endif
             RecipeTreeNode trimNode = traceTrimmedArmor(entry);
             if (trimNode != null) {
                 analyzedRoots.add(trimNode);
@@ -885,11 +797,7 @@ public class RawMaterialTreeAnalyzer {
         //$$ String materialId = materialIdObj.toString();
 //#endif
 
-//#if MC < 260102
-        // 三个子节点各自独立溯源（重置 depth），与合金装备分解行为一致
-//#else
-        //$$ // 三个子节点各自独立溯源，与合金装备分解行为一致
-//#endif
+        // 三个子节点各自独立溯源，与合金装备分解行为一致
         depth = 0;
 //#if MC != 11701
         RecipeTreeNode baseNode =
@@ -1098,11 +1006,7 @@ public class RawMaterialTreeAnalyzer {
         //$$ // 白色床/白色羊毛：跳过"白色染料+任意彩色床/羊毛→白色"的回染配方，
         //$$ // 否则白床会被错误分解为「彩色床 + 白色染料」
 //#endif
-//#if MC >= 12101 && MC < 260102
-        // 白色床/白色羊毛：跳过"白染料+彩色床/羊毛→白色"的回染配方，避免白床被错误分解为「彩色床+白染料」
-//#elseif MC >= 260102
-        //$$ // 白色羊毛/白色床特殊处理：跳过"任意羊毛/床+白色染料"的循环染色配方，只用合成配方
-//#endif
+        // 白色羊毛/白色床特殊处理：跳过"任意羊毛/床+白色染料"的循环染色配方，只用合成配方
         if ("minecraft:white_bed".equals(itemIdStr) || "minecraft:white_wool".equals(itemIdStr)) {
 //#if MC >= 12101
             RecipeTreeNode whiteNode =
@@ -1128,18 +1032,14 @@ public class RawMaterialTreeAnalyzer {
         //$$ }
 //#endif
         // 染色潜影盒特殊处理：直接按颜色拼出「无色潜影盒 + 对应染料」，不依赖配方数据
-//#if MC >= 12101
         // （染色潜影盒配方为特殊配方/transmute，配方书取不到 ingredients）
-//#endif
         if (itemIdStr.endsWith("_shulker_box") && !"minecraft:shulker_box".equals(itemIdStr)) {
             RecipeTreeNode shulkerNode = tryTraceShulkerBoxDyeing(itemIdStr, count);
             if (shulkerNode != null) return shulkerNode;
         }
 
-//#if MC >= 12101
         // 按优先级分组查找配方，收集所有可用配方类型
         // 如果有用户偏好的配方类型，将其提前
-//#endif
         String preferred = PREFERRED_RECIPE_TYPES.get(itemIdStr);
 //#if MC >= 12101
         List<List<RecipeBookUtils.Type>> orderedPriority = recipePriority;
@@ -1234,9 +1134,6 @@ public class RawMaterialTreeAnalyzer {
 //#else
             //$$ List<Pair<ResourceLocation, RecipeDisplayEntry>> lookup =
                     //$$ (List<Pair<ResourceLocation, RecipeDisplayEntry>>) cachedLookup;
-//#endif
-//#if MC >= 260102
-//$$
 //#endif
             if (lookup.isEmpty()) continue;
 //#if MC >= 12104 && MC < 260102
@@ -1460,9 +1357,7 @@ public class RawMaterialTreeAnalyzer {
             return node;
         }
 
-//#if MC == 12101
-        //$$ // 无匹配配方 — 尝试从RecipeManager直接兜底查找
-//#endif
+        // 无匹配配方 — 尝试从RecipeManager直接兜底查找
 //#if MC < 12104
         //$$ RecipeFallback fallback = findRecipeFromManager(mcItem, blockFurnaceRecipe);
 //#endif
@@ -1799,13 +1694,11 @@ public class RawMaterialTreeAnalyzer {
     }
 
 //#endif
-//#if MC < 12110 || MC == 12111
-    //$$ /**
-     //$$ * 糖特殊处理：默认使用甘蔗配方，可通过点击工作台图标切换为蜂蜜瓶配方。
-     //$$ * 两条配方同为无序合成，无法用配方类型区分，故按原料是否含蜂蜜瓶来挑选，
-     //$$ * 并以伪类型 "crafting_honey_bottle" 作为备选项。
-     //$$ */
-//#endif
+    /**
+     * 糖特殊处理：默认使用甘蔗配方，可通过点击工作台图标切换为蜂蜜瓶配方。
+     * 两条配方同为无序合成，无法用配方类型区分，故按原料是否含蜂蜜瓶来挑选，
+     * 并以伪类型 "crafting_honey_bottle" 作为备选项。
+     */
 //#if MC == 11701
     //$$ private RecipeTreeNode tryTraceSugar(int count, Item item, String sourceDesc) {
 //#elseif MC >= 260200
@@ -2039,9 +1932,6 @@ public class RawMaterialTreeAnalyzer {
 //#endif
 //#if MC < 12110 || MC >= 260200
         //$$ depth--;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
-        //$$ // 仅当两种配方都存在时才提供切换项
 //#endif
 //#if MC < 12110 || MC >= 260200
         //$$ if (node != null && caneEntry != null && honeyEntry != null) {
@@ -2293,9 +2183,7 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC == 12101
             //$$ String itemIdStr, int count, HolderLookup.Provider map) {
 //#endif
-//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         // 优先使用石英块作为原料的配方（切石机或工作台），而非石英台阶
-//#endif
 //#if MC < 12111 || MC >= 260200
         String preferred = PREFERRED_RECIPE_TYPES.get(itemIdStr);
 //#endif
@@ -2544,9 +2432,7 @@ public class RawMaterialTreeAnalyzer {
             return node;
         }
 //#endif
-//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         // 没有石英块配方，回退到默认行为
-//#endif
 //#if MC < 12111 || MC >= 260200
         return null;
     }
@@ -2637,9 +2523,7 @@ public class RawMaterialTreeAnalyzer {
                 if (resultStacks.isEmpty()) continue;
                 int resultCount = resultStacks.getFirst().getCount();
 //#endif
-//#if MC >= 260200
-                //$$ // 跳过染色配方：原料含床，或白色羊毛原料含白色染料
-//#endif
+                // 跳过染色配方：原料含床，或白色羊毛原料含白色染料
 //#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 boolean isRedye = false;
 //#endif
@@ -2856,13 +2740,11 @@ public class RawMaterialTreeAnalyzer {
     }
 
 //#endif
-//#if MC == 12110 || MC == 260102
     /**
      * 糖特殊处理：默认使用甘蔗配方，可通过点击工作台图标切换为蜂蜜瓶配方。
      * 两条配方同为 crafting_shapeless 且 group 相同，无法用配方类型区分，
      * 故按原料是否含蜂蜜瓶来挑选，并以伪类型 "crafting_honey_bottle" 作为备选项。
      */
-//#endif
 //#if MC >= 12110 && MC < 260200
     private RecipeTreeNode tryTraceSugar(int count, Holder<Item> item, String sourceDesc) {
         Minecraft client = Minecraft.getInstance();
@@ -3123,11 +3005,9 @@ public class RawMaterialTreeAnalyzer {
     //$$ }
 //$$
 //#endif
-//#if MC == 12111
-    //$$ /**
-     //$$ * 染色床特殊处理：查找染色配方（染料+白色床）。
-     //$$ */
-//#endif
+    /**
+     * 染色床特殊处理：查找染色配方（染料+白色床）。
+     */
 //#if MC >= 12111 && MC < 260200
     //$$ /**
      //$$ * 白色床/白色羊毛专用：跳过"白染料+彩色床/羊毛→白色"的回染配方，避免循环分解。
@@ -3154,9 +3034,7 @@ public class RawMaterialTreeAnalyzer {
                 //$$ if (resultStacks.isEmpty()) continue;
                 //$$ int resultCount = resultStacks.getFirst().getCount();
 //#endif
-//#if MC == 260102
-                //$$ // 跳过染色配方：原料含床，或白色羊毛原料含白色染料
-//#endif
+                // 跳过染色配方：原料含床，或白色羊毛原料含白色染料
 //#if MC >= 12111 && MC < 260200
                 //$$ boolean isRedye = false;
                 //$$ for (Ingredient ing : ingredients) {
@@ -3192,11 +3070,9 @@ public class RawMaterialTreeAnalyzer {
     //$$ }
 //$$
 //#endif
-//#if MC == 260102
-    //$$ /**
-     //$$ * 染色床特殊处理：查找染色配方（染料+白色床）。
-     //$$ */
-//#endif
+    /**
+     * 染色床特殊处理：查找染色配方（染料+白色床）。
+     */
 //#if MC >= 12111 && MC < 260200
     //$$ private RecipeTreeNode tryTraceBedDyeing(
             //$$ String itemIdStr, int count, Holder<Item> item, String sourceDesc, ContextMap map) {
@@ -3341,9 +3217,6 @@ public class RawMaterialTreeAnalyzer {
 //#endif
             dedup.merge(ingItem, adjustedTotal, MaterialAmounts::add);
         }
-//#if MC >= 12101
-
-//#endif
         List<RecipeTreeNode> subMaterials = new ArrayList<>();
         for (var entry : dedup.entrySet()) {
 //#if MC >= 12101
@@ -3362,9 +3235,7 @@ public class RawMaterialTreeAnalyzer {
             // 只有溯源物品处于通配成品白名单中，其特定材料才允许标记为通配子材料
             boolean parentWildcard = WILDCARD_ITEM_IDS.contains(parentId) && !fixedMossyCobblestone;
             if (!fixedMossyCobblestone) {
-//#if MC >= 12101
                 // 优先检查按上下文（父物品）的替换
-//#endif
                 String contextReplaced = getContextWildcardReplacement(parentId, childId);
 //#if MC >= 12101
                 if (!contextReplaced.equals(childId)) {
@@ -3633,9 +3504,6 @@ public class RawMaterialTreeAnalyzer {
 //#endif
             dedup.merge(ingItem, adjustedTotal, MaterialAmounts::add);
         }
-//#if MC >= 12101
-
-//#endif
         List<RecipeTreeNode> subMaterials = new ArrayList<>();
         for (var entry : dedup.entrySet()) {
             // processRecipe 仅用于非通配成品，子材料不应应用替换逻辑
@@ -3705,20 +3573,12 @@ public class RawMaterialTreeAnalyzer {
 
         if (display == null) {
 //#endif
-//#if MC >= 12104
-            // 兜底查找无 display 信息，仅记录类型
-//#elseif MC == 12101
-            //$$ // 兜底查找无配方信息，仅记录类型
-//#endif
 //#if MC >= 12101
             detail.type = recipeTypeToJson(recipeType);
             details.add(detail);
             return details;
         }
 
-//#endif
-//#if MC == 12101
-        //$$ // 1.21.1 没有 RecipeDisplay 体系，直接按原版配方类型提取详情
 //#endif
 //#if MC >= 12101
         switch (recipeType) {
@@ -3792,9 +3652,6 @@ public class RawMaterialTreeAnalyzer {
                             //$$ }
                         //$$ });
 //#endif
-//#if MC >= 260200
-        //$$ // 26.2 熔炉类配方统一为 FurnaceRecipeDisplay（duration/experience/ingredient 原生访问器）
-//#endif
 //#if MC >= 12104
         if (!(display instanceof FurnaceRecipeDisplay furnace)) return;
         detail.cookingTime = furnace.duration();
@@ -3805,9 +3662,6 @@ public class RawMaterialTreeAnalyzer {
 
     private void tryExtractSmithingDetails(
             RecipeDisplay display, RecipeTreeNode.RecipeDetail detail, ContextMap map) {
-//#endif
-//#if MC >= 260200
-        //$$ // 26.2 SmithingRecipeDisplay 不再携带 smithing 类型枚举（无 getType），仅保留原料槽位
 //#endif
 //#if MC >= 12104
         if (!(display instanceof SmithingRecipeDisplay smithing)) return;
@@ -4033,11 +3887,7 @@ public class RawMaterialTreeAnalyzer {
 //#if MC != 11701
     private static Holder<Item> pickBaseDyeableIngredient(List<ItemStack> stacks) {
 //#endif
-//#if MC >= 12101 && MC < 260300
-        // 优先选择白色/无色/默认变种作为基底
-//#elseif MC >= 260300
-        //$$ // 优先选择白色/默认变种作为基底
-//#endif
+        // 优先选择白色/默认变种作为基底
         for (ItemStack stack : stacks) {
 //#if MC != 11701
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();

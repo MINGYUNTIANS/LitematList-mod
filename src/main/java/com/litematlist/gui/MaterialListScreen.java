@@ -1,6 +1,7 @@
 package com.litematlist.gui;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.browser.NewEntryScreen;
 import com.litematlist.gui.browser.SchematicBrowserScreen;
 import com.litematlist.gui.browser.TxtBrowserScreen;
@@ -33,7 +34,9 @@ import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 //$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
 
+//#if MC < 260200
 import net.minecraft.client.Minecraft;
+//#endif
 //#if MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#endif
@@ -236,11 +239,7 @@ public class MaterialListScreen extends GuiBase {
         int listHeight = this.height - 40 - 5 - LIST_TOP;
         this.visibleRows = listHeight / ROW_HEIGHT;
 
-//#if MC < 260102
-        // "新建项目[+]" 按钮 —— 放在表头右侧，点击后选择新建项目文件夹或空材料列表
-//#else
-        //$$ // "新建项目材料列表[+]" 按钮 —— 放在表头右侧
-//#endif
+        // "新建项目材料列表[+]" 按钮 —— 放在表头右侧
         String newProjLabel = I18n.tr("litematlist.button.new_project");
         int newProjW = this.font.width(newProjLabel) + 16;
         ButtonGeneric newProjBtn =
@@ -253,13 +252,7 @@ public class MaterialListScreen extends GuiBase {
         newProjBtn.setRenderDefaultBackground(true);
         this.addButton(
                 newProjBtn,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (b, mb) -> Minecraft.getInstance().setScreen(new NewEntryScreen(this)));
-//#else
-                        //$$ (b, mb) ->
-                                //$$ Minecraft.getInstance().setScreenAndShow(new NewEntryScreen(this)));
-//#endif
+                (IButtonActionListener) (b, mb) -> ScreenCompat.open(new NewEntryScreen(this)));
 
         int buttonY = this.height - 38;
         int btnW = 80;
@@ -295,7 +288,7 @@ public class MaterialListScreen extends GuiBase {
                                     () -> {
                                         try {
                                             TxtBrowserScreen screen = new TxtBrowserScreen(this);
-                                            client.setScreen(screen);
+                                            ScreenCompat.open(screen);
 
                                         } catch (Throwable t) {
                                             LitematListMod.LOGGER.error(
@@ -303,7 +296,7 @@ public class MaterialListScreen extends GuiBase {
                                         }
                                     });
 //#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(new TxtBrowserScreen(this));
+                            //$$ ScreenCompat.open(new TxtBrowserScreen(this));
 //#endif
                         });
 
@@ -323,12 +316,7 @@ public class MaterialListScreen extends GuiBase {
                 addBtn,
                 (IButtonActionListener)
                         (b, mb) -> {
-//#if MC < 260102
-                            Minecraft.getInstance().setScreen(new SchematicBrowserScreen(this));
-//#else
-                            //$$ Minecraft.getInstance()
-                                    //$$ .setScreenAndShow(new SchematicBrowserScreen(this));
-//#endif
+                            ScreenCompat.open(new SchematicBrowserScreen(this));
                         });
 
         syncBtnX = startX + 2 * (btnW + gap);
@@ -384,11 +372,7 @@ public class MaterialListScreen extends GuiBase {
                 configBtn,
                 (IButtonActionListener)
                         (b, mb) -> {
-//#if MC < 260102
-                            Minecraft.getInstance().setScreen(new GuiConfigs());
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(new GuiConfigs());
-//#endif
+                            ScreenCompat.open(new GuiConfigs());
                         });
 
         // 「上传区域」按钮（主页面右上角，作者署名下方；在右侧）
@@ -404,17 +388,8 @@ public class MaterialListScreen extends GuiBase {
                     uploadAreaBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(new UploadAreaScreen(MaterialListScreen.this));
-//#else
-                                        //$$ .setScreenAndShow(
-                                                //$$ new UploadAreaScreen(MaterialListScreen.this));
-//#endif
+                                ScreenCompat.open(new UploadAreaScreen(MaterialListScreen.this));
                             });
-//#if MC < 260200
-
-//#endif
             // HUD界面设置按钮（上传区域左侧）
             String hudConfigLabel = I18n.tr("litematlist.button.hud_config");
             int hudConfigW = this.font.width(hudConfigLabel) + 16;
@@ -429,13 +404,7 @@ public class MaterialListScreen extends GuiBase {
                     stockingBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(new StockingAreaScreen(MaterialListScreen.this));
-//#else
-                                        //$$ .setScreenAndShow(
-                                                //$$ new StockingAreaScreen(MaterialListScreen.this));
-//#endif
+                                ScreenCompat.open(new StockingAreaScreen(MaterialListScreen.this));
                             });
             ButtonGeneric hudConfigBtn =
                     new ButtonGeneric(
@@ -445,11 +414,7 @@ public class MaterialListScreen extends GuiBase {
                     hudConfigBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-//#if MC < 260102
-                                Minecraft.getInstance().setScreen(new HudConfigScreen(this));
-//#else
-                                //$$ Minecraft.getInstance().setScreenAndShow(new HudConfigScreen(this));
-//#endif
+                                ScreenCompat.open(new HudConfigScreen(this));
                             });
         }
 
@@ -500,13 +465,7 @@ public class MaterialListScreen extends GuiBase {
                         (IButtonActionListener)
                                 (b, mb) -> {
                                     List<LoadedEntry> children = getProjectEntries(projectId);
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new ProjectScreen(this, projectId, children));
+                                    ScreenCompat.open(new ProjectScreen(this, projectId, children));
                                 });
 
                 ButtonGeneric renameBtn =
@@ -519,13 +478,8 @@ public class MaterialListScreen extends GuiBase {
                         renameBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(
-//#else
-                                                //$$ .setScreenAndShow(
-//#endif
-                                                        new RenameScreen(this, idx, entry.name())));
+                                        ScreenCompat.open(
+                                                new RenameScreen(this, idx, entry.name())));
 
                 ButtonGeneric rawMaterialsBtn =
                         new ButtonGeneric(
@@ -540,13 +494,7 @@ public class MaterialListScreen extends GuiBase {
                         (IButtonActionListener)
                                 (b, mb) -> {
                                     List<LoadedEntry> children = getProjectEntries(projectId);
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new RawMaterialScreen(this, projectId, null));
+                                    ScreenCompat.open(new RawMaterialScreen(this, projectId, null));
                                 });
 
                 ButtonGeneric viewTotalBtn =
@@ -562,14 +510,8 @@ public class MaterialListScreen extends GuiBase {
                         (IButtonActionListener)
                                 (b, mb) -> {
                                     List<LoadedEntry> children = getProjectEntries(projectId);
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new ProjectSummaryScreen(
-                                                            this, projectId, children));
+                                    ScreenCompat.open(
+                                            new ProjectSummaryScreen(this, projectId, children));
                                 });
 
                 ButtonGeneric settingsBtn =
@@ -580,20 +522,12 @@ public class MaterialListScreen extends GuiBase {
                                 20,
                                 I18n.tr("litematlist.button.settings"));
                 settingsBtn.setRenderDefaultBackground(true);
-//#if MC < 260102
                 // 设置按钮始终可用；上传占用只在设置界面内禁用对应上传按钮
-//#endif
                 this.addButton(
                         settingsBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(new MaterialConfigScreen(this, entry)));
-//#else
-                                                //$$ .setScreenAndShow(
-                                                        //$$ new MaterialConfigScreen(this, entry)));
-//#endif
+                                        ScreenCompat.open(new MaterialConfigScreen(this, entry)));
 
                 ButtonGeneric deleteBtn =
                         new ButtonGeneric(
@@ -610,20 +544,15 @@ public class MaterialListScreen extends GuiBase {
                         deleteBtn,
                         (IButtonActionListener)
                                 (b, mb) -> {
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new ConfirmScreen(
-                                                            MaterialListScreen.this,
-                                                            I18n.tr(
-                                                                    "litematlist.warn.delete_project_title"),
-                                                            I18n.tr(
-                                                                    "litematlist.warn.delete_project",
-                                                                    projName),
-                                                            () -> deleteProject(idx2)));
+                                    ScreenCompat.open(
+                                            new ConfirmScreen(
+                                                    MaterialListScreen.this,
+                                                    I18n.tr(
+                                                            "litematlist.warn.delete_project_title"),
+                                                    I18n.tr(
+                                                            "litematlist.warn.delete_project",
+                                                            projName),
+                                                    () -> deleteProject(idx2)));
                                 });
                 continue;
             }
@@ -653,13 +582,7 @@ public class MaterialListScreen extends GuiBase {
                         settings,
                         (IButtonActionListener)
                                 (button, mouse) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(new MaterialConfigScreen(this, entry)));
-//#else
-                                                //$$ .setScreenAndShow(
-                                                        //$$ new MaterialConfigScreen(this, entry)));
-//#endif
+                                        ScreenCompat.open(new MaterialConfigScreen(this, entry)));
 
                 int renameX = viewX - renameW - gap;
                 int addToProjX = renameX - addToProjW - gap;
@@ -680,14 +603,8 @@ public class MaterialListScreen extends GuiBase {
                                 (b, mb) -> {
                                     List<LoadedEntry> projects = getProjectList();
                                     if (projects.isEmpty()) return;
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new ProjectSelectScreen(
-                                                            this, moveIdx, projects));
+                                    ScreenCompat.open(
+                                            new ProjectSelectScreen(this, moveIdx, projects));
                                 });
 
                 ButtonGeneric renameBtn =
@@ -704,14 +621,8 @@ public class MaterialListScreen extends GuiBase {
                         renameBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(
-//#else
-                                                //$$ .setScreenAndShow(
-//#endif
-                                                        new RenameScreen(
-                                                                this, renameIdx, entry.name())));
+                                        ScreenCompat.open(
+                                                new RenameScreen(this, renameIdx, entry.name())));
 
                 ButtonGeneric viewBtn =
                         new ButtonGeneric(
@@ -725,16 +636,9 @@ public class MaterialListScreen extends GuiBase {
                         viewBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(
-//#else
-                                                //$$ .setScreenAndShow(
-//#endif
-                                                        new MaterialDetailScreen(
-                                                                this,
-                                                                entry.name(),
-                                                                entry.filePath())));
+                                        ScreenCompat.open(
+                                                new MaterialDetailScreen(
+                                                        this, entry.name(), entry.filePath())));
 
                 ButtonGeneric removeBtn =
                         new ButtonGeneric(
@@ -786,16 +690,9 @@ public class MaterialListScreen extends GuiBase {
                         rawMaterialsBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(
-//#else
-                                                //$$ .setScreenAndShow(
-//#endif
-                                                        new RawMaterialScreen(
-                                                                this,
-                                                                entry.name(),
-                                                                entry.filePath())));
+                                        ScreenCompat.open(
+                                                new RawMaterialScreen(
+                                                        this, entry.name(), entry.filePath())));
 
                 ButtonGeneric viewBtn =
                         new ButtonGeneric(
@@ -809,16 +706,9 @@ public class MaterialListScreen extends GuiBase {
                         viewBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(
-//#else
-                                                //$$ .setScreenAndShow(
-//#endif
-                                                        new MaterialDetailScreen(
-                                                                this,
-                                                                entry.name(),
-                                                                entry.filePath())));
+                                        ScreenCompat.open(
+                                                new MaterialDetailScreen(
+                                                        this, entry.name(), entry.filePath())));
 
                 ButtonGeneric settingsBtn =
                         new ButtonGeneric(
@@ -832,13 +722,7 @@ public class MaterialListScreen extends GuiBase {
                         settingsBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(new MaterialConfigScreen(this, entry)));
-//#else
-                                                //$$ .setScreenAndShow(
-                                                        //$$ new MaterialConfigScreen(this, entry)));
-//#endif
+                                        ScreenCompat.open(new MaterialConfigScreen(this, entry)));
 
                 ButtonGeneric removeBtn =
                         new ButtonGeneric(
@@ -899,13 +783,7 @@ public class MaterialListScreen extends GuiBase {
                             (b, mb) -> {
                                 List<LoadedEntry> projects = getProjectList();
                                 if (projects.isEmpty()) return;
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(
-//#else
-                                        //$$ .setScreenAndShow(
-//#endif
-                                                new ProjectSelectScreen(this, moveIdx, projects));
+                                ScreenCompat.open(new ProjectSelectScreen(this, moveIdx, projects));
                             });
 
             if (!SyncmaticaBridge.isSyncPath(entry.filePath())
@@ -947,14 +825,8 @@ public class MaterialListScreen extends GuiBase {
                         renameBtn,
                         (IButtonActionListener)
                                 (b, mb) -> {
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new RenameScreen(
-                                                            this, renameIdx, entry.name()));
+                                    ScreenCompat.open(
+                                            new RenameScreen(this, renameIdx, entry.name()));
                                 });
             }
 
@@ -970,14 +842,9 @@ public class MaterialListScreen extends GuiBase {
                     rawMaterialsBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(
-//#else
-                                        //$$ .setScreenAndShow(
-//#endif
-                                                new RawMaterialScreen(
-                                                        this, entry.name(), entry.filePath()));
+                                ScreenCompat.open(
+                                        new RawMaterialScreen(
+                                                this, entry.name(), entry.filePath()));
                             });
 
             ButtonGeneric viewBtn =
@@ -995,14 +862,9 @@ public class MaterialListScreen extends GuiBase {
                     viewBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(
-//#else
-                                        //$$ .setScreenAndShow(
-//#endif
-                                                new MaterialDetailScreen(
-                                                        this, entry.name(), entry.filePath()));
+                                ScreenCompat.open(
+                                        new MaterialDetailScreen(
+                                                this, entry.name(), entry.filePath()));
                             });
 
             ButtonGeneric settingsBtn =
@@ -1016,14 +878,7 @@ public class MaterialListScreen extends GuiBase {
             this.addButton(
                     settingsBtn,
                     (IButtonActionListener)
-                            (b, mb) ->
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(new MaterialConfigScreen(this, entry)));
-//#else
-                                            //$$ .setScreenAndShow(
-                                                    //$$ new MaterialConfigScreen(this, entry)));
-//#endif
+                            (b, mb) -> ScreenCompat.open(new MaterialConfigScreen(this, entry)));
 
             ButtonGeneric removeBtn =
                     new ButtonGeneric(
@@ -1081,9 +936,7 @@ public class MaterialListScreen extends GuiBase {
         if (nameCmp != null) {
             projects.sort(nameCmp);
         }
-//#if MC >= 12101
         // 材料列表：置顶优先，然后按名称
-//#endif
         if (nameCmp != null) {
             materials.sort(
                     (a, b) -> {
@@ -1126,9 +979,6 @@ public class MaterialListScreen extends GuiBase {
         if (entry.isProject) return;
         if (SyncmaticaBridge.isSyncPath(entry.filePath())) return;
         entry.pinned = !entry.pinned;
-//#if MC >= 12101
-
-//#endif
         MaterialDataStore.savePersistence();
 
         // 重新排序：只重排根级别条目，保留项目内条目
@@ -1190,9 +1040,6 @@ public class MaterialListScreen extends GuiBase {
                     && mouseY <= HEADER_TOP + HEADER_HEIGHT
                     && mouseX >= 10
                     && mouseX <= headerRight) {
-//#if MC >= 12101
-
-//#endif
                 cycleSortMode();
                 return true;
             }
@@ -1216,9 +1063,6 @@ public class MaterialListScreen extends GuiBase {
                 draggedIndex = row;
                 dragStartY = (int) mouseY;
                 isDragging = false;
-//#if MC >= 12101
-
-//#endif
                 return true;
             }
         }
@@ -1244,9 +1088,6 @@ public class MaterialListScreen extends GuiBase {
             initGui();
             return true;
         }
-//#if MC >= 260102
-//$$
-//#endif
         return false;
     }
 
@@ -1317,9 +1158,6 @@ public class MaterialListScreen extends GuiBase {
                         loadedEntries,
                         loadedEntries.indexOf(dragged),
                         loadedEntries.indexOf(target));
-//#if MC >= 12101
-
-//#endif
                 draggedIndex = currentRow;
 //#if MC >= 12110
                 dragStartY = mouseY;
@@ -1361,9 +1199,6 @@ public class MaterialListScreen extends GuiBase {
             return true;
         }
         if (draggedIndex >= 0) {
-//#if MC >= 12101
-
-//#endif
             draggedIndex = -1;
             isDragging = false;
             return true;
@@ -1411,7 +1246,7 @@ public class MaterialListScreen extends GuiBase {
         for (LitematicaBridge.SchematicInfo info : litematicaList) {
             if (info.filePath() != null) {
                 loadedPaths.add(info.filePath());
-                addEntry(info.name(), info.filePath(), true);
+                addEntryInternal(info.name(), info.filePath(), true, false);
             }
         }
 
@@ -1420,7 +1255,9 @@ public class MaterialListScreen extends GuiBase {
                         entry.fromLitematica()
                                 && !loadedPaths.contains(entry.filePath())
                                 && entry.projectId == null
-                                && !entry.pinned);
+                                && !entry.pinned
+                                && !entry.uploaded
+                                && !isPcpUploaded(entry));
         MaterialDataStore.savePersistence();
     }
 
@@ -1723,11 +1560,6 @@ public class MaterialListScreen extends GuiBase {
                 24,
                 0xFFFFFFFF);
 
-//#if MC >= 12101
-        // 错误提示（红字，3秒后消失）
-//#else
-        //$$ // 错误提示（红字，2秒后消失）
-//#endif
         if (errorMessage != null) {
             if (System.currentTimeMillis() - errorMessageTime > 2000) {
                 errorMessage = null;
@@ -1848,9 +1680,7 @@ public class MaterialListScreen extends GuiBase {
                 continue;
             }
 
-//#if MC >= 12101
             // 置顶指示器（Syncmatica 认领材料条目显示专属 logo 图标，不参与置顶）
-//#endif
             int pinX = PIN_ICON_X;
             int pinY = rowY + PIN_ICON_Y_OFFSET;
             boolean pinHovered =
@@ -2547,9 +2377,7 @@ public class MaterialListScreen extends GuiBase {
         return addEntryInternal(name, filePath, fromLitematica, pinned, false, false);
     }
 
-//#if MC < 260102
     /** 内部添加条目（区分项目文件夹/手动材料列表），返回创建的条目或已存在的条目 */
-//#endif
     public static LoadedEntry addEntryInternal(
             String name,
             Path filePath,
@@ -2559,18 +2387,12 @@ public class MaterialListScreen extends GuiBase {
             boolean manualList) {
         for (LoadedEntry e : loadedEntries) {
             if (filePath == null) {
-//#if MC < 260102
                 // 项目文件夹与手动材料列表都没有文件路径，按「类型 + 名称」去重
-//#endif
                 if (e.filePath == null
                         && e.name().equals(name)
                         && e.isProject == isProject
                         && e.manualList == manualList) return e;
-//#if MC < 260102
             } else if (filePath.equals(e.filePath)) {
-//#else
-            //$$ } else if (e.filePath != null && e.filePath.equals(filePath)) {
-//#endif
                 return e;
             }
         }
@@ -2609,9 +2431,7 @@ public class MaterialListScreen extends GuiBase {
         loadedEntries.set(index, renamed);
         if (isPcpUploaded(old))
             MaterialDataStore.playerControlPlusUploaded = UploadSelection.key(renamed);
-//#if MC < 260102
         // 如果是项目文件夹/手动材料列表，迁移手动添加材料与数量修改数据
-//#endif
         if (old.isProject) {
             MaterialDataStore.renameListData("project:" + oldName, "project:" + newName);
         }
@@ -2674,9 +2494,7 @@ public class MaterialListScreen extends GuiBase {
         MaterialDataStore.savePersistence();
     }
 
-//#if MC < 260102
     /** 创建空的普通材料列表（无对应文件，物品全部由玩家手动添加） */
-//#endif
     public static void createManualList(String name) {
         LoadedEntry entry = new LoadedEntry(name, null, false);
         entry.manualList = true;
@@ -2685,9 +2503,7 @@ public class MaterialListScreen extends GuiBase {
         MaterialDataStore.savePersistence();
     }
 
-//#if MC < 260102
     /** 是否已存在同名的项目文件夹或材料列表（用于新建时重名检查） */
-//#endif
     public static boolean hasEntryName(String name) {
         for (LoadedEntry e : loadedEntries) {
             if (e.name().equals(name)) return true;
@@ -2724,27 +2540,16 @@ public class MaterialListScreen extends GuiBase {
         for (LoadedEntry e : loadedEntries) {
             e.uploaded = (e == entry);
         }
-        // 立即注入材料列表到 Litematica 的 DataManager
-        if (entry.isProject) {
-            MaterialListInjector.injectFromProject(entry);
-        } else {
-            MaterialListInjector.injectFromEntry(entry);
-        }
-        // 同步注入状态，防止 injectIfNeeded 立即重复注入
-        MaterialListInjector.markInjected(entry);
-
-        MaterialListHudRenderer.refreshHud();
+        MaterialListInjector.inject(entry);
+        MaterialListHudRenderer.forceRefreshHud();
+        MaterialDataStore.savePersistence();
     }
 
     public static void clearUploadedEntry() {
-        for (LoadedEntry e : loadedEntries) {
-            e.uploaded = false;
-        }
+        for (LoadedEntry entry : loadedEntries) entry.uploaded = false;
         MaterialListInjector.clearInjection();
-        // 立刻通知 HUD：撤出后 HUD 同步为空表。
-        // 必须用 forceRefreshHud（先清零 lastRefreshTime 再刷新），否则会被普通刷新的 200ms 冷却吞掉；
-        // 主循环只在 hudItems 为空时才自动重建，若不在此处主动刷新，已撤出的旧材料会一直留在 HUD 上。
         MaterialListHudRenderer.forceRefreshHud();
+        MaterialDataStore.savePersistence();
     }
 
     public static void moveToProject(int index, String projectId) {
@@ -2767,9 +2572,7 @@ public class MaterialListScreen extends GuiBase {
         if (!project.isProject) return;
 
         StockingManager.onProjectRemoved(project.name(), getProjectEntries(project.name()));
-//#if MC < 260102
         // 清理项目级与项目内手动材料列表的持久化数据
-//#endif
         MaterialDataStore.removeManualMaterials("project:" + project.name());
         for (LoadedEntry child : getProjectEntries(project.name())) {
             if (child.manualList) {
@@ -2777,14 +2580,14 @@ public class MaterialListScreen extends GuiBase {
             }
         }
 
-        loadedEntries.removeIf(e -> project.name().equals(e.projectId));
-        // 删除项目本身（重新查找位置，因为子条目移除后索引可能已变化）
-        for (int i = 0; i < loadedEntries.size(); i++) {
-            if (loadedEntries.get(i).isProject
-                    && loadedEntries.get(i).name().equals(project.name())) {
-                loadedEntries.remove(i);
-                break;
-            }
+        loadedEntries.removeIf(e -> e == project || project.name().equals(e.projectId));
+        if (UploadSelection.find(MaterialDataStore.playerControlPlusUploaded, loadedEntries) == null) {
+            MaterialDataStore.playerControlPlusUploaded = null;
+            MaterialDataStore.playerControlPlusMaterialList = null;
+        }
+        if (getUploadedEntry() == null) {
+            MaterialListInjector.clearInjection();
+            MaterialListHudRenderer.forceRefreshHud();
         }
         MaterialDataStore.savePersistence();
     }

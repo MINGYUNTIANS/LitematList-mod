@@ -5,37 +5,31 @@ import com.litematlist.stocking.StockingManager;
 import java.nio.file.Path;
 import java.util.Map;
 
-/**
- * 本地文件重命名时的持久化数据迁移。
- *
- * <p>集中处理所有以文件路径为键的数据表，避免各版本 MaterialDataStore 副本
- * 重复实现同一段迁移逻辑。</p>
- */
+/** 迁移本地文件的编辑数据、上传选择和备货绑定。 */
 public final class MaterialPathMigration {
 
     private MaterialPathMigration() {}
 
     public static void onPathRenamed(Path oldPath, Path newPath) {
         MaterialDataStore.ensurePersistenceLoaded();
-        migratePathKey(MaterialDataStore.ignoredItems, oldPath, newPath);
-        migratePathKey(MaterialDataStore.exactIgnoredItems, oldPath, newPath);
-        migratePathKey(MaterialDataStore.importedMaterials, oldPath, newPath);
-        migratePathKey(MaterialDataStore.reorderedItems, oldPath, newPath);
-        migratePathKey(MaterialDataStore.pinnedItems, oldPath, newPath);
-        migratePathKey(MaterialDataStore.exactPinnedItems, oldPath, newPath);
+        migrate(MaterialDataStore.ignoredItems, oldPath, newPath);
+        migrate(MaterialDataStore.exactIgnoredItems, oldPath, newPath);
+        migrate(MaterialDataStore.importedMaterials, oldPath, newPath);
+        migrate(MaterialDataStore.reorderedItems, oldPath, newPath);
+        migrate(MaterialDataStore.pinnedItems, oldPath, newPath);
+        migrate(MaterialDataStore.exactPinnedItems, oldPath, newPath);
 
         String oldKey = oldPath.toString();
         String newKey = newPath.toString();
-        migrateStringKey(MaterialDataStore.replacements, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.exactReplacements, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.rawMaterials, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.rawMaterialRedundancy, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.rawMaterialReplacements, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.rawMaterialIgnored, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.rawMaterialSourceIgnored, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.rawMaterialDepth, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.manualMaterials, oldKey, newKey);
-        migrateStringKey(MaterialDataStore.materialCountOverrides, oldKey, newKey);
+        migrate(MaterialDataStore.replacements, oldKey, newKey);
+        migrate(MaterialDataStore.exactReplacements, oldKey, newKey);
+        migrate(MaterialDataStore.rawMaterials, oldKey, newKey);
+        migrate(MaterialDataStore.rawMaterialRedundancy, oldKey, newKey);
+        migrate(MaterialDataStore.rawMaterialReplacements, oldKey, newKey);
+        migrate(MaterialDataStore.rawMaterialIgnored, oldKey, newKey);
+        migrate(MaterialDataStore.rawMaterialSourceIgnored, oldKey, newKey);
+        migrate(MaterialDataStore.rawMaterialDepth, oldKey, newKey);
+        MaterialDataStore.renameListData(oldKey, newKey);
         if (oldKey.equals(MaterialDataStore.playerControlPlusUploaded)) {
             MaterialDataStore.playerControlPlusUploaded = newKey;
         }
@@ -43,17 +37,8 @@ public final class MaterialPathMigration {
         MaterialDataStore.savePersistence();
     }
 
-    private static <V> void migratePathKey(Map<Path, V> map, Path oldPath, Path newPath) {
-        V value = map.remove(oldPath);
-        if (value != null) {
-            map.put(newPath, value);
-        }
-    }
-
-    private static <V> void migrateStringKey(Map<String, V> map, String oldKey, String newKey) {
+    private static <K, V> void migrate(Map<K, V> map, K oldKey, K newKey) {
         V value = map.remove(oldKey);
-        if (value != null) {
-            map.put(newKey, value);
-        }
+        if (value != null) map.put(newKey, value);
     }
 }

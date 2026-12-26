@@ -38,19 +38,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-//#if MC < 260102
 /**
  * .schem / .nbt / .schematic 的材料统计入口。
  * .schem 与 .nbt 由 Litematica 直接读取；.schematic 交给 {@link SchematicaSupport}
  * 直接使用 DataFixer 转换后的方块容器，避免触发 Litematica 的失败提示。
  */
-//#else
-//$$ /**
- //$$ * 非 .litematic 原理图（.schem / .nbt / .schematic）的材料统计。
- //$$ * .schem 与 .nbt 由 Litematica 直接读取；.schematic 优先走 Litematica 的转换，
- //$$ * 失败时反射读取 SchematicaSchematic 的方块容器，保证至少能生成材料列表。
- //$$ */
-//#endif
 public final class SchematicMaterialReader {
 
     private SchematicMaterialReader() {}

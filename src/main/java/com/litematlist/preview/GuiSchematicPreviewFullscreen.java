@@ -1,5 +1,6 @@
 package com.litematlist.preview;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -50,11 +51,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
     // 全屏预览选区坐标输入面板（两角点各三个输入框，与投影模组一致）
 //#endif
     private static final int CORNER_PANEL_X = 8;
-//#if MC < 260102
-    // 预览自带的按钮位于左上角 (1,1)-(93,23)，输入面板下移避开
-//#else
-    //$$ // 预览自带的按钮位于左上角，输入面板下移避开
-//#endif
+    // 预览自带的按钮位于左上角，输入面板下移避开
     private static final int CORNER_PANEL_Y = 30;
     private static final int CORNER_LABEL_WIDTH = 34;
     private static final int CORNER_FIELD_WIDTH = 42;
@@ -196,9 +193,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return CORNER_PANEL_Y + 4 + corner * CORNER_ROW_HEIGHT;
     }
 
-//#if MC < 260102
     /** 输入变化立即更新角点；任一分量非法（非整数或绝对值超过 4998）时不生效 */
-//#endif
     private void applyCornerFromFields(int corner) {
         if (this.cornerFields == null) {
             return;
@@ -225,9 +220,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 corner, new BlockPos(values[0], values[1], values[2]));
     }
 
-//#if MC < 260102
     /** 角点被 Ctrl+点击/快捷键改写时同步输入框内容（正在输入的整行不打断） */
-//#endif
     private void syncCornerFields() {
         if (this.cornerFields == null) {
             return;
@@ -289,9 +282,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return -1;
     }
 
-//#if MC < 260102
     /** 选区立方体的 XYZ 棱长（包含首尾方块） */
-//#endif
     private String selectionDimensionsText() {
         BlockPos corner1 = this.preview.getSelectionCornerFile(1);
         BlockPos corner2 = this.preview.getSelectionCornerFile(2);
@@ -362,11 +353,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 false);
     }
 
-//#if MC < 260102
     /** 使用本模组自己的语言键，避免旧版 malilib 翻译格式差异 */
-//#else
-    //$$ /** 使用本模组自己的语言键，避免不同 malilib 版本翻译格式差异 */
-//#endif
     private static String tr(String key, Object... args) {
         return I18n.get(key, args);
     }
@@ -558,9 +545,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         if (mode == LayerMode.ALL) {
             return;
         }
-//#if MC < 260102
         // 轴向按钮（与层级按钮同一行，和投影的渲染层配置一致）
-//#endif
         String axisText = layerAxisText();
         int axisWidth = layerButtonWidth(axisText);
         int axisX = panelX + layerButtonWidth(modeText) + 2;
@@ -604,9 +589,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             drawTextButton(
                     overlay, adjustX, rowY, LAYER_ADJUST_WIDTH, CORNER_FIELD_HEIGHT, "±", hovered);
         }
-//#if MC < 260102
         // range 模式下第二行为最小值（Litematica 顺序：最大在上、最小在下）
-//#endif
         if (!range && this.layerField2.isFocused()) {
             this.setFocused((GuiEventListener) null);
         }
@@ -785,9 +768,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC == 12110 || MC == 12111
         // 点击预览区域时取消输入焦点，避免输入框继续吞按键
-//#endif
         this.setFocused((GuiEventListener) null);
 //#if MC == 12110 || MC == 12111
         return super.mouseClicked(click, doubleClick);
@@ -1098,10 +1079,8 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         if (this.fillTool.requestClose()) {
             return;
         }
-//#if MC < 260200
-        mc.setScreen(getParent());
-//#elseif MC >= 260200 && MC < 260400
-        //$$ mc.gui.setScreen(getParent());
+//#if MC != 260400
+        ScreenCompat.open(getParent());
 //#else
         //$$ this.closeToParent();
 //#endif
@@ -1112,11 +1091,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         this.internalScreenSwitch = false;
         preview.setFullScreen(false);
         preview.removed();
-//#if MC < 260200
-        mc.setScreen(getParent());
-//#else
-        //$$ mc.gui.setScreen(getParent());
-//#endif
+        ScreenCompat.open(getParent());
     }
 
     /** 标记即将临时切换到填充工具子界面，保留预览控件状态 */

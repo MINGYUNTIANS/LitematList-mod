@@ -1,5 +1,6 @@
 package com.litematlist.preview;
 
+import com.litematlist.compat.ScreenCompat;
 //#if MC >= 260102
 //$$ import com.litematlist.util.I18n;
 //#endif
@@ -71,17 +72,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-//#if MC < 260102
 /**
- * 填充工具：全屏方块选择界面（带搜索栏，样式参考原材料配置的添加物品界面）。
+ * 26.x 填充工具：全屏方块选择界面（带搜索栏）。
  * 包含空气、水、岩浆等没有物品形式的方块。
  */
-//#else
-//$$ /**
- //$$ * 26.x 填充工具：全屏方块选择界面（带搜索栏）。
- //$$ * 包含空气、水、岩浆等没有物品形式的方块。
- //$$ */
-//#endif
 public class FillBlockPickerScreen extends GuiBase {
 
     private static final int ICON_SIZE = 18;
@@ -109,18 +103,14 @@ public class FillBlockPickerScreen extends GuiBase {
         this(parent, onPick, false);
     }
 
-//#if MC < 260102
     /** skipStateConfig=true 时不打开方块属性配置界面，直接以默认方块状态回调（供材料列表添加物品使用） */
-//#endif
     public FillBlockPickerScreen(
             Screen parent, Consumer<BlockState> onPick, boolean skipStateConfig) {
         super();
         this.parent = parent;
         this.onPick = onPick;
         this.skipStateConfig = skipStateConfig;
-//#if MC < 260102
         // 包含空气、水、岩浆等没有物品形式的方块
-//#endif
 //#if MC != 11701
         for (Block block : BuiltInRegistries.BLOCK) {
 //#else
@@ -266,9 +256,7 @@ public class FillBlockPickerScreen extends GuiBase {
 //#endif
             }
         } catch (Throwable ignored) {
-//#if MC < 260102
             // 创造模式物品栏不可用时保持空映射，排序退回注册表顺序
-//#endif
         }
         return order;
     }
@@ -299,18 +287,7 @@ public class FillBlockPickerScreen extends GuiBase {
         int backWidth = this.font.width(backLabel) + 20;
         ButtonGeneric backBtn = new ButtonGeneric(20, this.height - 30, backWidth, 20, backLabel);
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260200
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
-//#else
-                //$$ (IButtonActionListener)
-//#endif
-//#if MC == 260200
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
-//#elseif MC >= 260300
-                        //$$ (b, mb) -> Minecraft.getInstance().gui.setScreen(this.parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.parent));
     }
 
     private void onSearchChanged(String text) {
@@ -519,15 +496,7 @@ public class FillBlockPickerScreen extends GuiBase {
         if (this.skipStateConfig || state.getProperties().isEmpty()) {
             this.onPick.accept(state);
         } else {
-            Minecraft.getInstance()
-//#if MC >= 260300
-                    //$$ .gui
-//#endif
-//#if MC != 260200
-                    .setScreen(new FillBlockStateConfigScreen(this, state, this.onPick));
-//#else
-                    //$$ .setScreenAndShow(new FillBlockStateConfigScreen(this, state, this.onPick));
-//#endif
+            ScreenCompat.open(new FillBlockStateConfigScreen(this, state, this.onPick));
         }
         return true;
     }
@@ -564,13 +533,7 @@ public class FillBlockPickerScreen extends GuiBase {
     //$$ public boolean keyPressed(KeyEvent event) {
         //$$ if (event.key() == PreviewKeyCodes.ESCAPE) {
 //#endif
-//#if MC < 260200
-            Minecraft.getInstance().setScreen(this.parent);
-//#elseif MC == 260200
-            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-//#else
-            //$$ Minecraft.getInstance().gui.setScreen(this.parent);
-//#endif
+            ScreenCompat.open(this.parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111
@@ -594,9 +557,6 @@ public class FillBlockPickerScreen extends GuiBase {
         //$$ int color = 0xFF000000 | state.getBlock().defaultMaterialColor().col;
 //#endif
         if ((color & 0xFFFFFF) == 0) {
-//#if MC < 260102
-
-//#endif
             overlay.fill(x, y, x + 8, y + 8, 0xFFC0C0C0);
             overlay.fill(x + 8, y + 8, x + 16, y + 16, 0xFFC0C0C0);
             overlay.fill(x + 8, y, x + 16, y + 8, 0xFF808080);

@@ -13,6 +13,7 @@ import com.litematlist.hud.MaterialListHudRenderer;
 import com.litematlist.integration.MaterialListInjector;
 import com.litematlist.integration.SyncmaticaBridge;
 import com.litematlist.material.MaterialAmounts;
+import com.litematlist.material.MaterialSourceLoader;
 import com.litematlist.material.upload.UploadSelection;
 import com.litematlist.stocking.StockingManager;
 
@@ -22,14 +23,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.storage.LevelResource;
 
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -93,13 +91,13 @@ public class MaterialDataStore {
     /** 配方层数: pathKey -> 显示层数 */
     public static final Map<String, Integer> rawMaterialDepth = new HashMap<>();
 
-    /** 上传至 PlayerControl++ 的条目 path */
+    /** 独立上传至 PlayerControl++ 的文件路径或手动列表、项目键。 */
     public static String playerControlPlusUploaded = null;
 
-    /** 已上传到「已有的材料」区域的备货区域 ID（仅 1.21.10 使用） */
+    /** 已上传到「已有的材料」区域的备货区域 ID。 */
     public static String existingUploadedRegionId = null;
 
-    /** PlayerControl++ 读取的配方树根节点列表（字段 k），注入后供其他模组接入 */
+    /** 供联动模组读取的配方树根节点。 */
     public static List<RecipeTreeNode> playerControlPlusMaterialList = null;
 
     public record RawMaterialEntry(String itemId, int count, List<String> sources) {
@@ -111,6 +109,7 @@ public class MaterialDataStore {
     /** 获取当前世界的标识符（单人=存档名，多人=服务器IP，主菜单=null） */
     public static String getWorldId() {
         Minecraft client = Minecraft.getInstance();
+        if (client == null) return null;
         if (client.getCurrentServer() != null) {
             return "mp_" + client.getCurrentServer().ip.replace(":", "_");
         }
@@ -222,9 +221,7 @@ public class MaterialDataStore {
         if (overrides != null) materialCountOverrides.put(newKey, overrides);
     }
 
-    /**
-     * 缓存从 txt 导入的材料列表，供 MaterialDetailScreen 加载时使用。
-     */
+    /** 缓存从 txt 导入的材料列表，供 MaterialDetailScreen 加载时使用。 */
     public static void cacheMaterialList(
             Path filePath, List<LitematicReader.MaterialEntry> materials) {
         importedMaterials.put(filePath, materials);
@@ -295,17 +292,15 @@ public class MaterialDataStore {
                         .resolve("persistence.json");
 
         if (Files.exists(persistenceFile)) {
-            try (Reader reader =
-                    new InputStreamReader(
-                            new FileInputStream(persistenceFile.toFile()),
-                            StandardCharsets.UTF_8)) {
+            try (Reader reader = Files.newBufferedReader(persistenceFile, StandardCharsets.UTF_8)) {
                 JsonObject root = GSON.fromJson(reader, JsonObject.class);
                 if (root == null) throw new IllegalArgumentException("存档为空");
                 if (root.has("worldId")) {
                     String storedWorldId = root.get("worldId").getAsString();
                     if (!worldId.equals(storedWorldId)) {
                         LitematListMod.LOGGER.warn(
-                                "[MaterialDataStore] 持久化文件世界标识不匹配，跳过加载: file={} expected={} actual={}",
+                                "[MaterialDataStore] 持久化文件世界标识不匹配，跳过加载: file={} expected={}"
+                                    + " actual={}",
                                 persistenceFile,
                                 worldId,
                                 storedWorldId);
@@ -314,274 +309,11 @@ public class MaterialDataStore {
                     }
                 }
 
-                JsonObject ignoredData = root.getAsJsonObject("ignored");
-                if (ignoredData != null) {
-                    for (var entry : ignoredData.entrySet()) {
-                        Path path = Path.of(entry.getKey());
-                        Set<Item> existing =
-                                ignoredItems.computeIfAbsent(path, k -> new HashSet<>());
-                        JsonObject itemsObj = entry.getValue().getAsJsonObject();
-                        for (var itemEntry : itemsObj.entrySet()) {
-                            String itemId = itemEntry.getKey();
-                            Item item = ItemIds.find(itemId);
-                            if (item != null) existing.add(item);
-                        }
-                    }
-                }
-                JsonObject replData = root.getAsJsonObject("replacements");
-                if (replData != null) {
-                    for (var entry : replData.entrySet()) {
-                        Map<String, String> map = new HashMap<>();
-                        JsonObject inner = entry.getValue().getAsJsonObject();
-                        for (var e : inner.entrySet()) {
-                            map.put(e.getKey(), e.getValue().getAsString());
-                        }
-                        replacements.put(entry.getKey(), map);
-                    }
-                }
-                JsonObject exactReplData = root.getAsJsonObject("exactReplacements");
-                if (exactReplData != null) {
-                    for (var entry : exactReplData.entrySet()) {
-                        Map<String, String> map = new HashMap<>();
-                        JsonObject inner = entry.getValue().getAsJsonObject();
-                        for (var e : inner.entrySet()) {
-                            map.put(e.getKey(), e.getValue().getAsString());
-                        }
-                        exactReplacements.put(entry.getKey(), map);
-                    }
-                }
-
-                JsonObject exactIgnData = root.getAsJsonObject("exactIgnored");
-                if (exactIgnData != null) {
-                    for (var entry : exactIgnData.entrySet()) {
-                        Path path = Path.of(entry.getKey());
-                        Set<String> existing =
-                                exactIgnoredItems.computeIfAbsent(path, k -> new HashSet<>());
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) existing.add(e.getAsString());
-                    }
-                }
-
-                JsonObject exactPinnedData = root.getAsJsonObject("exactPinned");
-                if (exactPinnedData != null) {
-                    for (var entry : exactPinnedData.entrySet()) {
-                        Path path = Path.of(entry.getKey());
-                        Set<String> existing =
-                                exactPinnedItems.computeIfAbsent(path, k -> new HashSet<>());
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) existing.add(e.getAsString());
-                    }
-                }
-
-                JsonArray entriesArr = root.getAsJsonArray("entries");
-                if (entriesArr != null) {
-                    for (JsonElement elem : entriesArr) {
-                        JsonObject obj = elem.getAsJsonObject();
-                        String name = obj.get("name").getAsString();
-                        // 项目文件夹持久化时 path 为空串，必须还原为 null
-                        String pathStr = obj.get("path").getAsString();
-                        Path path =
-                                pathStr.isEmpty() ? null : PathStorage.resolveStoredPath(pathStr);
-                        if (pathStr.equals(SyncmaticaBridge.SYNC_PATH.toString())) {
-                            path = SyncmaticaBridge.SYNC_PATH;
-                        }
-                        boolean pinned = obj.has("pinned") && obj.get("pinned").getAsBoolean();
-                        boolean fromLitematica =
-                                obj.has("fromLitematica")
-                                        && obj.get("fromLitematica").getAsBoolean();
-                        boolean isProject =
-                                obj.has("isProject") && obj.get("isProject").getAsBoolean();
-                        boolean manualList =
-                                obj.has("manualList") && obj.get("manualList").getAsBoolean();
-                        MaterialListScreen.LoadedEntry le =
-                                MaterialListScreen.addEntryInternal(
-                                        name, path, fromLitematica, pinned, isProject, manualList);
-                        if (le != null) {
-                            if (obj.has("projectId"))
-                                le.projectId = obj.get("projectId").getAsString();
-                            if (obj.has("isProject"))
-                                le.isProject = obj.get("isProject").getAsBoolean();
-                            if (obj.has("manualList"))
-                                le.manualList = obj.get("manualList").getAsBoolean();
-                            if (obj.has("hotkey")) le.hotkey = obj.get("hotkey").getAsString();
-                            if (obj.has("uploaded"))
-                                le.uploaded = obj.get("uploaded").getAsBoolean();
-                        }
-                    }
-                }
-
-                JsonArray stockingArr = root.getAsJsonArray("stockingRegions");
-                if (stockingArr != null) {
-                    StockingManager.loadFromJson(stockingArr);
-                }
-
-                JsonObject countOverrides = root.getAsJsonObject("materialCountOverrides");
-                if (countOverrides != null) {
-                    for (var listEntry : countOverrides.entrySet()) {
-                        Map<String, Integer> items =
-                                materialCountOverrides.computeIfAbsent(
-                                        listEntry.getKey(), k -> new HashMap<>());
-                        for (var itemEntry : listEntry.getValue().getAsJsonObject().entrySet()) {
-                            items.put(itemEntry.getKey(), itemEntry.getValue().getAsInt());
-                        }
-                    }
-                }
-
-                JsonObject manualData = root.getAsJsonObject("manualMaterials");
-                if (manualData != null) {
-                    for (var listEntry : manualData.entrySet()) {
-                        Map<String, Integer> items =
-                                manualMaterials.computeIfAbsent(
-                                        listEntry.getKey(), k -> new LinkedHashMap<>());
-                        for (var itemEntry : listEntry.getValue().getAsJsonObject().entrySet()) {
-                            items.put(itemEntry.getKey(), itemEntry.getValue().getAsInt());
-                        }
-                    }
-                }
-
-                JsonObject pinnedData = root.getAsJsonObject("pinnedItems");
-                if (pinnedData != null) {
-                    for (var entry : pinnedData.entrySet()) {
-                        Path path = Path.of(entry.getKey());
-                        Set<Item> existing =
-                                pinnedItems.computeIfAbsent(path, k -> new HashSet<>());
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) {
-                            Item item = ItemIds.find(e.getAsString());
-                            if (item != null) existing.add(item);
-                        }
-                    }
-                }
-
-                JsonObject screenData = root.getAsJsonObject("screenSettings");
-                if (screenData != null) {
-                    if (screenData.has("hideNoMissing"))
-                        persistedHideNoMissing = screenData.get("hideNoMissing").getAsBoolean();
-                    if (screenData.has("allowPin"))
-                        persistedAllowPin = screenData.get("allowPin").getAsBoolean();
-                    if (screenData.has("detailSortMode"))
-                        persistedDetailSortMode = screenData.get("detailSortMode").getAsString();
-                    if (screenData.has("projectSortMode"))
-                        persistedProjectSortMode = screenData.get("projectSortMode").getAsString();
-                    if (screenData.has("hudVisible"))
-                        persistedHudVisible = screenData.get("hudVisible").getAsBoolean();
-                    if (screenData.has("hudX")) persistedHudX = screenData.get("hudX").getAsInt();
-                    if (screenData.has("hudY")) persistedHudY = screenData.get("hudY").getAsInt();
-                    if (screenData.has("hudFontSize"))
-                        persistedHudFontSize =
-                                Math.max(1, Math.min(32, screenData.get("hudFontSize").getAsInt()));
-                    if (screenData.has("hudBgAlpha"))
-                        persistedHudBgAlpha = screenData.get("hudBgAlpha").getAsInt();
-                    if (screenData.has("hudMaxLines"))
-                        persistedHudMaxLines = screenData.get("hudMaxLines").getAsInt();
-                    if (screenData.has("hudFormat"))
-                        persistedHudFormat = screenData.get("hudFormat").getAsString();
-                    // 旧默认格式迁移为带 | 对齐基准的新默认格式
-                    if ("[icon][name][item]([box],[stack])".equals(persistedHudFormat)) {
-                        persistedHudFormat = "[icon][name]|[item]|([box],[stack])";
-                    }
-                    if (screenData.has("hudShowBox"))
-                        persistedHudShowBox = screenData.get("hudShowBox").getAsBoolean();
-                    if (screenData.has("hudShowGroup"))
-                        persistedHudShowGroup = screenData.get("hudShowGroup").getAsBoolean();
-                    if (screenData.has("hudUseRatio"))
-                        persistedHudUseRatio = screenData.get("hudUseRatio").getAsBoolean();
-                    if (screenData.has("hudRatioX"))
-                        persistedHudRatioX = screenData.get("hudRatioX").getAsFloat();
-                    if (screenData.has("hudRatioY"))
-                        persistedHudRatioY = screenData.get("hudRatioY").getAsFloat();
-                    if (screenData.has("hudAnchor"))
-                        persistedHudAnchor = screenData.get("hudAnchor").getAsInt();
-                }
-
-                JsonObject rawMatData = root.getAsJsonObject("rawMaterials");
-                if (rawMatData != null) {
-                    for (var entry : rawMatData.entrySet()) {
-                        List<RawMaterialEntry> list = new ArrayList<>();
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) {
-                            JsonObject obj = e.getAsJsonObject();
-                            String itemId = obj.get("itemId").getAsString();
-                            int count = obj.get("count").getAsInt();
-                            List<String> sources = new ArrayList<>();
-                            if (obj.has("sources")) {
-                                JsonArray srcArr = obj.getAsJsonArray("sources");
-                                for (JsonElement s : srcArr) sources.add(s.getAsString());
-                            }
-                            list.add(new RawMaterialEntry(itemId, count, sources));
-                        }
-                        rawMaterials.put(entry.getKey(), list);
-                    }
-                }
-                JsonObject rawRedunData = root.getAsJsonObject("rawMaterialRedundancy");
-                if (rawRedunData != null) {
-                    for (var entry : rawRedunData.entrySet()) {
-                        List<RawMaterialEntry> list = new ArrayList<>();
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) {
-                            JsonObject obj = e.getAsJsonObject();
-                            String itemId = obj.get("itemId").getAsString();
-                            int count = obj.get("count").getAsInt();
-                            List<String> sources = new ArrayList<>();
-                            if (obj.has("sources")) {
-                                JsonArray srcArr = obj.getAsJsonArray("sources");
-                                for (JsonElement s : srcArr) sources.add(s.getAsString());
-                            }
-                            list.add(new RawMaterialEntry(itemId, count, sources));
-                        }
-                        rawMaterialRedundancy.put(entry.getKey(), list);
-                    }
-                }
-                JsonObject rawReplData = root.getAsJsonObject("rawMaterialReplacements");
-                if (rawReplData != null) {
-                    for (var entry : rawReplData.entrySet()) {
-                        Map<String, String> map = new HashMap<>();
-                        JsonObject inner = entry.getValue().getAsJsonObject();
-                        for (var e : inner.entrySet()) {
-                            map.put(e.getKey(), e.getValue().getAsString());
-                        }
-                        rawMaterialReplacements.put(entry.getKey(), map);
-                    }
-                }
-                JsonObject rawIgnData = root.getAsJsonObject("rawMaterialIgnored");
-                if (rawIgnData != null) {
-                    for (var entry : rawIgnData.entrySet()) {
-                        Set<String> set = new HashSet<>();
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) set.add(e.getAsString());
-                        rawMaterialIgnored.put(entry.getKey(), set);
-                    }
-                }
-                JsonObject rawSrcIgnData = root.getAsJsonObject("rawMaterialSourceIgnored");
-                if (rawSrcIgnData != null) {
-                    for (var entry : rawSrcIgnData.entrySet()) {
-                        Set<String> set = new HashSet<>();
-                        JsonArray arr = entry.getValue().getAsJsonArray();
-                        for (JsonElement e : arr) set.add(e.getAsString());
-                        rawMaterialSourceIgnored.put(entry.getKey(), set);
-                    }
-                }
-                JsonObject rawDepthData = root.getAsJsonObject("rawMaterialDepth");
-                if (rawDepthData != null) {
-                    for (var entry : rawDepthData.entrySet()) {
-                        rawMaterialDepth.put(entry.getKey(), entry.getValue().getAsInt());
-                    }
-                }
-                JsonArray ignoredManual = root.getAsJsonArray("ignoredManual");
-                if (ignoredManual != null) {
-                    for (JsonElement entry : ignoredManual)
-                        manuallyIgnored.add(entry.getAsString());
-                }
-                if (root.has("playerControlPlusUploaded")) {
-                    String selected = root.get("playerControlPlusUploaded").getAsString();
-                    var source =
-                            UploadSelection.find(selected, MaterialListScreen.getLoadedEntries());
-                    if (source != null) playerControlPlusUploaded = UploadSelection.key(source);
-                }
-                if (root.has("existingUploadedRegionId")) {
-                    existingUploadedRegionId = root.get("existingUploadedRegionId").getAsString();
-                }
-                // 树状图缩放档位（按世界保存，退出存档/重启客户端后恢复）
+                readItemSettings(root);
+                readEntries(root);
+                readScreenSettings(root.getAsJsonObject("screenSettings"));
+                readRawMaterials(root);
+                readUploads(root);
                 if (root.has("treeZoomPercent")) {
                     RawMaterialScreen.setTreeZoomPercent(root.get("treeZoomPercent").getAsInt());
                 }
@@ -602,6 +334,161 @@ public class MaterialDataStore {
                     }
                 }
             }
+        }
+    }
+
+    private static void readItemSettings(JsonObject root) {
+        JsonObject ignoredData = root.getAsJsonObject("ignored");
+        if (ignoredData != null) {
+            for (var entry : ignoredData.entrySet()) {
+                Path path = Path.of(entry.getKey());
+                Set<Item> existing = ignoredItems.computeIfAbsent(path, k -> new HashSet<>());
+                JsonObject itemsObj = entry.getValue().getAsJsonObject();
+                for (var itemEntry : itemsObj.entrySet()) {
+                    String itemId = itemEntry.getKey();
+                    Item item = ItemIds.find(itemId);
+                    if (item != null) existing.add(item);
+                }
+            }
+        }
+        JsonObject pinnedData = root.getAsJsonObject("pinnedItems");
+        if (pinnedData != null) {
+            for (var entry : pinnedData.entrySet()) {
+                Path path = Path.of(entry.getKey());
+                Set<Item> existing = pinnedItems.computeIfAbsent(path, k -> new HashSet<>());
+                JsonArray arr = entry.getValue().getAsJsonArray();
+                for (JsonElement e : arr) {
+                    Item item = ItemIds.find(e.getAsString());
+                    if (item != null) existing.add(item);
+                }
+            }
+        }
+        MaterialStateJson.readRows(
+                root.getAsJsonObject("replacements"), replacements, JsonElement::getAsString);
+        MaterialStateJson.readRows(
+                root.getAsJsonObject("exactReplacements"),
+                exactReplacements,
+                JsonElement::getAsString);
+        MaterialStateJson.readRows(
+                root.getAsJsonObject("materialCountOverrides"),
+                materialCountOverrides,
+                JsonElement::getAsInt);
+        MaterialStateJson.readRows(
+                root.getAsJsonObject("manualMaterials"), manualMaterials, JsonElement::getAsInt);
+        MaterialStateJson.readSets(
+                root.getAsJsonObject("exactIgnored"), exactIgnoredItems, Path::of);
+        MaterialStateJson.readSets(root.getAsJsonObject("exactPinned"), exactPinnedItems, Path::of);
+        JsonArray ignoredManual = root.getAsJsonArray("ignoredManual");
+        if (ignoredManual != null) {
+            for (JsonElement entry : ignoredManual) manuallyIgnored.add(entry.getAsString());
+        }
+    }
+
+    private static void readEntries(JsonObject root) {
+        JsonArray entriesArr = root.getAsJsonArray("entries");
+        if (entriesArr != null) {
+            for (JsonElement elem : entriesArr) {
+                JsonObject obj = elem.getAsJsonObject();
+                String name = obj.get("name").getAsString();
+                // 项目文件夹持久化时 path 为空串，必须还原为 null
+                String pathStr = obj.get("path").getAsString();
+                Path path = pathStr.isEmpty() ? null : PathStorage.resolveStoredPath(pathStr);
+                if (pathStr.equals(SyncmaticaBridge.SYNC_PATH.toString())) {
+                    path = SyncmaticaBridge.SYNC_PATH;
+                }
+                boolean pinned = obj.has("pinned") && obj.get("pinned").getAsBoolean();
+                boolean fromLitematica =
+                        obj.has("fromLitematica") && obj.get("fromLitematica").getAsBoolean();
+                boolean isProject = obj.has("isProject") && obj.get("isProject").getAsBoolean();
+                boolean manualList = obj.has("manualList") && obj.get("manualList").getAsBoolean();
+                MaterialListScreen.LoadedEntry le =
+                        MaterialListScreen.addEntryInternal(
+                                name, path, fromLitematica, pinned, isProject, manualList);
+                if (le != null) {
+                    if (obj.has("projectId")) le.projectId = obj.get("projectId").getAsString();
+                    if (obj.has("hotkey")) le.hotkey = obj.get("hotkey").getAsString();
+                    if (obj.has("uploaded")) le.uploaded = obj.get("uploaded").getAsBoolean();
+                }
+            }
+        }
+
+        JsonArray stockingArr = root.getAsJsonArray("stockingRegions");
+        if (stockingArr != null) {
+            StockingManager.loadFromJson(stockingArr);
+        }
+    }
+
+    private static void readScreenSettings(JsonObject screenData) {
+        if (screenData == null) return;
+        if (screenData.has("hideNoMissing"))
+            persistedHideNoMissing = screenData.get("hideNoMissing").getAsBoolean();
+        if (screenData.has("allowPin"))
+            persistedAllowPin = screenData.get("allowPin").getAsBoolean();
+        if (screenData.has("detailSortMode"))
+            persistedDetailSortMode = screenData.get("detailSortMode").getAsString();
+        if (screenData.has("projectSortMode"))
+            persistedProjectSortMode = screenData.get("projectSortMode").getAsString();
+        if (screenData.has("hudVisible"))
+            persistedHudVisible = screenData.get("hudVisible").getAsBoolean();
+        if (screenData.has("hudX")) persistedHudX = screenData.get("hudX").getAsInt();
+        if (screenData.has("hudY")) persistedHudY = screenData.get("hudY").getAsInt();
+        if (screenData.has("hudFontSize"))
+            persistedHudFontSize =
+                    Math.max(1, Math.min(32, screenData.get("hudFontSize").getAsInt()));
+        if (screenData.has("hudBgAlpha"))
+            persistedHudBgAlpha = screenData.get("hudBgAlpha").getAsInt();
+        if (screenData.has("hudMaxLines"))
+            persistedHudMaxLines = screenData.get("hudMaxLines").getAsInt();
+        if (screenData.has("hudFormat"))
+            persistedHudFormat = screenData.get("hudFormat").getAsString();
+        // 旧默认格式迁移为带 | 对齐基准的新默认格式
+        if ("[icon][name][item]([box],[stack])".equals(persistedHudFormat)) {
+            persistedHudFormat = "[icon][name]|[item]|([box],[stack])";
+        }
+        if (screenData.has("hudShowBox"))
+            persistedHudShowBox = screenData.get("hudShowBox").getAsBoolean();
+        if (screenData.has("hudShowGroup"))
+            persistedHudShowGroup = screenData.get("hudShowGroup").getAsBoolean();
+        if (screenData.has("hudUseRatio"))
+            persistedHudUseRatio = screenData.get("hudUseRatio").getAsBoolean();
+        if (screenData.has("hudRatioX"))
+            persistedHudRatioX = screenData.get("hudRatioX").getAsFloat();
+        if (screenData.has("hudRatioY"))
+            persistedHudRatioY = screenData.get("hudRatioY").getAsFloat();
+        if (screenData.has("hudAnchor"))
+            persistedHudAnchor = screenData.get("hudAnchor").getAsInt();
+    }
+
+    private static void readRawMaterials(JsonObject root) {
+        MaterialStateJson.readRawRows(root.getAsJsonObject("rawMaterials"), rawMaterials);
+        MaterialStateJson.readRawRows(
+                root.getAsJsonObject("rawMaterialRedundancy"), rawMaterialRedundancy);
+        MaterialStateJson.readRows(
+                root.getAsJsonObject("rawMaterialReplacements"),
+                rawMaterialReplacements,
+                JsonElement::getAsString);
+        MaterialStateJson.readSets(
+                root.getAsJsonObject("rawMaterialIgnored"), rawMaterialIgnored, key -> key);
+        MaterialStateJson.readSets(
+                root.getAsJsonObject("rawMaterialSourceIgnored"),
+                rawMaterialSourceIgnored,
+                key -> key);
+        JsonObject rawDepthData = root.getAsJsonObject("rawMaterialDepth");
+        if (rawDepthData != null) {
+            for (var entry : rawDepthData.entrySet()) {
+                rawMaterialDepth.put(entry.getKey(), entry.getValue().getAsInt());
+            }
+        }
+    }
+
+    private static void readUploads(JsonObject root) {
+        if (root.has("playerControlPlusUploaded")) {
+            String selected = root.get("playerControlPlusUploaded").getAsString();
+            var source = UploadSelection.find(selected, MaterialListScreen.getLoadedEntries());
+            if (source != null) playerControlPlusUploaded = UploadSelection.key(source);
+        }
+        if (root.has("existingUploadedRegionId")) {
+            existingUploadedRegionId = root.get("existingUploadedRegionId").getAsString();
         }
     }
 
@@ -663,7 +550,7 @@ public class MaterialDataStore {
         MaterialListHudRenderer.clearHudItems();
         LitematListMod.clearEntryHotkeyCache();
         replacementSnapshot = null;
-        MaterialListInjector.invalidateCaches();
+        MaterialSourceLoader.invalidateCaches();
     }
 
     /** 保存所有持久化数据（忽略、替换、条目列表） */
@@ -677,177 +564,10 @@ public class MaterialDataStore {
                 root.addProperty("worldId", currentWorldId);
             }
 
-            JsonObject ignoredData = new JsonObject();
-            for (var entry : ignoredItems.entrySet()) {
-                JsonObject items = new JsonObject();
-                for (Item item : entry.getValue()) {
-                    String id = ItemIds.key(item);
-                    if (id != null) items.addProperty(id, "");
-                }
-                ignoredData.add(entry.getKey().toString(), items);
-            }
-            root.add("ignored", ignoredData);
-
-            JsonObject replData = new JsonObject();
-            for (var entry : replacements.entrySet()) {
-                JsonObject inner = new JsonObject();
-                for (var e : entry.getValue().entrySet()) {
-                    inner.addProperty(e.getKey(), e.getValue());
-                }
-                replData.add(entry.getKey(), inner);
-            }
-            root.add("replacements", replData);
-
-            // exactReplacements（精确物品替换）
-            JsonObject exactReplData = new JsonObject();
-            for (var entry : exactReplacements.entrySet()) {
-                JsonObject inner = new JsonObject();
-                for (var e : entry.getValue().entrySet()) {
-                    inner.addProperty(e.getKey(), e.getValue());
-                }
-                exactReplData.add(entry.getKey(), inner);
-            }
-            root.add("exactReplacements", exactReplData);
-
-            // exactIgnored（精确物品忽略）
-            JsonObject exactIgnData = new JsonObject();
-            for (var entry : exactIgnoredItems.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (String s : entry.getValue()) arr.add(s);
-                exactIgnData.add(entry.getKey().toString(), arr);
-            }
-            root.add("exactIgnored", exactIgnData);
-
-            // exactPinned（精确物品置顶）
-            JsonObject exactPinnedData = new JsonObject();
-            for (var entry : exactPinnedItems.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (String s : entry.getValue()) arr.add(s);
-                exactPinnedData.add(entry.getKey().toString(), arr);
-            }
-            root.add("exactPinned", exactPinnedData);
-
-            JsonArray entriesArr = new JsonArray();
-            for (MaterialListScreen.LoadedEntry le : MaterialListScreen.getLoadedEntries()) {
-                JsonObject obj = new JsonObject();
-                obj.addProperty("name", le.name());
-                obj.addProperty(
-                        "path",
-                        SyncmaticaBridge.isSyncPath(le.filePath())
-                                ? le.filePath().toString()
-                                : PathStorage.toStoredPath(le.filePath()));
-                obj.addProperty("pinned", le.pinned);
-                obj.addProperty("fromLitematica", le.fromLitematica());
-                if (le.projectId != null) obj.addProperty("projectId", le.projectId);
-                if (le.isProject) obj.addProperty("isProject", true);
-                if (le.manualList) obj.addProperty("manualList", true);
-                if (le.hotkey != null && !le.hotkey.isEmpty()) obj.addProperty("hotkey", le.hotkey);
-                if (le.uploaded) obj.addProperty("uploaded", true);
-                entriesArr.add(obj);
-            }
-            root.add("entries", entriesArr);
-
-            root.add("stockingRegions", StockingManager.toJson());
-
-            JsonObject countOverrides = new JsonObject();
-            for (var listEntry : materialCountOverrides.entrySet()) {
-                JsonObject items = new JsonObject();
-                for (var itemEntry : listEntry.getValue().entrySet()) {
-                    items.addProperty(itemEntry.getKey(), itemEntry.getValue());
-                }
-                countOverrides.add(listEntry.getKey(), items);
-            }
-            root.add("materialCountOverrides", countOverrides);
-
-            JsonObject manualData = new JsonObject();
-            for (var listEntry : manualMaterials.entrySet()) {
-                JsonObject items = new JsonObject();
-                for (var itemEntry : listEntry.getValue().entrySet()) {
-                    items.addProperty(itemEntry.getKey(), itemEntry.getValue());
-                }
-                manualData.add(listEntry.getKey(), items);
-            }
-            root.add("manualMaterials", manualData);
-            root.add("ignoredManual", GSON.toJsonTree(manuallyIgnored));
-
-            // pinnedItems（材料清单中的置顶物品）
-            JsonObject pinnedData = new JsonObject();
-            for (var entry : pinnedItems.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (Item item : entry.getValue()) {
-                    String id = ItemIds.key(item);
-                    if (id != null) arr.add(id);
-                }
-                if (arr.size() > 0) {
-                    pinnedData.add(entry.getKey().toString(), arr);
-                }
-            }
-            root.add("pinnedItems", pinnedData);
-
-            JsonObject rawMatData = new JsonObject();
-            for (var entry : rawMaterials.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (RawMaterialEntry rme : entry.getValue()) {
-                    JsonObject obj = new JsonObject();
-                    obj.addProperty("itemId", rme.itemId());
-                    obj.addProperty("count", rme.count());
-                    JsonArray srcArr = new JsonArray();
-                    for (String s : rme.sources()) srcArr.add(s);
-                    obj.add("sources", srcArr);
-                    arr.add(obj);
-                }
-                rawMatData.add(entry.getKey(), arr);
-            }
-            root.add("rawMaterials", rawMatData);
-
-            JsonObject rawRedunData = new JsonObject();
-            for (var entry : rawMaterialRedundancy.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (RawMaterialEntry rme : entry.getValue()) {
-                    JsonObject obj = new JsonObject();
-                    obj.addProperty("itemId", rme.itemId());
-                    obj.addProperty("count", rme.count());
-                    JsonArray srcArr = new JsonArray();
-                    for (String s : rme.sources()) srcArr.add(s);
-                    obj.add("sources", srcArr);
-                    arr.add(obj);
-                }
-                rawRedunData.add(entry.getKey(), arr);
-            }
-            root.add("rawMaterialRedundancy", rawRedunData);
-
-            JsonObject rawReplData = new JsonObject();
-            for (var entry : rawMaterialReplacements.entrySet()) {
-                JsonObject inner = new JsonObject();
-                for (var e : entry.getValue().entrySet()) {
-                    inner.addProperty(e.getKey(), e.getValue());
-                }
-                rawReplData.add(entry.getKey(), inner);
-            }
-            root.add("rawMaterialReplacements", rawReplData);
-
-            JsonObject rawIgnData = new JsonObject();
-            for (var entry : rawMaterialIgnored.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (String s : entry.getValue()) arr.add(s);
-                rawIgnData.add(entry.getKey(), arr);
-            }
-            root.add("rawMaterialIgnored", rawIgnData);
-
-            JsonObject rawSrcIgnData = new JsonObject();
-            for (var entry : rawMaterialSourceIgnored.entrySet()) {
-                JsonArray arr = new JsonArray();
-                for (String s : entry.getValue()) arr.add(s);
-                rawSrcIgnData.add(entry.getKey(), arr);
-            }
-            root.add("rawMaterialSourceIgnored", rawSrcIgnData);
-
-            JsonObject rawDepthData = new JsonObject();
-            for (var entry : rawMaterialDepth.entrySet()) {
-                rawDepthData.addProperty(entry.getKey(), entry.getValue());
-            }
-            root.add("rawMaterialDepth", rawDepthData);
-
+            writeItemSettings(root);
+            writeEntries(root);
+            writeRawMaterials(root);
+            writeScreenSettings(root);
             if (playerControlPlusUploaded != null) {
                 root.addProperty("playerControlPlusUploaded", playerControlPlusUploaded);
             }
@@ -857,30 +577,97 @@ public class MaterialDataStore {
             // 树状图缩放档位（随世界持久化）
             root.addProperty("treeZoomPercent", RawMaterialScreen.getTreeZoomPercent());
 
-            JsonObject screenData = new JsonObject();
-            screenData.addProperty("hideNoMissing", persistedHideNoMissing);
-            screenData.addProperty("allowPin", persistedAllowPin);
-            screenData.addProperty("detailSortMode", persistedDetailSortMode);
-            screenData.addProperty("projectSortMode", persistedProjectSortMode);
-            screenData.addProperty("hudVisible", persistedHudVisible);
-            screenData.addProperty("hudX", persistedHudX);
-            screenData.addProperty("hudY", persistedHudY);
-            screenData.addProperty("hudFontSize", persistedHudFontSize);
-            screenData.addProperty("hudBgAlpha", persistedHudBgAlpha);
-            screenData.addProperty("hudMaxLines", persistedHudMaxLines);
-            screenData.addProperty("hudFormat", persistedHudFormat);
-            screenData.addProperty("hudShowBox", persistedHudShowBox);
-            screenData.addProperty("hudShowGroup", persistedHudShowGroup);
-            screenData.addProperty("hudUseRatio", persistedHudUseRatio);
-            screenData.addProperty("hudRatioX", persistedHudRatioX);
-            screenData.addProperty("hudRatioY", persistedHudRatioY);
-            screenData.addProperty("hudAnchor", persistedHudAnchor);
-            root.add("screenSettings", screenData);
-
             PersistenceFiles.save(persistenceFile, writer -> GSON.toJson(root, writer));
         } catch (Exception e) {
             LitematListMod.LOGGER.error("保存材料数据失败 {}", persistenceFile, e);
         }
+    }
+
+    private static void writeItemSettings(JsonObject root) {
+        JsonObject ignoredData = new JsonObject();
+        for (var entry : ignoredItems.entrySet()) {
+            JsonObject items = new JsonObject();
+            for (Item item : entry.getValue()) {
+                String id = ItemIds.key(item);
+                if (id != null) items.addProperty(id, "");
+            }
+            ignoredData.add(entry.getKey().toString(), items);
+        }
+        root.add("ignored", ignoredData);
+        JsonObject pinnedData = new JsonObject();
+        for (var entry : pinnedItems.entrySet()) {
+            JsonArray arr = new JsonArray();
+            for (Item item : entry.getValue()) {
+                String id = ItemIds.key(item);
+                if (id != null) arr.add(id);
+            }
+            if (arr.size() > 0) {
+                pinnedData.add(entry.getKey().toString(), arr);
+            }
+        }
+        root.add("pinnedItems", pinnedData);
+        root.add("replacements", GSON.toJsonTree(replacements));
+        root.add("exactReplacements", GSON.toJsonTree(exactReplacements));
+        root.add("exactIgnored", GSON.toJsonTree(exactIgnoredItems));
+        root.add("exactPinned", GSON.toJsonTree(exactPinnedItems));
+        root.add("materialCountOverrides", GSON.toJsonTree(materialCountOverrides));
+        root.add("manualMaterials", GSON.toJsonTree(manualMaterials));
+        root.add("ignoredManual", GSON.toJsonTree(manuallyIgnored));
+    }
+
+    private static void writeEntries(JsonObject root) {
+        JsonArray entriesArr = new JsonArray();
+        for (MaterialListScreen.LoadedEntry le : MaterialListScreen.getLoadedEntries()) {
+            JsonObject obj = new JsonObject();
+            obj.addProperty("name", le.name());
+            obj.addProperty(
+                    "path",
+                    SyncmaticaBridge.isSyncPath(le.filePath())
+                            ? le.filePath().toString()
+                            : PathStorage.toStoredPath(le.filePath()));
+            obj.addProperty("pinned", le.pinned);
+            obj.addProperty("fromLitematica", le.fromLitematica());
+            if (le.projectId != null) obj.addProperty("projectId", le.projectId);
+            if (le.isProject) obj.addProperty("isProject", true);
+            if (le.manualList) obj.addProperty("manualList", true);
+            if (le.hotkey != null && !le.hotkey.isEmpty()) obj.addProperty("hotkey", le.hotkey);
+            if (le.uploaded) obj.addProperty("uploaded", true);
+            entriesArr.add(obj);
+        }
+        root.add("entries", entriesArr);
+
+        root.add("stockingRegions", StockingManager.toJson());
+    }
+
+    private static void writeRawMaterials(JsonObject root) {
+        root.add("rawMaterials", MaterialStateJson.writeRawRows(rawMaterials));
+        root.add("rawMaterialRedundancy", MaterialStateJson.writeRawRows(rawMaterialRedundancy));
+        root.add("rawMaterialReplacements", GSON.toJsonTree(rawMaterialReplacements));
+        root.add("rawMaterialIgnored", GSON.toJsonTree(rawMaterialIgnored));
+        root.add("rawMaterialSourceIgnored", GSON.toJsonTree(rawMaterialSourceIgnored));
+        root.add("rawMaterialDepth", GSON.toJsonTree(rawMaterialDepth));
+    }
+
+    private static void writeScreenSettings(JsonObject root) {
+        JsonObject screenData = new JsonObject();
+        screenData.addProperty("hideNoMissing", persistedHideNoMissing);
+        screenData.addProperty("allowPin", persistedAllowPin);
+        screenData.addProperty("detailSortMode", persistedDetailSortMode);
+        screenData.addProperty("projectSortMode", persistedProjectSortMode);
+        screenData.addProperty("hudVisible", persistedHudVisible);
+        screenData.addProperty("hudX", persistedHudX);
+        screenData.addProperty("hudY", persistedHudY);
+        screenData.addProperty("hudFontSize", persistedHudFontSize);
+        screenData.addProperty("hudBgAlpha", persistedHudBgAlpha);
+        screenData.addProperty("hudMaxLines", persistedHudMaxLines);
+        screenData.addProperty("hudFormat", persistedHudFormat);
+        screenData.addProperty("hudShowBox", persistedHudShowBox);
+        screenData.addProperty("hudShowGroup", persistedHudShowGroup);
+        screenData.addProperty("hudUseRatio", persistedHudUseRatio);
+        screenData.addProperty("hudRatioX", persistedHudRatioX);
+        screenData.addProperty("hudRatioY", persistedHudRatioY);
+        screenData.addProperty("hudAnchor", persistedHudAnchor);
+        root.add("screenSettings", screenData);
     }
 
     public static Item getReplacement(Path filePath, Item original) {
@@ -949,6 +736,7 @@ public class MaterialDataStore {
         pinnedItems.remove(filePath);
         reorderedItems.remove(filePath);
         manualMaterials.remove(pathKey);
+        manuallyIgnored.removeIf(entry -> entry.startsWith(pathKey + "|"));
         materialCountOverrides.remove(pathKey);
         rawMaterials.remove(pathKey);
         rawMaterialRedundancy.remove(pathKey);
@@ -966,10 +754,7 @@ public class MaterialDataStore {
         MaterialPathMigration.onPathRenamed(oldPath, newPath);
     }
 
-    /**
-     * 「同步投影渲染层」替换内容快照。
-     * 开关 关→开 时保存（此后玩家可正常替换）；开→关 时恢复，丢弃开启期间的替换更改。
-     */
+    /** 「同步投影渲染层」替换内容快照。 开关 关→开 时保存（此后玩家可正常替换）；开→关 时恢复，丢弃开启期间的替换更改。 */
     private record ReplacementSnapshot(
             Map<String, Map<String, String>> detail, Map<String, Map<String, String>> raw) {}
 

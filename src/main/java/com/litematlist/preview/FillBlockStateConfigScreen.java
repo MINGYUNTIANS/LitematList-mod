@@ -1,6 +1,7 @@
 package com.litematlist.preview;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
 //#elseif MC >= 260102
@@ -45,17 +46,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
-//#if MC < 260102
 /**
  * 填充工具：方块特殊属性配置界面。
  * 左侧属性列表，右侧为可拖拽旋转的内嵌 3D 单方块预览。
  */
-//#else
-//$$ /**
- //$$ * 26.x 填充工具：方块特殊属性配置界面。
- //$$ * 左侧属性列表，右侧为可拖拽旋转的内嵌 3D 单方块预览。
- //$$ */
-//#endif
 public class FillBlockStateConfigScreen extends GuiBase {
 
     private static final int ROW_HEIGHT = 20;
@@ -112,9 +106,6 @@ public class FillBlockStateConfigScreen extends GuiBase {
         this.buttonY = this.previewTop + PREVIEW_HEIGHT + 8;
         this.confirmX = this.previewLeft + PREVIEW_WIDTH - 58;
         this.cancelX = this.confirmX - 62;
-//#if MC < 260102
-        // 右侧 3D 预览上方：更换方块按钮
-//#endif
         this.changeLabel = tr("litematlist.preview.fill.change_block");
         this.changeWidth = Math.min(PREVIEW_WIDTH, this.font.width(this.changeLabel) + 20);
         this.changeX = this.previewLeft + (PREVIEW_WIDTH - this.changeWidth) / 2;
@@ -235,9 +226,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
 //#endif
         overlay.text(blockId, this.contentLeft, this.contentTop, 0xFFFFFFFF, false);
 
-//#if MC < 260102
         // 右侧 3D 预览上方的「更换为其他方块」按钮
-//#endif
         drawButton(
                 overlay,
                 this.changeX,
@@ -248,9 +237,6 @@ public class FillBlockStateConfigScreen extends GuiBase {
                 mouseX,
                 mouseY);
 
-//#if MC < 260102
-        // 右侧内嵌 3D 预览
-//#endif
         if (this.previewWidget != null) {
             this.previewWidget.renderPreviewAndOverlay(
 //#if MC >= 12001 && MC < 260102
@@ -274,9 +260,6 @@ public class FillBlockStateConfigScreen extends GuiBase {
                 0xFFAAAAAA,
                 false);
 
-//#if MC < 260102
-        // 左侧属性列表（原版按钮风格的浅灰行）
-//#endif
         for (int index = 0; index < this.properties.size(); index++) {
             Property<?> property = this.properties.get(index);
             int x = this.contentLeft;
@@ -372,18 +355,10 @@ public class FillBlockStateConfigScreen extends GuiBase {
                 true);
     }
 
-//#if MC < 260102
     /** 进入 18 列方块选择界面，选中后回到本配置页并刷新属性与预览 */
-//#endif
     private void openBlockPicker() {
         Minecraft client = Minecraft.getInstance();
-//#if MC < 260200
-        client.setScreen(
-//#elseif MC == 260200
-        //$$ client.setScreenAndShow(
-//#else
-        //$$ client.gui.setScreen(
-//#endif
+        ScreenCompat.open(
                 new FillBlockPickerScreen(
                         this,
                         picked -> {
@@ -393,13 +368,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
                             this.properties.sort(Comparator.comparing(Property::getName));
                             this.openProperty = -1;
                             this.dropdownScroll = 0;
-//#if MC < 260200
-                            client.setScreen(this);
-//#elseif MC == 260200
-                            //$$ client.setScreenAndShow(this);
-//#else
-                            //$$ client.gui.setScreen(this);
-//#endif
+                            ScreenCompat.open(this);
                         }));
     }
 
@@ -423,9 +392,6 @@ public class FillBlockStateConfigScreen extends GuiBase {
         //$$ int mouseX = (int) event.x();
         //$$ int mouseY = (int) event.y();
 //#endif
-//#if MC >= 12110
-
-//#endif
 //#if MC >= 12101
         if (mouseX >= this.changeX
                 && mouseX < this.changeX + this.changeWidth
@@ -435,12 +401,6 @@ public class FillBlockStateConfigScreen extends GuiBase {
             openBlockPicker();
             return true;
         }
-//#if MC >= 12110
-
-//#endif
-//#if MC == 12110 || MC == 12111
-        // 预览区域：拖拽旋转 / 滚轮缩放
-//#endif
         if (this.previewWidget != null
 //#if MC >= 12101
                 && mouseX >= this.previewLeft
@@ -505,20 +465,11 @@ public class FillBlockStateConfigScreen extends GuiBase {
     }
 
     private boolean handleGuiClick(int mouseX, int mouseY, int button) {
-//#if MC < 260102
-
-//#endif
         if (mouseX >= this.cancelX
                 && mouseX < this.cancelX + 58
                 && mouseY >= this.buttonY
                 && mouseY < this.buttonY + 20) {
-//#if MC < 260200
-            Minecraft.getInstance().setScreen(this.parent);
-//#elseif MC == 260200
-            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-//#else
-            //$$ Minecraft.getInstance().gui.setScreen(this.parent);
-//#endif
+            ScreenCompat.open(this.parent);
             return true;
         }
         if (mouseX >= this.confirmX
@@ -624,13 +575,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
     //$$ public boolean keyPressed(KeyEvent event) {
         //$$ if (event.key() == PreviewKeyCodes.ESCAPE) {
 //#endif
-//#if MC < 260200
-            Minecraft.getInstance().setScreen(this.parent);
-//#elseif MC == 260200
-            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-//#else
-            //$$ Minecraft.getInstance().gui.setScreen(this.parent);
-//#endif
+            ScreenCompat.open(this.parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

@@ -48,24 +48,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-//#if MC >= 12101
 /**
  * 原材料溯源分析器：参考 Litematica MaterialListJsonEntry/MaterialListJsonBase 逻辑。
  * 从成品材料列表递归溯源到基础原材料，计算冗余。
- * 使用 RecipeBookUtils.getDisplayEntryFromRecipeBook 查询配方。
+ * 使用 RecipeHelper.lookupAllRecipes 查询配方。
  */
-//#else
-//$$ /**
- //$$ * 原材料溯源分析器：参考 Litematica MaterialListJsonEntry/MaterialListJsonBase 逻辑。
- //$$ * 从成品材料列表递归溯源到基础原材料，计算冗余。
- //$$ * 使用 RecipeHelper.lookupAllRecipes 查询配方。
- //$$ */
-//#endif
 public class RawMaterialAnalyzer {
 
     /** 通配物品ID列表（可使用多种材料合成，溯源时停在配方原材料层级） */
 //#if MC == 11701
-    //$$ /** 1.17.1 兼容：RegistryEntry 类不存在（1.18 才引入），直接用 Item 作为标识对象。 */
+    //$$ /** 1.17.1 兼容：直接使用 Item 作为标识。 */
     //$$ private static Item getEntry(Item item) {
         //$$ return item;
     //$$ }
@@ -144,13 +136,11 @@ public class RawMaterialAnalyzer {
         return new RawMaterialResult(new ArrayList<>(rawMaterialList), redundancy);
     }
 
-//#if MC < 12101
-    //$$ /**
-     //$$ * 递归溯源单个物品。
-     //$$ * 按配置的优先级顺序查找配方，找到第一个匹配即使用。
-     //$$ * 使用 RecipeHelper.lookupAllRecipes 查询配方（参考 Litematica MaterialListJsonEntry.build）。
-     //$$ */
-//#endif
+    /**
+     * 递归溯源单个物品。
+     * 按配置的优先级顺序查找配方，找到第一个匹配即使用。
+     * 使用 RecipeHelper.lookupAllRecipes 查询配方（参考 Litematica MaterialListJsonEntry.build）。
+     */
 //#if MC >= 12101
     /**
      * 递归溯源单个物品。
@@ -185,9 +175,7 @@ public class RawMaterialAnalyzer {
             return;
         }
 
-//#if MC < 12101
-        //$$ // ContextParameterMap not available in 1.21
-//#endif
+        // ContextParameterMap not available in 1.21
 //#if MC >= 12104
         ContextMap map = RecipeBookUtils.getMap(client);
 //#elseif MC == 11701

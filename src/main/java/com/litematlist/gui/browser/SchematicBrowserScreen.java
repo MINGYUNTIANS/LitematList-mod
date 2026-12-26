@@ -1,6 +1,7 @@
 package com.litematlist.gui.browser;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.MaterialListScreen;
 import com.litematlist.gui.RenameScreen;
 import com.litematlist.util.I18n;
@@ -22,9 +23,6 @@ import fi.dy.masa.malilib.gui.widgets.WidgetFileBrowserBase.DirectoryEntryType;
 import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
-//#endif
-//#if MC < 12110
-//$$
 //#endif
 //#if MC < 12106
 //$$ import java.io.File;
@@ -149,14 +147,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
                 new ButtonGeneric(
                         backX, buttonY, this.renameWidth, 20, I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private DirectoryEntry getSelectedFileEntry() {
@@ -178,30 +169,25 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
         String oldFileName = oldPath.getFileName().toString();
         int dot = oldFileName.lastIndexOf('.');
         String oldBaseName = dot > 0 ? oldFileName.substring(0, dot) : oldFileName;
-        Minecraft.getInstance()
-//#if MC < 260102
-                .setScreen(
-//#else
-                //$$ .setScreenAndShow(
-//#endif
-                        new RenameScreen(
-                                this,
-                                oldBaseName,
-                                newName -> {
-                                    String finalName = buildRenamedFileName(oldFileName, newName);
-                                    try {
-                                        Files.move(oldPath, oldPath.resolveSibling(finalName));
-                                        MaterialListScreen.onLocalFileRenamed(
-                                                oldPath, oldPath.resolveSibling(finalName));
+        ScreenCompat.open(
+                new RenameScreen(
+                        this,
+                        oldBaseName,
+                        newName -> {
+                            String finalName = buildRenamedFileName(oldFileName, newName);
+                            try {
+                                Files.move(oldPath, oldPath.resolveSibling(finalName));
+                                MaterialListScreen.onLocalFileRenamed(
+                                        oldPath, oldPath.resolveSibling(finalName));
 
-                                    } catch (Exception e) {
-                                        LitematListMod.LOGGER.warn(
-                                                "[SchematicBrowserScreen] 重命名失败: {} -> {}",
-                                                oldPath,
-                                                finalName,
-                                                e);
-                                    }
-                                }));
+                            } catch (Exception e) {
+                                LitematListMod.LOGGER.warn(
+                                        "[SchematicBrowserScreen] 重命名失败: {} -> {}",
+                                        oldPath,
+                                        finalName,
+                                        e);
+                            }
+                        }));
     }
 
     /** 保留原扩展名，并替换 Windows 非法文件名字符 */
@@ -215,9 +201,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
         return cleaned;
     }
 
-//#if MC < 260102
     /** 更新重命名按钮外观：无选区时灰色文本，但保持可点击 */
-//#endif
     private void updateRenameButtonState() {
         if (this.renameBtn == null) return;
         boolean available = getSelectedFileEntry() != null;
@@ -357,13 +341,11 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
             MaterialListScreen.addEntry(name, path);
 //#endif
 
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(new MaterialListScreen());
+            ScreenCompat.open(new MaterialListScreen());
         }
     }
 
     @Override
-//#endif
 //#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (this.fileSelection.onKeyPressed(keyInput.key())) {
@@ -371,11 +353,6 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (this.fileSelection.onKeyPressed(keyCode)) {
 //#else
-            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-        //$$ }
-    //$$ }
-//$$
-    //$$ @Override
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
 //#if MC >= 260102 && MC < 260300
@@ -407,11 +384,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
                 return true;
             }
             // 搜索框未消费 ESC → 返回上一级菜单
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

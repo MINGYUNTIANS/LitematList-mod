@@ -30,11 +30,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//#if MC < 260102
 /**
  * 在游戏 HUD 渲染完成后绘制本模组的材料列表 HUD。
  */
-//#endif
 //#if MC < 260200
 @Mixin(Gui.class)
 //#else

@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,16 +9,16 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
+//#if MC == 11904
+//$$ import net.minecraft.client.Minecraft;
 //#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
@@ -39,17 +40,10 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Consumer;
 
-//#if MC < 260102
 /**
  * 数量输入界面：玩家选中方块/物品后输入要添加（或修改）的数量。
  * 添加物品时范围限制为 1 ~ 2^25；修改手动添加数量时允许 0（表示移除）。
  */
-//#else
-//$$ /**
- //$$ * Amount input screen (26.x): player enters the amount of items to add or modify.
- //$$ * Add flow range is 1..2^25; manual count edit allows 0 (remove).
- //$$ */
-//#endif
 public class MaterialAmountInputScreen extends GuiBase {
 
     private static final int MAX_VALUE = 1 << 25;
@@ -135,13 +129,7 @@ public class MaterialAmountInputScreen extends GuiBase {
                         this.width / 2 - 85, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
-//#endif
+                cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.parent));
 
         ButtonGeneric confirmBtn =
                 new ButtonGeneric(
@@ -165,12 +153,10 @@ public class MaterialAmountInputScreen extends GuiBase {
         }
         this.errorText = null;
         this.onConfirm.accept(value);
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(this.parent);
+        ScreenCompat.open(this.parent);
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -182,25 +168,16 @@ public class MaterialAmountInputScreen extends GuiBase {
 //#elseif MC == 12001
         //$$ this.renderBackground(drawContext);
 //#endif
-//#if MC < 260102
-
         // 面板背景：必须画在 super.render 之前，否则会把【取消】/【确认】按钮盖住
-//#endif
 //#if MC >= 12001 && MC < 260102
         drawContext.fill(
 //#elseif MC < 12001
         //$$ GuiComponent.fill(
                 //$$ matrices,
-//#else
-        //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
-//#elseif MC == 260400
+//#else
     //$$ public void extractRenderState(GuiGraphicsExtractor gfx) {
         //$$ int mouseX = gfx.mouseX();
         //$$ int mouseY = gfx.mouseY();
@@ -225,16 +202,10 @@ public class MaterialAmountInputScreen extends GuiBase {
                 this.panelLeft + this.panelWidth,
                 this.panelTop + this.panelHeight,
                 0x80000000);
-//#if MC < 260102
-
-//#endif
 //#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
 //#elseif MC < 12001
         //$$ super.render(matrices, mouseX, mouseY, partialTicks);
-//#endif
-//#if MC < 260102
-
 //#endif
         if (this.icon != null && !this.icon.isEmpty()) {
 //#if MC == 11701
@@ -278,10 +249,7 @@ public class MaterialAmountInputScreen extends GuiBase {
                 this.panelLeft + 30,
                 this.fieldY + 6,
                 0xFFFFFFFF);
-//#if MC < 260102
-
         // 输入框（只注册为 selectable，需要手动渲染）
-//#endif
 //#if MC >= 12001 && MC < 260102
         drawContext.fill(
 //#elseif MC < 12001
@@ -328,9 +296,6 @@ public class MaterialAmountInputScreen extends GuiBase {
 //#endif
 //#if MC >= 12001
                 this.font, rangeText, this.width / 2, this.panelTop + 90, 0xFFAAAAAA);
-//#endif
-//#if MC < 260102
-
 //#endif
         if (this.errorText != null) {
 //#if MC >= 12001 && MC < 260102
@@ -396,9 +361,6 @@ public class MaterialAmountInputScreen extends GuiBase {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(this.parent);
 //#else
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
@@ -407,9 +369,7 @@ public class MaterialAmountInputScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) {
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-//#endif
+            ScreenCompat.open(this.parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

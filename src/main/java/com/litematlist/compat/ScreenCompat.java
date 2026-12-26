@@ -13,4 +13,12 @@ public final class ScreenCompat {
         //$$ return Minecraft.getInstance().gui.screen();
 //#endif
     }
+
+    public static void open(Screen screen) {
+//#if MC < 260200
+        Minecraft.getInstance().setScreen(screen);
+//#else
+        //$$ Minecraft.getInstance().gui.setScreen(screen);
+//#endif
+    }
 }

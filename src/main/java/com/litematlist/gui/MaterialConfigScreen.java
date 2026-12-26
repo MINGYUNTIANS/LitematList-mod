@@ -3,6 +3,7 @@ package com.litematlist.gui;
 import com.litematlist.LitematListMod;
 import com.litematlist.LitematicReader.MaterialEntry;
 import com.litematlist.RawMaterialTreeAnalyzer;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.material.upload.UploadSelection;
 import com.litematlist.material.upload.UploadedMaterials;
 import com.litematlist.recipe.RawMaterialAnalyzer;
@@ -23,7 +24,6 @@ import fi.dy.masa.malilib.hotkeys.KeybindSettings;
 import fi.dy.masa.malilib.util.InfoUtils;
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
@@ -42,12 +42,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-//#if MC >= 12001
 /**
  * 单个材料列表/项目文件夹的配置界面。
  * 提供「快捷打开」的快捷键设置。
  */
-//#endif
 public class MaterialConfigScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -89,9 +87,7 @@ public class MaterialConfigScreen extends GuiBase {
     public void initGui() {
         super.initGui();
 
-//#if MC >= 12001
         // 横向排列：标签 + 快捷键按钮 + 重置按钮
-//#endif
         String label = I18n.tr("litematlist.config.quick_open");
         this.labelText = label;
         String hotkeyLabel =
@@ -140,9 +136,7 @@ public class MaterialConfigScreen extends GuiBase {
                             initGui();
                         });
 
-//#if MC >= 12001
         // 上传按钮：仅主页面（根级）条目显示，项目文件夹内部不显示
-//#endif
         if (entry.projectId == null) {
             boolean pcpLoaded = FabricLoader.getInstance().isModLoaded("playercontrolpp");
 
@@ -170,11 +164,7 @@ public class MaterialConfigScreen extends GuiBase {
                     (IButtonActionListener)
                             (b, mb) -> {
                                 MaterialListScreen.uploadEntry(entry);
-//#if MC < 260102
-                                Minecraft.getInstance().setScreen(parent);
-//#else
-                                //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+                                ScreenCompat.open(parent);
                                 InfoUtils.showGuiOrInGameMessage(
                                         Message.MessageType.SUCCESS,
                                         "litematlist.message.upload_success");
@@ -195,11 +185,7 @@ public class MaterialConfigScreen extends GuiBase {
                         (IButtonActionListener)
                                 (b, mb) -> {
                                     boolean pcpOk = injectPlayerControlPlus(entry);
-//#if MC < 260102
-                                    Minecraft.getInstance().setScreen(parent);
-//#else
-                                    //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+                                    ScreenCompat.open(parent);
                                     if (pcpOk) {
                                         InfoUtils.showGuiOrInGameMessage(
                                                 Message.MessageType.SUCCESS,
@@ -218,19 +204,10 @@ public class MaterialConfigScreen extends GuiBase {
                 new ButtonGeneric(
                         this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
-//#if MC >= 12001
     /** 获取当前快捷键的显示名称（未设置则返回「未设置」） */
-//#endif
     private String getHotkeyDisplay() {
         if (entry.hotkey == null || entry.hotkey.isEmpty()) {
             return I18n.tr("litematlist.config.no_hotkey");
@@ -312,17 +289,12 @@ public class MaterialConfigScreen extends GuiBase {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#elseif MC >= 260102 && MC < 260300
         //$$ if (event.key() == 256) {
 //#else
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111
@@ -421,10 +393,6 @@ public class MaterialConfigScreen extends GuiBase {
 //#if MC >= 260102
 //$$
         //$$ ctx.drawString(this.font, this.labelText, this.labelX, this.labelY, 0xFFFFFFFF);
-//#endif
-//#if MC >= 12001
-
-        // 录制快捷键时，实时显示当前按下的按键
 //#endif
         if (this.listening && !this.heldKeys.isEmpty()) {
             String realtimeKeys = getRealtimeKeyDisplay();

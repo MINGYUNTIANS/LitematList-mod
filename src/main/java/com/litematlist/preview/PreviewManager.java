@@ -44,12 +44,10 @@ public final class PreviewManager {
         tickables.remove(tickAction);
     }
 
-//#if MC < 12101
-    //$$ /**
-     //$$ * 1.19.4/1.20.1 无 GUI 精灵图集：图标必须以完整纹理路径引用
-     //$$ * （assets/litematlist/textures/gui/sprites/&lt;name&gt;.png），不能只给精灵名。
-     //$$ */
-//#endif
+    /**
+     * 1.19.4/1.20.1 无 GUI 精灵图集：图标必须以完整纹理路径引用
+     * （assets/litematlist/textures/gui/sprites/&lt;name&gt;.png），不能只给精灵名。
+     */
 //#if MC < 12111
     public static ResourceLocation sprite(String path) {
 //#endif

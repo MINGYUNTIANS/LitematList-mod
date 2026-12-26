@@ -4,10 +4,10 @@ import com.litematlist.LitematicReader.MaterialEntry;
 import com.litematlist.compat.ItemIds;
 import com.litematlist.config.Configs;
 import com.litematlist.gui.MaterialDataStore;
-import com.litematlist.gui.MaterialListScreen;
 import com.litematlist.gui.MaterialListScreen.LoadedEntry;
-import com.litematlist.integration.MaterialListInjector;
+import com.litematlist.gui.MaterialListScreen;
 import com.litematlist.integration.SyncmaticaBridge;
+import com.litematlist.material.MaterialSourceLoader;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -82,7 +82,7 @@ public final class UploadedMaterials {
         List<MaterialEntry> materials =
                 SyncmaticaBridge.isSyncPath(path)
                         ? SyncmaticaBridge.loadClaimedMaterialEntries()
-                        : MaterialListInjector.loadMaterialsCached(path);
+                        : MaterialSourceLoader.load(path);
         return materials == null ? List.of() : materials;
     }
 

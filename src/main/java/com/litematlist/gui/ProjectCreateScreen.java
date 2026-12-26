@@ -1,6 +1,7 @@
 package com.litematlist.gui;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -86,13 +87,7 @@ public class ProjectCreateScreen extends GuiBase {
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
                 cancelBtn,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (b, mb) -> Minecraft.getInstance().setScreen(new MaterialListScreen()));
-//#else
-                        //$$ (b, mb) ->
-                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen()));
-//#endif
+                (IButtonActionListener) (b, mb) -> ScreenCompat.open(new MaterialListScreen()));
     }
 
     private void confirmCreate() {
@@ -165,12 +160,10 @@ public class ProjectCreateScreen extends GuiBase {
         }
         duplicateName = false;
         MaterialListScreen.createProject(name);
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(new MaterialListScreen());
+        ScreenCompat.open(new MaterialListScreen());
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -185,13 +178,7 @@ public class ProjectCreateScreen extends GuiBase {
 //#endif
 //#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC >= 260102
-        //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400

@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.integration.MaterialListInjector;
 import com.litematlist.preview.SchematicPreviewHelper;
 import com.litematlist.stocking.StockingManager;
@@ -17,7 +18,6 @@ import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 //#endif
 
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
 //#if MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#endif
@@ -152,7 +152,6 @@ public class UploadAreaScreen extends GuiBase {
                     (IButtonActionListener)
                             (b, mb) -> {
                                 // 撤出只清空上传区域，不改动 HUD 开关状态（开关随持久化保存）
-                                MaterialDataStore.savePersistence();
                                 MaterialListScreen.clearUploadedEntry();
                                 initGui();
                             });
@@ -173,26 +172,16 @@ public class UploadAreaScreen extends GuiBase {
                                 if (uploaded.isProject) {
                                     List<MaterialListScreen.LoadedEntry> children =
                                             MaterialListScreen.getProjectEntries(uploaded.name());
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new ProjectSummaryScreen(
-                                                            this, uploaded.name(), children));
+                                    ScreenCompat.open(
+                                            new ProjectSummaryScreen(
+                                                    this, uploaded.name(), children));
                                 } else {
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new MaterialDetailScreen(
-                                                            this,
-                                                            uploaded.name(),
-                                                            uploaded.filePath(),
-                                                            true));
+                                    ScreenCompat.open(
+                                            new MaterialDetailScreen(
+                                                    this,
+                                                    uploaded.name(),
+                                                    uploaded.filePath(),
+                                                    true));
                                 }
                             });
             btnRight -= viewW + btnGap;
@@ -217,9 +206,7 @@ public class UploadAreaScreen extends GuiBase {
                             });
             btnRight -= reuploadW + btnGap;
 
-//#if MC >= 260102
-            //$$ // 预览原理图按钮（仅非项目文件夹且有原理图文件时可用）
-//#endif
+            // 预览原理图按钮（仅非项目文件夹且有原理图文件时可用）
             if (previewW > 0) {
 //#if MC >= 260102
                 //$$ boolean available = SchematicPreviewHelper.isAvailable();
@@ -367,16 +354,9 @@ public class UploadAreaScreen extends GuiBase {
                     pcpViewBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(
-//#else
-                                        //$$ .setScreenAndShow(
-//#endif
-                                                new RawMaterialScreen(
-                                                        this,
-                                                        pcpEntry.name(),
-                                                        pcpEntry.filePath()));
+                                ScreenCompat.open(
+                                        new RawMaterialScreen(
+                                                this, pcpEntry.name(), pcpEntry.filePath()));
                             });
             btnRight -= viewW + btnGap;
 
@@ -434,13 +414,11 @@ public class UploadAreaScreen extends GuiBase {
                 withdrawAllBtn,
                 (IButtonActionListener)
                         (b, mb) -> {
-                            // 清空 tweakermore 上传（不改动 HUD 开关状态，开关随持久化保存）
-                            MaterialListScreen.clearUploadedEntry();
                             MaterialDataStore.playerControlPlusUploaded = null;
                             MaterialDataStore.playerControlPlusMaterialList = null;
 
                             StockingManager.withdrawExisting();
-                            MaterialDataStore.savePersistence();
+                            MaterialListScreen.clearUploadedEntry();
                             initGui();
                         });
 
@@ -449,29 +427,17 @@ public class UploadAreaScreen extends GuiBase {
                 new ButtonGeneric(
                         this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     @Override
-//#endif
 //#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-    //$$ }
-//$$
-    //$$ @Override
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
 //#if MC >= 260102 && MC < 260300
@@ -479,9 +445,7 @@ public class UploadAreaScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC < 12110

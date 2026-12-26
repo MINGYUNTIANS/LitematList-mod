@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.litematlist.LitematListMod;
 import com.litematlist.LitematicReader;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.gui.MaterialDataStore;
 import com.litematlist.gui.MaterialDetailScreen;
@@ -68,16 +69,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-//#if MC < 260102
 /**
  * 备货区域管理器：同步投影选区、读取箱子追踪缓存、维护绑定关系与“已有”数量缓存。
- * 仅 1.21.10 启用。
  */
-//#else
-//$$ /**
- //$$ * 备货区域管理器：同步投影选区、读取箱子追踪缓存、维护绑定关系与“已有”数量缓存。
- //$$ */
-//#endif
 public final class StockingManager {
 
     public static final List<StockingRegion> REGIONS = new ArrayList<>();
@@ -287,11 +281,7 @@ public final class StockingManager {
             ItemStack stack = client.player.getInventory().getItem(slot);
             if (stack.isEmpty()) continue;
             usedSlots++;
-//#if MC < 260102
             // 递归统计容器内容（潜影盒、收纳袋），副手槽位同样包含在 size() 内
-//#else
-            //$$ // 递归统计容器内容（潜影盒、收纳袋），副手槽位同样包含在 getContainerSize() 内
-//#endif
             addStackDeep(normal, exact, stack, 0);
         }
 
@@ -843,13 +833,7 @@ public final class StockingManager {
         } catch (Exception ignored) {
         }
         MaterialDataStore.getImportedMaterials().put(virtual, new ArrayList<>(region.materials));
-        Minecraft.getInstance()
-//#if MC < 260102
-                .setScreen(new MaterialDetailScreen(parent, region.name, virtual, false, true));
-//#else
-                //$$ .setScreenAndShow(
-                        //$$ new MaterialDetailScreen(parent, region.name, virtual, false, true));
-//#endif
+        ScreenCompat.open(new MaterialDetailScreen(parent, region.name, virtual, false, true));
     }
 
     public static void handleHotkeys(Minecraft client) {

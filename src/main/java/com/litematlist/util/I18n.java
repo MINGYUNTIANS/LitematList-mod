@@ -8,16 +8,9 @@ import net.minecraft.network.chat.Component;
 
 import java.text.MessageFormat;
 
-//#if MC < 260102
 /**
  * 国际化工具类，用于按钮和界面文本的翻译。
  */
-//#else
-//$$ /**
- //$$ * 国际化工具类，用于按钮和界面文本的翻译。
- //$$ * 使用 MessageFormat 支持 {0}, {1} 等占位符。
- //$$ */
-//#endif
 public class I18n {
     public static String tr(String key, Object... args) {
 //#if MC >= 11904 && MC < 260102

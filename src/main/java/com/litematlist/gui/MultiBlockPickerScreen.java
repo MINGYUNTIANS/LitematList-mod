@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 import com.litematlist.util.PinyinSearch;
 //#if MC < 12001
@@ -16,16 +17,21 @@ import com.litematlist.util.PinyinSearch;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
+//#if MC >= 260200
 //$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
-
-import net.minecraft.client.Minecraft;
+//#if MC < 12001 || MC >= 260200
+//$$ import net.minecraft.client.Minecraft;
+//#endif
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
-//#else
+//#elseif MC == 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
+//#endif
+//#if MC >= 260102
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
@@ -70,12 +76,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-//#if MC >= 12001
 /**
  * 多选物品选择器：用于白名单批量添加物品。
  * 左侧物品网格 + 右侧已选预览栏（带×删除按钮）。
  */
-//#endif
 public class MultiBlockPickerScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -97,9 +101,6 @@ public class MultiBlockPickerScreen extends GuiBase {
 //#endif
 //#if MC >= 12001
     private static final int PREVIEW_COLS = 5;
-//#endif
-//#if MC == 12001
-//$$
 //#endif
     private int previewScrollOffset = 0;
 
@@ -172,25 +173,14 @@ public class MultiBlockPickerScreen extends GuiBase {
                 (IButtonActionListener)
                         (b, mb) -> {
                             callback.accept(new LinkedHashSet<>(selectedItems));
-//#if MC < 260200
-                            Minecraft.getInstance().setScreen(parent);
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+                            ScreenCompat.open(parent);
                         });
 
         ButtonGeneric cancelBtn =
                 new ButtonGeneric(
                         this.width / 2 + 4, buttonY, 100, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                cancelBtn,
-//#if MC < 260200
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private void onSearchChanged(String text) {
@@ -283,10 +273,7 @@ public class MultiBlockPickerScreen extends GuiBase {
 //#if MC >= 260200
         //$$ GuiContext ctx = GuiContext.fromGuiGraphics(gfx);
 //#endif
-//#if MC >= 12001
-
         // 搜索框背景（纯黑 + 白色边框）+ 搜索图标
-//#endif
         int searchX = 20;
         int searchY = 22;
         int searchW = 100;
@@ -334,9 +321,6 @@ public class MultiBlockPickerScreen extends GuiBase {
         //$$ }
 //#endif
 
-//#if MC >= 12001
-        // 搜索框背景（纯黑 + 白色边框）
-//#endif
         int fieldX = searchX + SEARCH_ICON_SIZE + 2;
 //#if MC >= 12001 && MC < 260200
         drawContext.fill(
@@ -659,9 +643,6 @@ public class MultiBlockPickerScreen extends GuiBase {
             int previewLeft = 20 + ITEMS_PER_ROW * cellSize + 10;
 
             if (mouseX >= previewLeft) {
-//#if MC < 12001
-//$$
-//#endif
                 int previewWidth = this.width - previewLeft - 12;
                 int previewCols = Math.min(10, Math.max(1, previewWidth / cellSize));
                 List<Item> selectedList = new ArrayList<>(selectedItems);
@@ -750,9 +731,6 @@ public class MultiBlockPickerScreen extends GuiBase {
 //#endif
                 scrollOffset = Math.min(scrollOffset, maxScroll);
             } else {
-//#if MC >= 12001
-
-//#endif
                 int previewWidth = this.width - previewLeft - 12;
                 int previewCols = Math.min(10, Math.max(1, previewWidth / cellSize));
                 int totalRows = (int) Math.ceil((double) selectedItems.size() / previewCols);

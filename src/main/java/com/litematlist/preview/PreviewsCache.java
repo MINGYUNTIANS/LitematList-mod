@@ -16,9 +16,6 @@ import fi.dy.masa.litematica.util.FileType;
 import net.minecraft.Util;
 //#endif
 import net.minecraft.client.Minecraft;
-//#if MC < 12111
-
-//#endif
 //#if MC < 12106
 //$$ import java.io.File;
 //#elseif MC >= 12111
@@ -89,9 +86,7 @@ public class PreviewsCache implements AutoCloseable {
     }
 
 //#endif
-//#if MC < 260102
     /** .schematic 需要客户端线程执行 DataFixer 转换，转换后直接包装成预览用原理图 */
-//#endif
 //#if MC >= 12106 && MC < 260102
     private CompletableFuture<LitematicaSchematic> loadSchematicaAsync(Path file) {
 //#elseif MC < 12106

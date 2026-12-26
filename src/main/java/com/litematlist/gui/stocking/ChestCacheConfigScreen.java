@@ -1,5 +1,6 @@
 package com.litematlist.gui.stocking;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.stocking.ChestCacheHolder;
 import com.litematlist.stocking.ChestCacheSettings;
 import com.litematlist.util.I18n;
@@ -10,14 +11,11 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
@@ -88,14 +86,7 @@ public class ChestCacheConfigScreen extends GuiBase {
                 new ButtonGeneric(
                         this.width / 2 + 5, buttonY, 80, 20, I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private static String formatHours(double hours) {
@@ -129,9 +120,6 @@ public class ChestCacheConfigScreen extends GuiBase {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#else
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
@@ -140,9 +128,7 @@ public class ChestCacheConfigScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC < 12110
@@ -174,10 +160,7 @@ public class ChestCacheConfigScreen extends GuiBase {
 
         super.render(drawContext, mouseX, mouseY, partialTicks);
 //#endif
-//#if MC < 260102
-
         // 输入框只注册为 selectable，需要手动渲染才会显示
-//#endif
 //#if MC >= 12001 && MC < 260102
         this.hoursField.render(drawContext, mouseX, mouseY, partialTicks);
 //#elseif MC < 12001
@@ -213,10 +196,7 @@ public class ChestCacheConfigScreen extends GuiBase {
 //$$
         //$$ super.extractRenderState(gfx);
 //#endif
-//#if MC >= 260102
-//$$
-        //$$ // 标题画在 super 之后，避免被背景层压暗（保证纯白）
-//#endif
+        // 标题画在 super 之后，避免被背景层压暗（保证纯白）
         String label = I18n.tr("litematlist.label.cache_lifetime_hours");
 //#if MC >= 12001 && MC < 260102
         drawContext.drawCenteredString(

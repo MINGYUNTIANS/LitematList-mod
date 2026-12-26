@@ -1,13 +1,13 @@
 package com.litematlist.preview;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 //#if MC < 260102
 import com.litematlist.integration.SyncmaticaBridge;
 //#endif
 import com.litematlist.schematic.LitematicaBridge;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
 import java.nio.file.Path;
@@ -72,23 +72,13 @@ public class SchematicPreviewHelper {
             SchematicPreviewWidget widget =
                     new SchematicPreviewWidget(PreviewManager.PREVIEWS_CACHE, true, filter);
             widget.setLocalSchematic(layerRuleEditable);
-//#if MC < 12001
-            //$$ // 1.19.4 上游预览组件的原理图参数为 java.io.File
-//#elseif MC == 12001
-            //$$ // 上游预览组件的原理图参数为 java.io.File
-//#endif
+            // 上游预览组件的原理图参数为 java.io.File
 //#if MC >= 12106
             widget.setSchematic(schematicFile);
 //#else
             //$$ widget.setSchematic(schematicFile.toFile());
 //#endif
-//#if MC < 260200
-            Minecraft.getInstance().setScreen(new GuiSchematicPreviewFullscreen(parent, widget));
-//#else
-            //$$ Minecraft.getInstance()
-                    //$$ .gui
-                    //$$ .setScreen(new GuiSchematicPreviewFullscreen(parent, widget));
-//#endif
+            ScreenCompat.open(new GuiSchematicPreviewFullscreen(parent, widget));
         } catch (Exception e) {
             LitematListMod.LOGGER.error("无法打开全屏原理图预览: {}", schematicFile, e);
         }

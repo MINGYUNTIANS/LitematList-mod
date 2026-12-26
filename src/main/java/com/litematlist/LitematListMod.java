@@ -63,28 +63,15 @@ public class LitematListMod
     private static final Map<String, IKeybind> entryHotkeyCache = new HashMap<>();
     private static final Map<String, String> entryHotkeyCacheSrc = new HashMap<>();
 
-//#if MC < 260102
     // 启动时检测 TweakerMore 是否安装
-//#endif
     private static boolean tweakermoreInstalled = false;
-//#if MC < 260102
     // HUD 自动刷新：跟踪上一个屏幕以检测关闭背包/容器
-//#else
-//$$
-//#endif
     private static Screen previousScreen = null;
-//#if MC < 260102
     // HUD 开关快捷键：防止长按时持续切换
-//#endif
     private static boolean toggleHudProcessed = false;
-//#if MC < 260102
     // HUD 翻页快捷键：防止长按时持续翻页
-//#endif
     private static boolean hudNextPageProcessed = false;
     private static boolean hudPrevPageProcessed = false;
-//#if MC >= 260102 && MC < 260300
-//$$
-//#endif
     private MaterialRefresh refresh = new MaterialRefresh();
 
     @Override
@@ -101,11 +88,7 @@ public class LitematListMod
             LOGGER.error("创建 litematlist 文件夹失败", e);
         }
 
-//#if MC < 260300
         // 内置全屏预览：注册缓存清理与每 tick 回调
-//#else
-        //$$ // 内置全屏预览：注册加载缓存的每 tick 清理与预览组件的 tick 回调
-//#endif
         PreviewManager.init();
 
         // 检测 TweakerMore 是否安装
@@ -135,39 +118,26 @@ public class LitematListMod
                     if (mainGuiReclaimTicks > 0) {
                         mainGuiReclaimTicks--;
                         if (!(ScreenCompat.current() instanceof MaterialListScreen)) {
-//#if MC < 260102
-                            Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+                            ScreenCompat.open(new MaterialListScreen());
                         }
                     }
                     // Container Filler 与本模组共用 L+C：其配置界面打开时若组合键仍按住，则抢回主界面
 //#if MC < 260102
                     if (isConflictScreen(ScreenCompat.current())
                             && isMainGuiComboHeld(Minecraft.getInstance())) {
-                        Minecraft.getInstance().setScreen(new MaterialListScreen());
 //#else
                     //$$ if (isConflictScreen(ScreenCompat.current()) && isMainGuiComboHeld()) {
-                        //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
 //#endif
+                        ScreenCompat.open(new MaterialListScreen());
                         mainGuiReclaimTicks = 5;
                     }
                     if (Hotkeys.OPEN_MAIN_GUI.getKeybind().isPressed()
                             && !(ScreenCompat.current() instanceof MaterialListScreen)) {
-//#if MC < 260102
-                        Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-                        //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+                        ScreenCompat.open(new MaterialListScreen());
                     }
                     if (Hotkeys.OPEN_CONFIG_GUI.getKeybind().isPressed()
                             && !(ScreenCompat.current() instanceof GuiConfigs)) {
-//#if MC < 260102
-                        Minecraft.getInstance().setScreen(new GuiConfigs());
-//#else
-                        //$$ Minecraft.getInstance().setScreenAndShow(new GuiConfigs());
-//#endif
+                        ScreenCompat.open(new GuiConfigs());
                     }
                     if (client.level != null) handleEntryHotkeys(client);
 //#if MC < 260102
@@ -184,52 +154,32 @@ public class LitematListMod
                     refresh.tick();
 
                     if (MaterialDataStore.persistedHudVisible) {
-//#if MC < 260102
                         // 启动时重建 HUD（重启后 hudItems 为空，需从持久化上传列表重建）
-//#endif
                         if (MaterialListHudRenderer.getHudItems().isEmpty()) {
                             MaterialListHudRenderer.refreshHud();
                         }
-//#if MC < 260102
-
                         // 脏标记刷新：容器内容同步时设置，统一在此处理（避免每帧数十次调用）
-//#endif
                         if (MaterialListHudRenderer.hudDirty) {
                             MaterialListHudRenderer.hudDirty = false;
                             MaterialListHudRenderer.updateMissingCounts();
                         }
-//#if MC < 260102
-
-//#endif
                         Screen current = ScreenCompat.current();
                         boolean wasGame = previousScreen == null;
                         boolean isGame = current == null;
                         boolean wasInventory = previousScreen instanceof AbstractContainerScreen;
                         boolean isInventory = current instanceof AbstractContainerScreen;
-//#if MC < 260102
-
-//#endif
                         if (wasGame && isInventory) {
                             MaterialListHudRenderer.updateMissingCounts();
                         }
-//#if MC < 260102
-
-//#endif
                         if (wasInventory && isGame) {
                             MaterialListHudRenderer.updateMissingCounts();
                         }
                         previousScreen = current;
-//#if MC < 260102
-
-//#endif
                         if (Configs.Generic.ALLOW_MANUAL_HUD_REFRESH.getBooleanValue()
                                 && Hotkeys.REFRESH_MATERIAL_HUD.getKeybind().isPressed()) {
                             MaterialListHudRenderer.updateMissingCounts();
                         }
-//#if MC < 260102
-
                         // HUD 翻页快捷键（防止长按持续翻页）
-//#endif
                         if (Hotkeys.HUD_NEXT_PAGE.getKeybind().isPressed()) {
                             if (!hudNextPageProcessed) {
                                 hudNextPageProcessed = true;
@@ -247,10 +197,7 @@ public class LitematListMod
                             hudPrevPageProcessed = false;
                         }
                     }
-//#if MC < 260102
-
                     // HUD 开关快捷键（防止长按持续切换）
-//#endif
                     if (Hotkeys.TOGGLE_HUD.getKeybind().isPressed()) {
                         if (!toggleHudProcessed) {
                             toggleHudProcessed = true;
@@ -264,16 +211,8 @@ public class LitematListMod
                     } else {
                         toggleHudProcessed = false;
                     }
-//#if MC < 260102
-
-                    // 快捷打开 HUD 界面设置快捷键
-//#endif
                     if (Hotkeys.QUICK_OPEN_HUD_CONFIG.getKeybind().isPressed()) {
-//#if MC < 260102
-                        Minecraft.getInstance().setScreen(new HudConfigScreen(null));
-//#else
-                        //$$ Minecraft.getInstance().setScreenAndShow(new HudConfigScreen(null));
-//#endif
+                        ScreenCompat.open(new HudConfigScreen(null));
                     }
                 });
 
@@ -337,25 +276,12 @@ public class LitematListMod
 
                     List<MaterialListScreen.LoadedEntry> children =
                             MaterialListScreen.getProjectEntries(entry.name());
-                    Minecraft.getInstance()
-//#if MC < 260102
-                            .setScreen(
-//#else
-                            //$$ .setScreenAndShow(
-//#endif
-                                    new ProjectScreen(
-                                            new MaterialListScreen(), entry.name(), children));
+                    ScreenCompat.open(
+                            new ProjectScreen(new MaterialListScreen(), entry.name(), children));
                 } else {
-                    Minecraft.getInstance()
-//#if MC < 260102
-                            .setScreen(
-//#else
-                            //$$ .setScreenAndShow(
-//#endif
-                                    new MaterialDetailScreen(
-                                            new MaterialListScreen(),
-                                            entry.name(),
-                                            entry.filePath()));
+                    ScreenCompat.open(
+                            new MaterialDetailScreen(
+                                    new MaterialListScreen(), entry.name(), entry.filePath()));
                 }
             }
             kb.tick();
@@ -435,19 +361,13 @@ public class LitematListMod
                 new ModInfo(MOD_ID, MOD_NAME, () -> new GuiConfigs()));
 //#endif
         InputEventHandler.getKeybindManager().registerKeybindProvider(this);
-//#if MC < 260102
         // 默认快捷键与其他模组冲突时，保证本模组主界面优先
-//#endif
         Hotkeys.OPEN_MAIN_GUI
                 .getKeybind()
                 .setCallback(
                         (action, key) -> {
                             if (action == KeyAction.PRESS) {
-//#if MC < 260102
-                                Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+                                ScreenCompat.open(new MaterialListScreen());
                                 mainGuiReclaimTicks = 5;
                             }
                             return true;
@@ -473,9 +393,7 @@ public class LitematListMod
                 MOD_NAME, "litematlist.hotkeys.category.main", Hotkeys.HOTKEY_LIST);
     }
 
-//#if MC < 260102
     /** 检查 TweakerMore 是否已安装 */
-//#endif
     public static boolean isTweakermoreInstalled() {
         return tweakermoreInstalled;
     }

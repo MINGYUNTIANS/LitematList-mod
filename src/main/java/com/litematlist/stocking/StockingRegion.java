@@ -7,16 +7,9 @@ import net.minecraft.core.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
 
-//#if MC < 260102
 /**
  * 备货区域：记录一次投影选区内解析出的容器材料快照，以及它被“添加至”的材料列表/项目。
- * 仅 1.21.10 启用。
  */
-//#else
-//$$ /**
- //$$ * 备货区域：记录一次投影选区内解析出的容器材料快照，以及它被“添加至”的材料列表/项目。
- //$$ */
-//#endif
 public class StockingRegion {
 
     public final String id;

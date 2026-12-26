@@ -1,5 +1,6 @@
 package com.litematlist.gui.stocking;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.gui.MaterialDataStore;
 import com.litematlist.gui.RenameScreen;
@@ -27,7 +28,6 @@ import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 //#endif
 import fi.dy.masa.malilib.util.InfoUtils;
 
-import net.minecraft.client.Minecraft;
 //#if MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#endif
@@ -236,14 +236,7 @@ public class StockingAreaScreen extends GuiBase {
                         20,
                         I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
 
         // 右上角「缓存配置」：设置箱子追踪的容器缓存有效时间
         String cacheLabel = I18n.tr("litematlist.button.cache_config");
@@ -254,13 +247,7 @@ public class StockingAreaScreen extends GuiBase {
         this.addButton(
                 cacheBtn,
                 (IButtonActionListener)
-                        (b, mb) ->
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(new ChestCacheConfigScreen(this)));
-//#else
-                                        //$$ .setScreenAndShow(new ChestCacheConfigScreen(this)));
-//#endif
+                        (b, mb) -> ScreenCompat.open(new ChestCacheConfigScreen(this)));
 
         addRowButtons();
     }
@@ -295,14 +282,7 @@ public class StockingAreaScreen extends GuiBase {
             this.addButton(
                     settingsBtn,
                     (IButtonActionListener)
-                            (b, mb) ->
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(new StockingConfigScreen(this, region)));
-//#else
-                                            //$$ .setScreenAndShow(
-                                                    //$$ new StockingConfigScreen(this, region)));
-//#endif
+                            (b, mb) -> ScreenCompat.open(new StockingConfigScreen(this, region)));
 
             String viewLabel = I18n.tr("litematlist.button.view_material_list");
             int viewW = this.font.width(viewLabel) + 12;
@@ -324,24 +304,19 @@ public class StockingAreaScreen extends GuiBase {
                     renameBtn,
                     (IButtonActionListener)
                             (b, mb) ->
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new RenameScreen(
-                                                            this,
-                                                            region.name,
-                                                            newName -> {
-                                                                region.name = newName;
-                                                                StockingManager.save();
-                                                                InfoUtils.showGuiOrInGameMessage(
-                                                                        Message.MessageType.SUCCESS,
-                                                                        I18n.tr(
-                                                                                "litematlist.message.stocking_renamed",
-                                                                                newName));
-                                                            })));
+                                    ScreenCompat.open(
+                                            new RenameScreen(
+                                                    this,
+                                                    region.name,
+                                                    newName -> {
+                                                        region.name = newName;
+                                                        StockingManager.save();
+                                                        InfoUtils.showGuiOrInGameMessage(
+                                                                Message.MessageType.SUCCESS,
+                                                                I18n.tr(
+                                                                        "litematlist.message.stocking_renamed",
+                                                                        newName));
+                                                    })));
 
             boolean bound = region.isBound();
             String bindLabel =
@@ -364,13 +339,7 @@ public class StockingAreaScreen extends GuiBase {
                                                     region.name));
                                     initGui();
                                 } else {
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new StockingTargetSelectScreen(this, region));
+                                    ScreenCompat.open(new StockingTargetSelectScreen(this, region));
                                 }
                             });
         }
@@ -914,9 +883,6 @@ public class StockingAreaScreen extends GuiBase {
     //$$ @Override
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#else
         //$$ return super.mouseReleased(event);
     //$$ }
@@ -929,9 +895,7 @@ public class StockingAreaScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

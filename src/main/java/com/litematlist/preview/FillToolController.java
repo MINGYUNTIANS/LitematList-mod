@@ -1,6 +1,7 @@
 package com.litematlist.preview;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.config.Hotkeys;
 import com.litematlist.gui.MaterialListScreen;
@@ -22,19 +23,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 
-//#if MC < 260102
 /**
- * 全屏预览的「填充 / 替换」工具。
- *
- * <p>负责折叠/展开、填充开关、替换开关、目标方块选择、区域填充/替换确认、退出时另存 litematic。</p>
- * <p>所有绘制走 {@link PreviewOverlay}，以兼容 1.17.1 ~ 1.21.11 的 GUI 绘制 API 差异。</p>
+ * 26.x 全屏预览的「填充 / 替换」工具。
+ * 负责折叠/展开、填充开关、替换开关、目标方块选择、区域填充/替换确认、退出时另存 litematic。
  */
-//#else
-//$$ /**
- //$$ * 26.x 全屏预览的「填充 / 替换」工具。
- //$$ * 负责折叠/展开、填充开关、替换开关、目标方块选择、区域填充/替换确认、退出时另存 litematic。
- //$$ */
-//#endif
 public class FillToolController {
 
     private enum Modal {
@@ -48,9 +40,7 @@ public class FillToolController {
         NO_BLOCKS
     }
 
-//#if MC < 260102
     /** 方块配置槽位：填充模式只有 FILL；替换模式上行为 SECONDARY、下行为 PRIMARY */
-//#endif
     private enum BlockRole {
         FILL,
         PRIMARY,
@@ -89,23 +79,15 @@ public class FillToolController {
     private boolean fillEnabled;
     private boolean replaceEnabled;
 
-//#if MC < 260102
     /** 三个互相独立的方块配置：填充模式使用 fillState，替换模式使用主/次两个状态 */
-//#endif
     /** 静态保存，直到客户端重启才清空（跨全屏预览界面保留） */
     private static BlockState fillState;
 
     private static BlockState replacePrimaryState;
     private static BlockState replaceSecondaryState;
     private boolean fillExecuted;
-//#if MC < 260102
-
     /** 右键菜单对应的方块行：0=主方块，1=次方块，-1=关闭 */
-//#endif
     private int blockMenuRow = -1;
-//#if MC < 260102
-
-//#endif
     private String saveSuffix = "_filled";
     private Modal modal = Modal.NONE;
 
@@ -120,9 +102,6 @@ public class FillToolController {
             return;
         }
         String hoverText = null;
-//#if MC < 260102
-
-//#endif
         boolean expandHovered = isInside(mouseX, mouseY, EXPAND_X, EXPAND_Y, EXPAND_W, EXPAND_H);
         overlay.texture(
                 expandHovered
@@ -248,9 +227,7 @@ public class FillToolController {
         if (this.blockMenuRow >= 0) {
             renderBlockMenu(overlay, mouseX, mouseY);
         } else if (hoverText != null) {
-//#if MC < 260102
             // 所有填充工具元素的悬停提示统一最后绘制，确保位于配置面板最上层
-//#endif
             drawTooltip(overlay, hoverText, mouseX, mouseY);
         }
 
@@ -259,9 +236,7 @@ public class FillToolController {
         }
     }
 
-//#if MC < 260102
     /** 绘制一行方块配置，返回该行产生的悬停提示 */
-//#endif
     private String renderBlockRow(
             PreviewOverlay overlay,
             int mouseX,
@@ -370,9 +345,7 @@ public class FillToolController {
         if (this.modal == Modal.CONFIRM_FILL) {
             message = tr("litematlist.preview.fill.confirm_fill");
         } else if (this.modal == Modal.CONFIRM_REPLACE) {
-//#if MC < 260102
             // 提示中用实际方块名称替换“主方块/次方块”
-//#endif
             String secondaryName =
                     this.replaceSecondaryState != null
                             ? this.replaceSecondaryState.getBlock().getName().getString()
@@ -490,9 +463,6 @@ public class FillToolController {
                 BlockState hovered = this.preview.getHoveredBlockState();
                 if (hovered != null) {
                     if (this.fillEnabled) {
-//#if MC < 260102
-                        // 填充模式：两个快捷键都指向填充配置
-//#endif
                         this.fillState = hovered;
                         return true;
                     }
@@ -650,9 +620,7 @@ public class FillToolController {
         }
     }
 
-//#if MC < 260102
     /** 处理某一行方块/齿轮的点击；返回是否消费 */
-//#endif
     private boolean handleModeClick(double mouseX, double mouseY, int row) {
         BlockState state = getRowState(row);
         int blockY = BLOCK_Y + row * ROW_GAP;
@@ -695,22 +663,12 @@ public class FillToolController {
         return this.modal != Modal.NONE;
     }
 
-//#if MC < 260102
     /** 界面关闭前调用；有未保存的填充时拦截并打开独立的保存确认界面 */
-//#endif
     public boolean requestClose() {
         if (this.fillExecuted) {
-//#if MC == 260400
-            //$$ // 切换到独立的保存确认界面：三个原版风格按钮（保存 / 不保存 / 取消）
-//#endif
+            // 切换到独立的保存确认界面：三个原版风格按钮（保存 / 不保存 / 取消）
             this.screen.beginInternalScreenSwitch();
-//#if MC < 260200
-            this.mc.setScreen(new PreviewSaveScreen(this.screen, this));
-//#elseif MC == 260200
-            //$$ this.mc.setScreenAndShow(new PreviewSaveScreen(this.screen, this));
-//#else
-            //$$ this.mc.gui.setScreen(new PreviewSaveScreen(this.screen, this));
-//#endif
+            ScreenCompat.open(new PreviewSaveScreen(this.screen, this));
             return true;
         }
         return false;
@@ -787,9 +745,6 @@ public class FillToolController {
                 if (this.fillState != null) {
                     boolean changed = this.preview.fillSelection(this.fillState);
                     this.fillExecuted = this.fillExecuted || changed;
-//#if MC < 260102
-
-//#endif
                     if (changed) {
                         // 延迟到关闭界面时统一写盘，避免确认操作同步写文件造成卡顿
                         this.saveSuffix = "_filled";
@@ -803,9 +758,6 @@ public class FillToolController {
                             this.preview.replaceBlocks(
                                     this.replaceSecondaryState, this.replacePrimaryState, precise);
                     this.fillExecuted = this.fillExecuted || changed > 0;
-//#if MC < 260102
-
-//#endif
                     if (changed > 0) {
                         // 延迟到关闭界面时统一写盘，避免确认操作同步写文件造成卡顿
                         this.saveSuffix = "_replaced";
@@ -857,22 +809,10 @@ public class FillToolController {
         Consumer<BlockState> onPick =
                 state -> {
                     setRowState(row, state);
-//#if MC < 260200
-                    this.mc.setScreen(this.screen);
-//#elseif MC == 260200
-                    //$$ this.mc.setScreenAndShow(this.screen);
-//#else
-                    //$$ this.mc.gui.setScreen(this.screen);
-//#endif
+                    ScreenCompat.open(this.screen);
                 };
         this.screen.beginInternalScreenSwitch();
-//#if MC < 260200
-        this.mc.setScreen(new FillBlockPickerScreen(this.screen, onPick));
-//#elseif MC == 260200
-        //$$ this.mc.setScreenAndShow(new FillBlockPickerScreen(this.screen, onPick));
-//#else
-        //$$ this.mc.gui.setScreen(new FillBlockPickerScreen(this.screen, onPick));
-//#endif
+        ScreenCompat.open(new FillBlockPickerScreen(this.screen, onPick));
     }
 
     private void openBlockConfig(int row) {
@@ -883,22 +823,10 @@ public class FillToolController {
         Consumer<BlockState> onConfirm =
                 state -> {
                     setRowState(row, state);
-//#if MC < 260200
-                    this.mc.setScreen(this.screen);
-//#elseif MC == 260200
-                    //$$ this.mc.setScreenAndShow(this.screen);
-//#else
-                    //$$ this.mc.gui.setScreen(this.screen);
-//#endif
+                    ScreenCompat.open(this.screen);
                 };
         this.screen.beginInternalScreenSwitch();
-//#if MC < 260200
-        this.mc.setScreen(new FillBlockStateConfigScreen(this.screen, initial, onConfirm));
-//#elseif MC == 260200
-        //$$ this.mc.setScreenAndShow(new FillBlockStateConfigScreen(this.screen, initial, onConfirm));
-//#else
-        //$$ this.mc.gui.setScreen(new FillBlockStateConfigScreen(this.screen, initial, onConfirm));
-//#endif
+        ScreenCompat.open(new FillBlockStateConfigScreen(this.screen, initial, onConfirm));
     }
 
     private void drawTooltip(PreviewOverlay overlay, String text, int mouseX, int mouseY) {

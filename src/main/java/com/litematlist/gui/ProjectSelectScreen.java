@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.systems.RenderSystem;
@@ -15,11 +16,6 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
@@ -28,6 +24,8 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC == 12104
 //$$ import net.minecraft.client.renderer.RenderType;
 //#elseif MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 //#if MC == 260400
@@ -59,11 +57,9 @@ import net.minecraft.resources.ResourceLocation;
 //#endif
 import java.util.List;
 
-//#if MC >= 12101
 /**
  * 选择项目文件夹界面 —— 将材料列表移动到某个项目中。
  */
-//#endif
 public class ProjectSelectScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -121,11 +117,7 @@ public class ProjectSelectScreen extends GuiBase {
                                 MaterialListScreen.moveToProject(
                                         entryIndex, projects.get(selectedIdx).name());
                             }
-//#if MC < 260102
-                            Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+                            ScreenCompat.open(new MaterialListScreen());
                         });
 
         ButtonGeneric cancelBtn =
@@ -134,13 +126,10 @@ public class ProjectSelectScreen extends GuiBase {
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
                 cancelBtn,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (b, mb) -> Minecraft.getInstance().setScreen(new MaterialListScreen()));
+                (IButtonActionListener) (b, mb) -> ScreenCompat.open(new MaterialListScreen()));
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -152,14 +141,7 @@ public class ProjectSelectScreen extends GuiBase {
         this.renderBackground(drawContext, mouseX, mouseY, partialTicks);
 //#elseif MC == 12001
         //$$ this.renderBackground(drawContext);
-//#elseif MC >= 260102
-                        //$$ (b, mb) ->
-                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen()));
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400
@@ -176,19 +158,11 @@ public class ProjectSelectScreen extends GuiBase {
 //#elseif MC == 260400
         //$$ this.extractBackground(gfx);
 //#endif
-//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12104 && MC != 12111
-
-//#endif
         int maxIdx = Math.min(projects.size(), scrollOffset + visibleRows);
         int listBottom = LIST_TOP + visibleRows * ROW_HEIGHT;
-//#if MC == 12101 || MC == 12110 || MC >= 260102
-
-//#endif
-//#if MC != 260200
         // 列表底色与「已上传」标红必须绘制在 super.render 之前：
         // MaLib 的 super.render 会叠加整屏 0xB0000000 遮罩（主界面已上传标红同样经此压暗），
         // 若标红画在 super.render 之后则亮度偏高，与主界面不一致。
-//#endif
 //#if MC >= 12001 && MC < 260102
         drawContext.fill(8, LIST_TOP - 2, this.width - 8, listBottom + 2, 0x40000000);
 //#elseif MC < 12001
@@ -229,9 +203,6 @@ public class ProjectSelectScreen extends GuiBase {
                 //$$ this.width / 2 - this.font.width(this.centerTitle) / 2,
                 //$$ 12,
                 //$$ 0xFFFFFFFF);
-//#endif
-//#if MC == 12101 || MC == 12110
-
 //#endif
 //#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
@@ -418,7 +389,7 @@ public class ProjectSelectScreen extends GuiBase {
     //$$ @Override
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-            //$$ Minecraft.getInstance().setScreen(new MaterialListScreen());
+            //$$ ScreenCompat.open(new MaterialListScreen());
             //$$ return true;
         //$$ }
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);
@@ -444,7 +415,6 @@ public class ProjectSelectScreen extends GuiBase {
 //#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
-            Minecraft.getInstance().setScreen(new MaterialListScreen());
 //#elseif MC >= 260102
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
@@ -453,10 +423,8 @@ public class ProjectSelectScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
 //#if MC >= 12110
+            ScreenCompat.open(new MaterialListScreen());
             return true;
         }
 //#endif

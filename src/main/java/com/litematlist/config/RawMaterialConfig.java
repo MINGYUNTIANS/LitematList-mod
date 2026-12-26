@@ -42,15 +42,9 @@ import java.util.Set;
 
 public class RawMaterialConfig {
 
-//#if MC >= 12101
     /**
-     * 配方类型配置：每个配方类型有名称、映射的 RecipeBookUtils.Type 列表、启用状态。
+     * 配方类型配置：每个配方类型有名称、映射的 String 列表、启用状态。
      */
-//#else
-    //$$ /**
-     //$$ * 配方类型配置：每个配方类型有名称、映射的 String 列表、启用状态。
-     //$$ */
-//#endif
     public static class RecipeTypeConfig {
         public final String key;
 //#if MC >= 12101
@@ -258,9 +252,7 @@ public class RawMaterialConfig {
                     Items.RESIN_CLUMP,
 //#endif
                     Items.LEATHER,
-//#if MC < 260102
                     // 糖（列入白名单，但因存在甘蔗/蜂蜜瓶两种配方而保留配方溯源与工作台图标切换）
-//#endif
                     Items.SUGAR,
                     // 新增：粘液块、蜂蜜块、箱子、铁砧、木炭（工作台和熔炉不在白名单中，可继续溯源至木板和圆石）
                     Items.SLIME_BLOCK,
@@ -325,9 +317,6 @@ public class RawMaterialConfig {
                     //$$ Items.DYE.green(),
                     //$$ Items.DYE.red(),
                     //$$ Items.DYE.black(),
-//#endif
-//#if MC >= 12001
-                    // 19种盔甲纹饰模板
 //#endif
 //#if MC != 11701
                     Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE,

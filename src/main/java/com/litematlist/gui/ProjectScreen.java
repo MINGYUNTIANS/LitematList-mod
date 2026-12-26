@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.preview.SchematicPreviewHelper;
 import com.litematlist.util.I18n;
@@ -10,16 +11,13 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 //#if MC >= 12110
@@ -37,11 +35,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-//#if MC >= 12101
 /**
  * 项目文件夹内部视图 —— 显示项目内的材料列表。
  */
-//#endif
 public class ProjectScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -160,13 +156,7 @@ public class ProjectScreen extends GuiBase {
         backBtn.setRenderDefaultBackground(true);
         this.addButton(
                 backBtn,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (b, mb) -> Minecraft.getInstance().setScreen(new MaterialListScreen()));
-//#else
-                        //$$ (b, mb) ->
-                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen()));
-//#endif
+                (IButtonActionListener) (b, mb) -> ScreenCompat.open(new MaterialListScreen()));
 
         createRowButtons();
     }
@@ -234,13 +224,8 @@ public class ProjectScreen extends GuiBase {
                         renameBtn,
                         (IButtonActionListener)
                                 (b, mb) ->
-                                        Minecraft.getInstance()
-//#if MC < 260102
-                                                .setScreen(
-//#else
-                                                //$$ .setScreenAndShow(
-//#endif
-                                                        new RenameScreen(this, idx, entry.name())));
+                                        ScreenCompat.open(
+                                                new RenameScreen(this, idx, entry.name())));
             }
 
             ButtonGeneric viewBtn =
@@ -256,14 +241,9 @@ public class ProjectScreen extends GuiBase {
                     viewBtn,
                     (IButtonActionListener)
                             (b, mb) ->
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(
-//#else
-                                            //$$ .setScreenAndShow(
-//#endif
-                                                    new MaterialDetailScreen(
-                                                            this, entry.name(), entry.filePath())));
+                                    ScreenCompat.open(
+                                            new MaterialDetailScreen(
+                                                    this, entry.name(), entry.filePath())));
 
             ButtonGeneric settingsBtn =
                     new ButtonGeneric(
@@ -279,14 +259,7 @@ public class ProjectScreen extends GuiBase {
             this.addButton(
                     settingsBtn,
                     (IButtonActionListener)
-                            (b, mb) ->
-                                    Minecraft.getInstance()
-//#if MC < 260102
-                                            .setScreen(new MaterialConfigScreen(this, entry)));
-//#else
-                                            //$$ .setScreenAndShow(
-                                                    //$$ new MaterialConfigScreen(this, entry)));
-//#endif
+                            (b, mb) -> ScreenCompat.open(new MaterialConfigScreen(this, entry)));
 
             ButtonGeneric moveOutBtn =
                     new ButtonGeneric(
@@ -303,22 +276,14 @@ public class ProjectScreen extends GuiBase {
                     (IButtonActionListener)
                             (b, mb) -> {
                                 MaterialListScreen.moveOutOfProject(idx3);
-//#if MC >= 12101
-                                // 刷新当前项目视图，留在文件夹中
-//#else
-//$$
-//#endif
                                 List<MaterialListScreen.LoadedEntry> updated =
                                         MaterialListScreen.getProjectEntries(projectId);
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(new ProjectScreen(parent, projectId, updated));
+                                ScreenCompat.open(new ProjectScreen(parent, projectId, updated));
                             });
         }
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -347,16 +312,7 @@ public class ProjectScreen extends GuiBase {
     }
 
     private void drawHeader(GuiGraphics drawContext, int mouseX, int mouseY) {
-//#elseif MC >= 260102
-                                        //$$ .setScreenAndShow(
-                                                //$$ new ProjectScreen(parent, projectId, updated));
-                            //$$ });
-        //$$ }
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400
@@ -483,9 +439,6 @@ public class ProjectScreen extends GuiBase {
 //#endif
         }
 
-//#if MC >= 12101
-        // 鼠标悬停整行高亮（在按钮下方渲染）
-//#endif
         for (int i = scrollOffset; i < maxIdx; i++) {
             int rowY = LIST_TOP + (i - scrollOffset) * ROW_HEIGHT;
             if (mouseX >= 10
@@ -824,9 +777,6 @@ public class ProjectScreen extends GuiBase {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(new MaterialListScreen());
 //#else
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
@@ -835,9 +785,7 @@ public class ProjectScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+            ScreenCompat.open(new MaterialListScreen());
             return true;
         }
 //#if MC == 12110 || MC == 12111

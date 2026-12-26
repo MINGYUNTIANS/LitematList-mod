@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,17 +9,13 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
-
 public class ConfirmScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -52,11 +49,7 @@ public class ConfirmScreen extends GuiBase {
                 (IButtonActionListener)
                         (b, mb) -> {
                             onConfirm.run();
-//#if MC < 260102
-                            Minecraft.getInstance().setScreen(this.parent);
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-//#endif
+                            ScreenCompat.open(this.parent);
                         });
 
         ButtonGeneric cancelBtn =
@@ -64,13 +57,10 @@ public class ConfirmScreen extends GuiBase {
                         this.width / 2 + 5, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
+                cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.parent));
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -100,14 +90,7 @@ public class ConfirmScreen extends GuiBase {
         super.render(drawContext, mouseX, mouseY, partialTicks);
 
         drawContext.drawCenteredString(
-//#elseif MC >= 260102
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400

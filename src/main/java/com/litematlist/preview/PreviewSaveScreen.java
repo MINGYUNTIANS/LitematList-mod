@@ -1,5 +1,6 @@
 package com.litematlist.preview;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,39 +9,22 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
-//#elseif MC >= 260102 && MC < 260400
+//#elseif MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
+//#endif
+//#if MC >= 260102 && MC < 260400
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 //#if MC >= 12110 && MC < 260400
 import net.minecraft.client.input.KeyEvent;
 //#endif
-//#if MC != 260400
-
-//#endif
-//#if MC < 260102
 /**
  * 退出 3D 预览时的保存确认界面。
  * 保存 / 不保存 / 取消（取消返回 3D 预览继续编辑）。
  */
-//#elseif MC >= 260102 && MC < 260400
-//$$ /**
- //$$ * 退出 3D 预览时的保存确认界面（26.x）。
- //$$ * 保存 / 不保存 / 取消（取消返回 3D 预览继续编辑）。
- //$$ */
-//#else
-//$$
-//$$ /**
- //$$ * 退出 3D 预览时的保存确认界面。
- //$$ * 使用 MaLib 的 ButtonGeneric（原版按钮贴图）以避免自绘按钮在不同版本下材质异常。
- //$$ */
-//#endif
 public class PreviewSaveScreen extends GuiBase {
 
     private final GuiSchematicPreviewFullscreen previewScreen;
@@ -88,13 +72,10 @@ public class PreviewSaveScreen extends GuiBase {
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
                 cancelBtn,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (b, mb) -> Minecraft.getInstance().setScreen(this.previewScreen));
+                (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.previewScreen));
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -113,19 +94,11 @@ public class PreviewSaveScreen extends GuiBase {
 //#if MC < 260102
 
 //#elseif MC == 260400
-                        //$$ (b, mb) -> Minecraft.getInstance().gui.setScreen(this.previewScreen));
-    //$$ }
-//$$
-    //$$ @Override
     //$$ protected void drawContents(GuiContext ctx) {
 //#endif
 //#if MC < 260102 || MC == 260400
         String message =
 //#else
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.previewScreen));
-    //$$ }
-//$$
-    //$$ @Override
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
         //$$ GuiContext ctx = GuiContext.fromGuiGraphics(gfx);
@@ -171,9 +144,6 @@ public class PreviewSaveScreen extends GuiBase {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) { // ESC = 取消，回到预览继续编辑
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(this.previewScreen);
 //#elseif MC >= 260102 && MC < 260400
     //$$ }
 //$$
@@ -185,10 +155,8 @@ public class PreviewSaveScreen extends GuiBase {
 //#elseif MC == 260300
         //$$ if (event.key() == PreviewKeyCodes.ESCAPE) { // 26.3 SDL scancode：ESC = 取消，回到预览继续编辑
 //#endif
-//#if MC >= 260102 && MC < 260400
-            //$$ Minecraft.getInstance().setScreenAndShow(this.previewScreen);
-//#endif
 //#if MC != 260400
+            ScreenCompat.open(this.previewScreen);
             return true;
         }
 //#endif
@@ -205,11 +173,7 @@ public class PreviewSaveScreen extends GuiBase {
     //$$ @Override
     //$$ public void onClose() {
         //$$ // ESC = 取消，回到预览继续编辑
-//#endif
-//#if MC >= 260102 && MC < 260400
-        //$$ Minecraft.getInstance().setScreenAndShow(this.previewScreen);
-//#elseif MC == 260400
-        //$$ Minecraft.getInstance().gui.setScreen(this.previewScreen);
+        //$$ ScreenCompat.open(this.previewScreen);
 //#endif
     }
 }

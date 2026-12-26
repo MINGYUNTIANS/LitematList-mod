@@ -39,12 +39,7 @@ public class LitematListAPI {
     static List<MaterialItem> snapshot(MaterialListScreen.LoadedEntry entry, boolean includeWorld) {
         List<MaterialEntry> materials = UploadedMaterials.read(entry);
         if (materials.isEmpty()) return List.of();
-        UploadInventory<Item, ItemStack> inventory =
-//#if MC >= 12101
-                new UploadInventory<>(ItemStack::isSameItemSameComponents);
-//#else
-                //$$ new UploadInventory<>(ItemStack::isSameItemSameTags);
-//#endif
+        var inventory = newInventory();
         addInventory(inventory);
         if (includeWorld) {
             for (var container : PcaContainerAPI.getContainerItemsDetailed()) {
@@ -53,6 +48,19 @@ public class LitematListAPI {
             }
         }
 
+        return allocate(materials, inventory);
+    }
+
+    static UploadInventory<Item, ItemStack> newInventory() {
+//#if MC >= 12101
+        return new UploadInventory<>(ItemStack::isSameItemSameComponents);
+//#else
+        //$$ return new UploadInventory<>(ItemStack::isSameItemSameTags);
+//#endif
+    }
+
+    static List<MaterialItem> allocate(
+            List<MaterialEntry> materials, UploadInventory<Item, ItemStack> inventory) {
         // 精确项先分配，普通项只能使用剩余库存。返回顺序仍跟随清单。
         int[] missing = new int[materials.size()];
         for (int i = 0; i < materials.size(); i++) {

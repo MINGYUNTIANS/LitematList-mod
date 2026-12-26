@@ -72,9 +72,6 @@ import org.jetbrains.annotations.Nullable;
 //#if MC >= 12106
 import org.joml.Matrix3x2f;
 //#endif
-//#if MC >= 11904 && MC < 260102
-
-//#endif
 //#if MC < 260102
 /**
  * 全屏预览的 2D 覆盖层绘制抽象：屏蔽各版本 GUI 绘制 API 差异。

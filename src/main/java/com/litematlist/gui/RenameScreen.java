@@ -1,6 +1,7 @@
 package com.litematlist.gui;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -141,43 +142,25 @@ public class RenameScreen extends GuiBase {
                 new ButtonGeneric(
                         this.width / 2 + 5, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private void confirmRename() {
         String newName = this.textField.getValue().trim();
         if (newName.isEmpty()) return;
         if (newName.equals(currentName)) {
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return;
         }
         if (onRename != null) {
             onRename.accept(newName);
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return;
         }
         // 阻止重命名为保留名称（项目文件夹）：rawmaterials / project / treetable
         if ("rawmaterials".equalsIgnoreCase(newName)
                 || "project".equalsIgnoreCase(newName)
                 || "treetable".equalsIgnoreCase(newName)) {
-//#if MC < 260102
-
-//#endif
             if (entryIndex >= 0 && entryIndex < MaterialListScreen.getLoadedEntries().size()) {
                 MaterialListScreen.LoadedEntry cur =
                         MaterialListScreen.getLoadedEntries().get(entryIndex);
@@ -248,26 +231,17 @@ public class RenameScreen extends GuiBase {
         }
         duplicateName = false;
         MaterialListScreen.renameEntry(this.entryIndex, newName);
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(parent);
+        ScreenCompat.open(parent);
     }
 
     @Override
-//#endif
 //#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#else
-        //$$ Minecraft.getInstance().setScreenAndShow(parent);
-    //$$ }
-//$$
-    //$$ @Override
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
 //#if MC >= 260102 && MC < 260300
@@ -275,9 +249,7 @@ public class RenameScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC < 12110
@@ -370,11 +342,6 @@ public class RenameScreen extends GuiBase {
             }
         }
 
-//#if MC < 260102
-        // 输入框只注册为 selectable，需要手动渲染（含边框、文字、光标与滚动）
-//#else
-        //$$ // 输入框自身绘制边框、文字、光标与滚动
-//#endif
         if (this.textField != null) {
 //#if MC >= 12001 && MC < 260102
             this.textField.render(drawContext, mouseX, mouseY, partialTicks);

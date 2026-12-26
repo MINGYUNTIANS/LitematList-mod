@@ -72,13 +72,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-//#if MC >= 12101
 /**
  * 读取和解析 .litematic 文件，提取方块状态并统计每种方块对应的物品及数量。
  * 参照 Litematica 0.24.9 的 LitematicaSchematic 源码实现。
  * 支持 Litematica 原生格式（long[] BlockStates）和 Sponge 格式（byte[] BlockData）。
  */
-//#endif
 public class LitematicReader {
 
     public record MaterialEntry(
@@ -373,13 +371,11 @@ public class LitematicReader {
         return true;
     }
 
-//#if MC >= 12101
     /**
      * 从文件路径加载材料列表。
      * 解析结果按「文件修改时间」缓存，供注入/HUD/界面共享，
      * 避免同一次刷新流程中对同一份大原理图反复解析（防大量数据流/卡顿）。
      */
-//#endif
     public static List<MaterialEntry> loadMaterialList(Path filePath) {
         return loadMaterialList(filePath, null);
 //#if MC < 12101
@@ -430,14 +426,7 @@ public class LitematicReader {
         return result;
     }
 
-//#if MC >= 12101
-    /**
-     * 清空解析缓存。当「是否计算容器数据」等全局解析设置变化时调用，
-     * 强制下次加载按新设置重新解析。
-     */
-//#else
-    //$$ /** 清空解析缓存，供「是否计算容器数据」等全局解析设置变化时强制重新解析。 */
-//#endif
+    /** 清空解析缓存，供「是否计算容器数据」等全局解析设置变化时强制重新解析。 */
     public static void clearParseCache() {
         PARSE_CACHE.clear();
     }
@@ -598,9 +587,7 @@ public class LitematicReader {
             }
         }
 
-//#if MC >= 12101
         // 尝试 Sponge v1/v2 的调色板和方块数据
-//#endif
         if (regionCount == 0 && rootTag.contains("Palette") && rootTag.contains("BlockData")) {
 
             try {
@@ -722,12 +709,10 @@ public class LitematicReader {
         }
     }
 
-//#if MC >= 260102
-    //$$ /**
-     //$$ * 流体源头等级属性：从水方块默认状态解析一次，避免硬编码属性名。
-     //$$ * level 值为 0 时代表静水/静岩浆源头。
-     //$$ */
-//#endif
+    /**
+     * 流体源头等级属性：从水方块默认状态解析一次，避免硬编码属性名。
+     * level 值为 0 时代表静水/静岩浆源头。
+     */
 //#if MC >= 12101
     private static final IntegerProperty FLUID_LEVEL_PROPERTY = findFluidLevelProperty();
 
@@ -741,23 +726,13 @@ public class LitematicReader {
     }
 
 //#endif
-//#if MC >= 12101 && MC < 260102
     /**
-     * 流体与含水方块的额外统计（均属「建筑材料」，受「是否计算建筑材料」门控）：
+     * 流体与含水方块的额外统计（均属「建筑材料」）：
      * - 水源头 / 岩浆源头（level=0）→ 水桶 / 岩浆桶
      * - 细雪 → 细雪桶
      * - 炼药锅只要含液体（哪怕不满）→ 对应一桶（水 / 岩浆 / 细雪）
      * - 含水方块 → 额外记一个水桶
      */
-//#elseif MC >= 260102
-    //$$ /**
-     //$$ * 流体与含水方块的额外统计（均属「建筑材料」）：
-     //$$ * - 水源头 / 岩浆源头（level=0）→ 水桶 / 岩浆桶
-     //$$ * - 细雪 → 细雪桶
-     //$$ * - 炼药锅只要含液体（哪怕不满）→ 对应一桶（水 / 岩浆 / 细雪）
-     //$$ * - 含水方块 → 额外记一个水桶
-     //$$ */
-//#endif
 //#if MC >= 12101
     private static void countFluidSources(
             BlockState state, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
@@ -828,21 +803,11 @@ public class LitematicReader {
     }
 
 //#endif
-//#if MC == 12110
     /**
      * 方块实际消耗/掉落的物品份数：海泡菜（pickles）、蜡烛含16色（candles）、
      * 粉色花瓣（flower_amount）、海龟蛋（eggs）等「一格内可堆叠多份」的方块按 state 数量属性计
      * （如 pickles=4 建造需 4 个海泡菜、掉落也是 4 个），其余方块固定为 1。
-     * <p>门/床/高花等「一件物品占上下两格」的方块只在下半格计 1（上半格计 0，否则会被算成两件）；
-     * 双半砖（slab type=double）一格内实为两块半砖，按 2 计。
      */
-//#else
-    //$$ /**
-     //$$ * 方块实际消耗/掉落的物品份数：海泡菜（pickles）、蜡烛含16色（candles）、
-     //$$ * 粉色花瓣（flower_amount）、海龟蛋（eggs）等「一格内可堆叠多份」的方块按 state 数量属性计
-     //$$ * （如 pickles=4 建造需 4 个海泡菜、掉落也是 4 个），其余方块固定为 1。
-     //$$ */
-//#endif
     private static int getBlockStateItemCount(BlockState state) {
         if (state.hasProperty(BlockStateProperties.PICKLES)) {
             return state.getValue(BlockStateProperties.PICKLES);
@@ -879,24 +844,13 @@ public class LitematicReader {
         if (segments > 0) {
             return segments;
         }
-//#if MC == 12110
-        // 门/高花（大花等）：同一件物品占据上下两格，只统计下半格
-//#elseif MC < 12110
-        //$$ // 门/床/高花：同一件物品占据上下两格，只统计下半格
-//#else
-        //$$ // 门/高花：同一件物品占据上下两格，只统计下半格
-//#endif
+        // 门/高花：同一件物品占据上下两格，只统计下半格
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
             return state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER
                     ? 1
                     : 0;
         }
-//#if MC >= 12110
-        // 床：一张床由尾/头两格构成（part=foot/head），只统计尾端一格，避免一张床被计为两张；
-        // 26.3 新增的麦秆床同属床类、带同样的 part 属性，走本分支
-//#else
-        //$$ // 床：一张床由尾/头两格构成（part=foot/head），只统计尾端一格，避免一张床被计为两张
-//#endif
+        // 床：一张床由尾/头两格构成（part=foot/head），只统计尾端一格，避免一张床被计为两张
         String bedPart = getEnumStateConstant(state, "part");
         if ("FOOT".equals(bedPart)) {
             return 1;
@@ -973,19 +927,9 @@ public class LitematicReader {
         }
     }
 
-//#if MC < 260102
     /**
-     * 解析 Sponge 格式（byte[] BlockData + NbtCompound Palette）。
+     * 解析 Sponge 格式（byte[] CompoundTag Palette）。
      */
-//#elseif MC == 260102
-    //$$ /**
-     //$$ * 解析 Sponge 格式（byte[] BlockData + CompoundTag Palette）。
-     //$$ */
-//#else
-    //$$ /**
-     //$$ * 解析 Sponge 格式（byte[] CompoundTag Palette）。
-     //$$ */
-//#endif
     private static void parseSpongeFormat(
             CompoundTag rootTag,
             MaterialSink buildingSink,
@@ -1016,7 +960,7 @@ public class LitematicReader {
         int totalBlocks = SchematicBlocks.volume(width, height, length);
 
 //#if MC >= 12101 && MC < 260102
-        // 读取 Palette（NbtCompound 格式，key=blockStateString, value=index）
+        // 读取 Palette（CompoundTag 格式，key=blockStateString, value=index）
 //#elseif MC < 12101
         //$$ CompoundTag palette;
         //$$ if (rootTag.contains("Palette", Tag.TAG_COMPOUND)) {
@@ -1043,9 +987,7 @@ public class LitematicReader {
         //$$ int paletteSize = palette.getAllKeys().size();
 //#endif
 
-//#if MC >= 12101
         // 解析调色板：index -> BlockState
-//#endif
         List<BlockState> paletteStates = new ArrayList<>(paletteSize);
         for (int i = 0; i < paletteSize; i++) {
             paletteStates.add(Blocks.AIR.defaultBlockState());
@@ -1324,7 +1266,7 @@ public class LitematicReader {
                 failedEntries++;
                 LitematListMod.LOGGER.warn(
 //#if MC < 260102
-                        "调色板条目 #{} 不是 NbtCompound，类型: {}",
+                        "调色板条目 #{} 不是 CompoundTag，类型: {}",
 //#else
                         //$$ "调色板条目 #{} 不是 CompoundTag，类型: {}",
 //#endif
@@ -1430,38 +1372,19 @@ public class LitematicReader {
         // 「是否计算原理图实体」：特殊纹饰陶罐的瓦片数据同属方块实体数据，本开关也参与门控
         boolean calcSchematicEntities =
                 Configs.FeatureToggles.CALC_SCHEMATIC_ENTITIES.getBooleanValue();
-//#if MC >= 12101
-
-//#endif
         // 特殊纹饰陶罐预扫描：带非默认瓦片（非 brick）的陶罐，其方块本身以「含特殊瓦片的变种」
-//#if MC >= 12101 && MC < 260102
-        // 精确物品计入材料列表（ID 含 block_entity_data），而非普通陶罐方块。
-//#elseif MC < 12101
-        //$$ // 精确物品计入材料列表（ID 含 BlockEntityTag.sherds 瓦片），而非普通陶罐方块。
-//#else
-        //$$ // 精确物品计入材料列表（ID 含 pot_decorations），而非普通陶罐方块。
-//#endif
+        // 精确物品计入材料列表（ID 含 pot_decorations），而非普通陶罐方块。
         // 瓦片数据来自方块实体，故「是否计算原理图实体」「是否计算容器数据」任一项开启即解析。
         Map<String, ListTag> specialPots =
                 (calcContainerData || calcSchematicEntities)
                         ? collectSpecialDecoratedPots(
                                 region, "TileEntities", posX, posY, posZ, filter)
                         : Collections.emptyMap();
-//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111
-
-//#endif
         // 箱类方块状态表（区域相对坐标 "x,y,z" → 方块状态），供容器方块实体分类：
-//#if MC != 11701
-        // 1.21.9+ 箱子类方块实体的 id 统一为 minecraft:chest（含全部铜箱子），无法从 id 区分家族；
-//#else
-        //$$ // 箱子类方块实体的 id 可能统一化为 minecraft:chest，无法从 id 区分家族；
-//#endif
+        // 箱子类方块实体的 id 可能统一化为 minecraft:chest，无法从 id 区分家族；
         // 且方块状态的 type=left/right 是「属于大型箱子」的权威标记，孤立半箱也应判为大型箱子，
         // 不应依赖相邻方块判定（原理图状态墙等场景中半箱彼此并不相邻）。
         Map<String, BlockState> chestFamilyStates = new HashMap<>();
-//#if MC == 12104 || MC >= 12110
-
-//#endif
         int decodedBlocks = 0;
         int airCount = 0;
 
@@ -1490,13 +1413,7 @@ public class LitematicReader {
                         chestFamilyStates.put(
                                 (i % sx) + "," + (i / (sx * sz)) + "," + ((i / sx) % sz), state);
                     }
-//#if MC >= 12101 && MC < 260102
-                    // 特殊纹饰陶罐：以精确ID（含 block_entity_data.sherds）计入，不再按普通陶罐方块统计。
-//#elseif MC < 12101
-                    //$$ // 特殊纹饰陶罐：以精确ID（含 BlockEntityTag.sherds 瓦片）计入，不再按普通陶罐方块统计。
-//#else
-                    //$$ // 特殊纹饰陶罐：以精确ID计入，不再按普通陶罐方块统计。
-//#endif
+                    // 特殊纹饰陶罐：以精确ID计入，不再按普通陶罐方块统计。
                     // 方块索引 → 区域内相对坐标：x 最快、其次 z、最慢 y（与 BlockStates 位流一致）。
                     ListTag potSherds =
                             specialPots.get(
@@ -1898,9 +1815,7 @@ public class LitematicReader {
             case "minecraft:decorated_pot" -> "decoratedPot";
             case "minecraft:chiseled_bookshelf" -> "chiseledBookshelf";
             case "minecraft:lectern" -> "lectern";
-//#if MC >= 12001
             // 展示架（1.21.9+，各木种共用方块实体 id）与唱片机
-//#endif
             case "minecraft:shelf" -> "shelf";
             case "minecraft:jukebox" -> "jukebox";
             default -> null;
@@ -2149,32 +2064,13 @@ public class LitematicReader {
         return false;
     }
 
-//#if MC >= 12101 && MC < 260102
     /**
      * 把「带特殊瓦片的陶罐」以精确物品计入：ID 形如
      * {@code minecraft:decorated_pot[pot_decorations=["minecraft:flow_pottery_sherd",...]]}。
      * 1.20.5+ 起陶罐纹饰使用物品组件 {@code minecraft:pot_decorations}（瓦片 ID 列表），
      * 该组件驱动物品模型（按瓦片显示纹饰材质）与悬停提示（名称下方四行瓦片信息）；
-     * 旧实现用 {@code block_entity_data.sherds} 属方块实体数据，物品模型/提示均不识别，
-     * 故图标恒为无纹饰默认材质、悬停也无四行瓦片信息。
+     * 旧实现用 {@code block_entity_data.sherds} 属方块实体数据，物品模型/提示均不识别。
      */
-//#elseif MC < 12101
-    //$$ /**
-     //$$ * 把「带特殊瓦片的陶罐」以精确物品计入：本版本为物品 NBT 时代，陶罐纹饰存放于
-     //$$ * {@code tag.BlockEntityTag.sherds}（瓦片 ID 列表），物品模型与悬停提示均从该处读取；
-     //$$ * 精确ID 形如 {@code minecraft:decorated_pot{BlockEntityTag:{id:"minecraft:decorated_pot",
-     //$$ * sherds:["minecraft:flow_pottery_sherd",...]}}}。
-     //$$ * （1.20.5+ 起改为物品组件 {@code minecraft:pot_decorations}，本版本不适用。）
-     //$$ */
-//#else
-    //$$ /**
-     //$$ * 把「带特殊瓦片的陶罐」以精确物品计入：ID 形如
-     //$$ * {@code minecraft:decorated_pot[pot_decorations=["minecraft:flow_pottery_sherd",...]]}。
-     //$$ * 1.20.5+ 起陶罐纹饰使用物品组件 {@code minecraft:pot_decorations}（瓦片 ID 列表），
-     //$$ * 该组件驱动物品模型（按瓦片显示纹饰材质）与悬停提示（名称下方四行瓦片信息）；
-     //$$ * 旧实现用 {@code block_entity_data.sherds} 属方块实体数据，物品模型/提示均不识别。
-     //$$ */
-//#endif
     private static void addDecoratedPotExact(ListTag sherds, Map<String, ExactItem> exactItems) {
         if (exactItems == null) {
             return;
@@ -2277,18 +2173,10 @@ public class LitematicReader {
         return 0;
     }
 
-//#if MC >= 12001
     /**
-     * 唱片机：统计机内放入的唱片（归类为容器数据）。1.21+ 唱片内容保存在方块实体的
-     * RecordItem 复合标签中；为避免不同版本键名差异，依次尝试常见键名，
-     * 均未命中时回退为通用 Items 列表解析。返回计入的物品数。
+     * 唱片机：统计机内放入的唱片（归类为容器数据）。不同版本唱片内容键名不同，
+     * 依次尝试常见键名，均未命中时回退为通用 Items 列表解析。返回计入的物品数。
      */
-//#else
-    //$$ /**
-     //$$ * 唱片机：统计机内放入的唱片（归类为容器数据）。不同版本唱片内容键名不同，
-     //$$ * 依次尝试常见键名，均未命中时回退为通用 Items 列表解析。返回计入的物品数。
-     //$$ */
-//#endif
     private static int countJukeboxRecord(CompoundTag tileNbt, MaterialSink sink) {
         for (String key : new String[] {"RecordItem", "record_item", "Record"}) {
             Tag element = tileNbt.get(key);
@@ -2446,7 +2334,6 @@ public class LitematicReader {
     //$$ }
 //$$
 //#endif
-//#if MC >= 12101
     /**
      * 解析原理图 Region 中的实体列表（开关「是否计算原理图实体」开启时调用）。
      * 实体 "Pos" 为区域相对坐标（相对区域最小角，double 三元组），据此做渲染层过滤。
@@ -2460,7 +2347,6 @@ public class LitematicReader {
      * 容器实体（漏斗矿车、箱船、驴背箱子等）在「是否计算原理图实体容器数据」
      * 开启时统计其容器数据；盔甲架穿戴/手持的物品跟随本开关一并统计。
      */
-//#endif
     private static void parseEntityList(
             CompoundTag region,
             MaterialSink entitySink,
@@ -2649,7 +2535,6 @@ public class LitematicReader {
         return count;
     }
 
-//#if MC >= 12101 && MC < 260102
     /**
      * 解析物品内嵌容器中的物品（展示框内潜影盒/收纳袋、以及任意容器内的潜影盒/收纳袋等），
      * 归类为容器数据。兼容现代组件格式：潜影盒 {@code components."minecraft:container"}
@@ -2657,16 +2542,6 @@ public class LitematicReader {
      * 以及旧格式：物品携带的 {@code BlockEntityTag.Items} 或顶层 {@code Items}。
      * depth 用于限制嵌套容器递归深度（潜影盒内再套潜影盒等）。
      */
-//#elseif MC < 12101
-    //$$ /**
-     //$$ * 解析物品内嵌容器中的物品（展示框内潜影盒/收纳袋、以及任意容器内的潜影盒/收纳袋等），
-     //$$ * 归类为容器数据。兼容现代组件格式：潜影盒 {@code components."minecraft:container"}
-     //$$ * （{slot,item} 条目）、收纳袋 {@code components."minecraft:bundle_contents"}（物品条目列表）；
-     //$$ * 以及旧格式（本版本原生）：物品自定义数据在 {@code tag} 键内——
-     //$$ * 潜影盒/箱类 {@code tag.BlockEntityTag.Items}、收纳袋 {@code tag.Items}。
-     //$$ * depth 用于限制嵌套容器递归深度（潜影盒内再套潜影盒等）。
-     //$$ */
-//#endif
 //#if MC < 260102
     private static int parseItemEmbeddedContainer(CompoundTag itemTag, MaterialSink sink) {
         return parseItemEmbeddedContainer(itemTag, sink, 0);
@@ -2687,9 +2562,7 @@ public class LitematicReader {
         //$$ CompoundTag components = itemTag.getCompound("components");
         //$$ if (components.isEmpty() == false) {
 //#endif
-//#if MC < 260102
             // 潜影盒等容器组件：minecraft:container -> [{slot, item:{id,count,...}}, ...]
-//#endif
 //#if MC >= 12106 && MC < 260102
             Optional<ListTag> containerOpt = components.getList("minecraft:container");
             if (containerOpt.isPresent()) {
@@ -2776,9 +2649,7 @@ public class LitematicReader {
         }
         // 旧格式（1.20.4- 及更早）：物品自定义数据在 tag 键内——
 //#endif
-//#if MC < 260102
         // 潜影盒/箱类 tag.BlockEntityTag.Items、收纳袋 tag.Items
-//#endif
 //#if MC < 12101
         //$$ if (itemTag.contains("tag", Tag.TAG_COMPOUND)) {
             //$$ CompoundTag legacyTag = itemTag.getCompound("tag");
@@ -2923,9 +2794,7 @@ public class LitematicReader {
     //$$ }
 //$$
 //#endif
-//#if MC >= 260102
-    //$$ /** 读取 ListTag 中第 index 个数值元素（须为 NumericTag），失败返回 0。 */
-//#endif
+    /** 读取 ListTag 中第 index 个数值元素（须为 NumericTag），失败返回 0。 */
     private static double listNumber(Tag element) {
         if (element instanceof NumericTag number) {
 //#if MC >= 12106
@@ -3077,11 +2946,7 @@ public class LitematicReader {
             // 氧化级别 0-3 与是否涂蜡决定铜块变体
             int oxidation;
             boolean waxed;
-//#if MC != 11701
-            // 1.21.9+ 原版铜傀儡：weather_state 字符串枚举 + next_weather_age==-2 表示涂蜡
-//#else
-            //$$ // 原版铜傀儡：weather_state 字符串枚举 + next_weather_age==-2 表示涂蜡
-//#endif
+            // 原版铜傀儡：weather_state 字符串枚举 + next_weather_age==-2 表示涂蜡
 //#if MC >= 12106
             Optional<String> weatherStateOpt = entityTag.getString("weather_state");
             if (weatherStateOpt.isPresent()) {
@@ -3151,11 +3016,7 @@ public class LitematicReader {
         }
     }
 
-//#if MC != 260102
     /** 按 minecraft 命名空间从物品注册表取物品（不存在时为 AIR，由调用方忽略）。 */
-//#else
-    //$$ /** 按 minecraft 命名空间从物品注册表取物品（不存在时返回 AIR，由调用方忽略）。 */
-//#endif
     private static Item blockItem(String name) {
 //#if MC >= 12104 && MC < 12111
         return BuiltInRegistries.ITEM.getValue(ResourceLocation.tryParse("minecraft:" + name));
@@ -3253,23 +3114,13 @@ public class LitematicReader {
         return entityTag.contains("Items");
     }
 
-//#if MC >= 11904 && MC < 260102
     /**
      * 统计盔甲架穿戴/手持的物品并展开盔甲上的纹饰（纹饰锻造模板 + 镶嵌材质），
      * 返回计入的物品数。
-     * 1.21.10 存档使用新版 equipment 复合标签（feet/legs/chest/head/mainhand/offhand
+     * 新版存档使用 equipment 复合标签（feet/legs/chest/head/mainhand/offhand
      * 槽位，值为 {id, count, components} 物品），旧格式为 ArmorItems / HandItems 列表，
      * 两种格式均兼容。
      */
-//#else
-    //$$ /**
-     //$$ * 统计盔甲架穿戴/手持的物品并展开盔甲上的纹饰（纹饰锻造模板 + 镶嵌材质），
-     //$$ * 返回计入的物品数。
-     //$$ * 新版存档使用 equipment 复合标签（feet/legs/chest/head/mainhand/offhand
-     //$$ * 槽位，值为 {id, count, components} 物品），旧格式为 ArmorItems / HandItems 列表，
-     //$$ * 两种格式均兼容。
-     //$$ */
-//#endif
     private static int parseArmorStandItems(
             CompoundTag entityTag,
             Map<Item, Integer> itemCounts,
@@ -3645,9 +3496,6 @@ public class LitematicReader {
             inlineProps = blockName.substring(bracketIdx + 1, blockName.length() - 1);
             blockName = blockName.substring(0, bracketIdx);
         }
-//#if MC < 12110 || MC == 12111
-//$$
-//#endif
 //#if MC < 12111
         ResourceLocation blockId = ResourceLocation.tryParse(blockName);
 //#else
@@ -3666,9 +3514,6 @@ public class LitematicReader {
         //$$ Block block = BuiltInRegistries.BLOCK.get(blockId);
 //#else
         //$$ Block block = BuiltInRegistries.BLOCK.get(blockId).get().value();
-//#endif
-//#if MC >= 12101
-
 //#endif
         // 如果注册表返回 AIR 但方块名不是 air，尝试从物品注册表查找
         if (block == Blocks.AIR && !"minecraft:air".equals(blockName)) {

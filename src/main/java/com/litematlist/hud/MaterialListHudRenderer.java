@@ -170,14 +170,8 @@ public class MaterialListHudRenderer {
     private static int cachedMaxSuffixW = 0;
     private static int cachedFontSize = -1, cachedMaxLines = -1, cachedBgAlpha = -1;
     private static int cachedCurrentPage = -1;
-//#if MC < 260102
-
     /** 前移填补模式下当前实际渲染的条目下标（缓存，背包变化时重算） */
-//#endif
     private static int[] cachedVisibleIndices = new int[0];
-//#if MC < 260102
-
-//#endif
     private static boolean cachedForwardFill = false;
 
     /** 前移填补模式的「波纹」动画：条目下标 → 当前动画 Y 坐标 */
@@ -285,9 +279,6 @@ public class MaterialListHudRenderer {
             mergedTotals.merge(item, m.totalCount(), MaterialAmounts::add);
             mergedNames.putIfAbsent(item, getCachedName(item, m));
         }
-//#if MC == 12101 || MC == 12110 || MC >= 260102
-
-//#endif
         List<HudItem> allItems = new ArrayList<>();
         for (Map.Entry<Item, Integer> e : mergedTotals.entrySet()) {
             Item item = e.getKey();
@@ -759,12 +750,10 @@ public class MaterialListHudRenderer {
         return sb.append(')').toString();
     }
 
-//#if MC < 12001 || MC == 260102
-    //$$ /**
-     //$$ * 按颜色分段绘制 HUD 数量：
-     //$$ * 主数量保持红/绿，"(x盒,y组)"后缀中括号与逗号为白色、盒数为 #9542C1、组数为 #FFCA3A。
-     //$$ */
-//#endif
+    /**
+     * 按颜色分段绘制 HUD 数量：
+     * 主数量保持红/绿，"(x盒,y组)"后缀中括号与逗号为白色、盒数为 #9542C1、组数为 #FFCA3A。
+     */
 //#if MC >= 12101 && MC < 260102
     /**
      * 按颜色分段绘制 HUD 数量（整列左对齐，绿"0"与红色数字同起点）：
@@ -1285,14 +1274,8 @@ public class MaterialListHudRenderer {
 
         float itemScale = cachedIconSize / 16.0f;
         float fontScale = fontSize / 10.0f;
-//#if MC >= 12001
-
-//#endif
         // 图标等比缩放到与文字同高；文字按 fontScale 缩放，使「字号设置」真正生效，
         // 并继承游戏 GUI 缩放（HUD 绘制在 GUI 缩放坐标系中）→ 实际大小 = UI大小 × 字号倍率。
-//#if MC >= 260102
-//$$
-//#endif
         int visibleLine = 0;
         // 前移填补模式：条目目标行位置变化时平滑过渡（波纹前移/删除）
         float rowAnimFactor = 1.0f;
@@ -1334,9 +1317,6 @@ public class MaterialListHudRenderer {
 //#endif
                 continue;
             }
-//#if MC >= 12101
-
-//#endif
             if (itemScale == 1.0f) {
 //#if MC == 11701
                 //$$ Minecraft.getInstance().getItemRenderer().renderGuiItem(hi.stack, x + 2, lineY);
@@ -1358,9 +1338,6 @@ public class MaterialListHudRenderer {
                 //$$ drawScaledItem(gfx, hi.stack, x + 2, lineY, itemScale);
 //#endif
             }
-//#if MC >= 12101
-
-//#endif
             drawScaledText(
 //#if MC >= 12001 && MC < 260102
                     context,
@@ -1376,9 +1353,6 @@ public class MaterialListHudRenderer {
                     lineY + 1,
                     Configs.Colors.HUD_NAME.getIntegerValue(),
                     fontScale);
-//#if MC >= 12101
-
-//#endif
             // 数量起始 X：默认整列按最宽数量左对齐（保持原行为）；
             // 右侧锚点时红字统一右对齐到「HUD 右缘 - 盒/组最大宽度」，盒/组紧跟在红字右侧
             int countLeftX = x + cachedTotalW - 8 - cachedCountMaxW;
@@ -1398,9 +1372,7 @@ public class MaterialListHudRenderer {
         }
         if (rowStillVisible != null) forwardFillRowY.keySet().retainAll(rowStillVisible);
 
-//#if MC < 260102
         // 页码（前移填补模式下按缺失>0的条目数计算页数）
-//#endif
         {
             int pageY = y + 2 + maxLines * cachedLineHeight + 2;
             drawScaledText(

@@ -9,11 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-//#if MC < 260102
 /**
  * 根据配置开关禁用 Litematica 自带的材料列表 HUD 显示。
  */
-//#endif
 @Mixin(value = MaterialListHudRenderer.class, remap = false)
 public class MaterialListHudRendererMixin {
 

@@ -1,6 +1,7 @@
 package com.litematlist.mixin;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.MaterialListScreen;
 import com.litematlist.util.I18n;
 
@@ -8,8 +9,6 @@ import fi.dy.masa.litematica.gui.GuiMainMenu;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-
-import net.minecraft.client.Minecraft;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,11 +40,7 @@ public abstract class GuiMainMenuMixin extends GuiBase {
                     button,
                     (IButtonActionListener)
                             (btn, mouseButton) -> {
-//#if MC < 260102
-                                Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+                                ScreenCompat.open(new MaterialListScreen());
                             });
 
         } catch (Exception e) {

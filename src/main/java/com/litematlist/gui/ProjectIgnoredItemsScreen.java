@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.gui.ProjectSummaryScreen.MergedRow;
 import com.litematlist.gui.ProjectSummaryScreen.SourceEntry;
@@ -20,16 +21,16 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
+//#if MC == 11904
+//$$ import net.minecraft.client.Minecraft;
 //#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 //#if MC == 260400
@@ -76,12 +77,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-//#if MC >= 12101
 /**
  * 项目总材料列表的已忽略物品界面。
  * 支持多来源合并展开，取消忽略时同步到所有子列表。
  */
-//#endif
 public class ProjectIgnoredItemsScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -96,9 +95,6 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
     private int hoveredSubCount = -1; // 悬停子项的数量，用于tooltip
 //#else
     //$$ private int hoveredSubCount = -1;
-//#endif
-//#if MC < 260102
-
 //#endif
 //#if MC < 12111
     private static final ResourceLocation SEARCH_ICON =
@@ -272,12 +268,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
         backButton.setRenderDefaultBackground(true);
         this.addButton(
                 backButton,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (button, mouseButton) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                        //$$ (button, mouseButton) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+                (IButtonActionListener) (button, mouseButton) -> ScreenCompat.open(parent));
 
         ButtonGeneric clearAllBtn =
                 new ButtonGeneric(
@@ -330,9 +321,6 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 
     private List<IgnoredRow> getSortedRows() {
         List<IgnoredRow> sorted = new ArrayList<>(rows);
-//#if MC < 260102
-
-//#endif
         if (searchActive && !searchText.isEmpty()) {
             sorted.removeIf(r -> !r.name.toLowerCase().contains(searchText.toLowerCase()));
         }
@@ -351,11 +339,6 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             int rowY = cumulativeY;
 
             if (row.sources.size() > 1) {
-//#if MC >= 12101 && MC < 260102
-                // 多来源：展开时显示子项的取消忽略按钮
-//#elseif MC < 12101
-//$$
-//#endif
                 if (row.expanded) {
                     for (int j = 0; j < row.sources.size(); j++) {
                         SourceEntry src = row.sources.get(j);
@@ -583,9 +566,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
         //$$ RenderSystem.setShaderTexture(0, SEARCH_ICON);
         //$$ GuiComponent.blit(matrices, 10, 33, 0.0f, 0.0f, 14, 14, 14, 14);
 //#endif
-//#if MC >= 12101 && MC < 260102
         // 搜索图标（左置，不遮挡物品文字）
-//#endif
 //#if MC >= 12106 && MC < 260102
         drawContext.blit(
                 RenderPipelines.GUI_TEXTURED, SEARCH_ICON, 10, 33, 0.0f, 0.0f, 14, 14, 14, 14);
@@ -690,9 +671,6 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             //$$ this.font.drawShadow(
                     //$$ matrices, String.valueOf(row.totalCount), 200, rowY + 5, 0xFFFFFFFF);
 //#endif
-//#if MC < 260102
-
-//#endif
 //#if MC >= 12101 && MC < 260102
             // 展开/折叠图标（居中于普通非子项"取消忽略"按钮的中线）
 //#elseif MC >= 260102
@@ -702,9 +680,6 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //$$
 //#endif
             if (row.sources.size() > 1) {
-//#if MC < 12101
-//$$
-//#endif
 //#if MC >= 12101 && MC < 260102
                 // 非子项按钮: btnX = this.width - 120, width = 100, 中线 = this.width - 70
                 int expandX = this.width - 70 - EXPAND_ICON_SIZE / 2; // = this.width - 78
@@ -1048,9 +1023,6 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
                 cumulativeY += row.getRowHeight();
                 count++;
             }
-//#if MC < 260102
-
-//#endif
             if (Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
                 List<IgnoredRow> dragDisplay = getSortedRows();
 //#if MC >= 12101
@@ -1235,11 +1207,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
                 initGui();
                 return true;
             }
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {

@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 import com.litematlist.util.PinyinSearch;
 //#if MC < 12001
@@ -9,16 +10,14 @@ import com.litematlist.util.PinyinSearch;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
+//$$ import net.minecraft.client.Minecraft;
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
@@ -96,9 +95,6 @@ public class BlockPickerScreen extends GuiBase {
                 }
             }
         }
-//#if MC < 260102
-        // 按创造模式物品栏顺序排序（注册顺序）
-//#endif
 //#if MC >= 11904 && MC < 260102
         list.sort(Comparator.comparingInt(item -> BuiltInRegistries.ITEM.getId(item)));
 //#elseif MC == 11701
@@ -134,14 +130,7 @@ public class BlockPickerScreen extends GuiBase {
         int buttonY = this.height - 38;
         ButtonGeneric cancelBtn = new ButtonGeneric(this.width / 2 - 60, buttonY, 120, 20, "取消");
         cancelBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private void onSearchChanged(String text) {
@@ -149,9 +138,7 @@ public class BlockPickerScreen extends GuiBase {
         if (text.isEmpty()) {
             this.filteredBlocks = new ArrayList<>(allBlocks);
         } else {
-//#if MC != 260102
             // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
-//#endif
             this.filteredBlocks =
                     allBlocks.stream()
                             .filter(
@@ -394,11 +381,7 @@ public class BlockPickerScreen extends GuiBase {
 //#endif
             if (hoveredIdx >= 0 && hoveredIdx < filteredBlocks.size()) {
                 callback.accept(filteredBlocks.get(hoveredIdx));
-//#if MC < 260102
-                Minecraft.getInstance().setScreen(parent);
-//#else
-                //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+                ScreenCompat.open(parent);
                 return true;
             }
         }
@@ -442,9 +425,6 @@ public class BlockPickerScreen extends GuiBase {
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 //$$
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#else
     //$$ public boolean keyPressed(KeyEvent event) {
 //$$
@@ -454,9 +434,7 @@ public class BlockPickerScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
         if (this.searchField.isFocused()) {

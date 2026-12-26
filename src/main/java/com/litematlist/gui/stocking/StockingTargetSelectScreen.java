@@ -1,5 +1,6 @@
 package com.litematlist.gui.stocking;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.MaterialListScreen;
 import com.litematlist.stocking.StockingManager;
 import com.litematlist.stocking.StockingRegion;
@@ -17,7 +18,6 @@ import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 //#endif
 import fi.dy.masa.malilib.util.InfoUtils;
 
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
@@ -33,16 +33,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-//#if MC < 260102
 /**
  * 选择备货区域要添加到的材料列表或项目文件夹。
- * 交互与主界面的「添加至项目...」一致：选中后点确定。
  */
-//#else
-//$$ /**
- //$$ * 选择备货区域要添加到的材料列表或项目文件夹。
- //$$ */
-//#endif
 public class StockingTargetSelectScreen extends GuiBase {
 
     private static final int ROW_HEIGHT = 22;
@@ -93,25 +86,17 @@ public class StockingTargetSelectScreen extends GuiBase {
                                                 target.name()));
                                 parent.initGui();
                             }
-//#if MC < 260102
-                            Minecraft.getInstance().setScreen(parent);
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+                            ScreenCompat.open(parent);
                         });
 
         ButtonGeneric cancelBtn =
                 new ButtonGeneric(
                         this.width / 2 + 5, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
+        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -122,14 +107,7 @@ public class StockingTargetSelectScreen extends GuiBase {
         this.renderBackground(drawContext, mouseX, mouseY, partialTicks);
 //#elseif MC == 12001
         //$$ this.renderBackground(drawContext);
-//#elseif MC >= 260102
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400
@@ -334,9 +312,6 @@ public class StockingTargetSelectScreen extends GuiBase {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
 //#else
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
@@ -345,9 +320,7 @@ public class StockingTargetSelectScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

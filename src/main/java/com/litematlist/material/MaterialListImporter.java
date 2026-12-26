@@ -263,17 +263,7 @@ public class MaterialListImporter {
         return exactId.substring(0, end);
     }
 
-//#if MC >= 11904 && MC < 260102
     /** 用原版 ItemStringReader 将精确物品ID解码为 ItemStack（含数据组件）；失败返回 null。 */
-//#elseif MC == 11701
-    //$$ /** 用原版 ItemStringReader 将精确物品ID解码为 ItemStack（含 NBT）；失败返回 null。 */
-//#else
-    //$$ /**
-     //$$ * 用原版 ItemParser 将精确物品ID解码为 ItemStack（含数据组件）；失败返回 null。
-     //$$ * 26.x mojmap 对应 yarn 的 ItemStringReader：ItemParser(HolderLookup.Provider).parse(StringReader)
-     //$$ * 返回 ItemInput，再 createItemStack(int) 得到带组件的物品栈。
-     //$$ */
-//#endif
     private static ItemStack parseExactItemStack(String exactId) {
 //#if MC != 11701
         Minecraft client = Minecraft.getInstance();

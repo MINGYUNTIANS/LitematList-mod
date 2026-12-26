@@ -8,6 +8,7 @@ import com.litematlist.gui.MaterialDetailScreen;
 import com.litematlist.gui.ProjectSummaryScreen;
 import com.litematlist.hud.MaterialListHudRenderer;
 import com.litematlist.integration.MaterialListInjector;
+import com.litematlist.material.MaterialSourceLoader;
 import com.litematlist.schematic.LitematicaBridge;
 
 import net.minecraft.client.gui.screens.Screen;
@@ -51,18 +52,14 @@ public final class MaterialRefresh {
                     MaterialDataStore.restoreReplacementsSnapshot();
                 }
             }
-            if (needsRefresh) {
-                refresh();
-            } else if (toggle) {
-                MaterialListInjector.invalidateCaches();
-            }
+            if (needsRefresh || toggle) refresh();
         } catch (RuntimeException error) {
             LitematListMod.LOGGER.error("根据统计设置或渲染层刷新材料列表失败", error);
         }
     }
 
     private void refresh() {
-        MaterialListInjector.invalidateCaches();
+        MaterialSourceLoader.invalidateCaches();
         MaterialListInjector.clearInjection();
         MaterialListInjector.injectIfNeeded();
         MaterialListHudRenderer.forceRefreshHud();

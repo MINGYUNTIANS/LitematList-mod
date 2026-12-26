@@ -1,5 +1,6 @@
 package com.litematlist.hud;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.ConfirmScreen;
 import com.litematlist.gui.MaterialDataStore;
 import com.litematlist.gui.MaterialListScreen;
@@ -37,11 +38,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 //#endif
 
-//#if MC >= 12101
 /**
  * HUD 界面设置 —— 分两页：配置属性 + 拖拽位置。
  */
-//#endif
 public class HudConfigScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -233,26 +232,19 @@ public class HudConfigScreen extends GuiBase {
                 formatResetBtn,
                 (IButtonActionListener)
                         (b, mb) ->
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(
-//#else
-                                        //$$ .setScreenAndShow(
-//#endif
-                                                new ConfirmScreen(
-                                                        this,
-                                                        I18n.tr(
-                                                                "litematlist.hud.format.reset.title"),
-                                                        I18n.tr(
-                                                                "litematlist.hud.format.reset.message"),
-                                                        () -> {
-                                                            MaterialDataStore.persistedHudFormat =
-                                                                    MaterialListHudRenderer
-                                                                            .DEFAULT_HUD_FORMAT;
-                                                            MaterialDataStore.savePersistence();
+                                ScreenCompat.open(
+                                        new ConfirmScreen(
+                                                this,
+                                                I18n.tr("litematlist.hud.format.reset.title"),
+                                                I18n.tr("litematlist.hud.format.reset.message"),
+                                                () -> {
+                                                    MaterialDataStore.persistedHudFormat =
                                                             MaterialListHudRenderer
-                                                                    .recomputeCachedDimensions();
-                                                        })));
+                                                                    .DEFAULT_HUD_FORMAT;
+                                                    MaterialDataStore.savePersistence();
+                                                    MaterialListHudRenderer
+                                                            .recomputeCachedDimensions();
+                                                })));
 
         boxBtnLabel =
                 MaterialDataStore.persistedHudShowBox
@@ -334,9 +326,6 @@ public class HudConfigScreen extends GuiBase {
                             MaterialDataStore.savePersistence();
                             initGui();
                         });
-//#if MC >= 12001
-
-//#endif
         // HUD 校准位置（四状态循环）：决定【调整HUD位置】界面以哪个角为原点换算 HUD 位置
         anchorBtnLabel = I18n.tr(anchorLabelKey());
         anchorBtnW = this.font.width(I18n.tr("litematlist.hud.anchor.topleft")) + 16;
@@ -368,9 +357,6 @@ public class HudConfigScreen extends GuiBase {
                         });
 
         int buttonY = this.height - 38;
-//#if MC >= 12001
-
-//#endif
         // 显示HUD 开关（原在【上传区域】界面，现移入本界面，位于【盒(1728)】按钮上方同列）
         showHudBtnLabel =
                 MaterialDataStore.persistedHudVisible
@@ -433,9 +419,6 @@ public class HudConfigScreen extends GuiBase {
 
     private void initPositionPage() {
         int buttonY = this.height - 38;
-//#if MC < 12101
-//$$
-//#endif
         // 按当前配置重新计算 HUD 实际尺寸，保证判定边框与真实 HUD 一致
         MaterialListHudRenderer.recomputeCachedDimensions();
 
@@ -536,9 +519,6 @@ public class HudConfigScreen extends GuiBase {
 //#endif
 
         if (page == 0) {
-//#if MC < 12101
-//$$
-//#endif
 //#if MC >= 12101 && MC < 260102
             // 显式渲染输入框（GuiBase 可能不会自动渲染 vanilla Drawable 子控件）
 //#elseif MC < 12001
@@ -652,9 +632,6 @@ public class HudConfigScreen extends GuiBase {
                     showHudBtnY,
                     showHudBtnW,
                     MaterialDataStore.persistedHudVisible);
-//#if MC >= 12101
-
-//#endif
             // 校准位置按钮：白色文字（四状态选项，非开关）
             int anchorTextW = this.font.width(anchorBtnLabel);
 //#if MC >= 12001 && MC < 260102
@@ -720,9 +697,7 @@ public class HudConfigScreen extends GuiBase {
     }
 
 //#endif
-//#if MC >= 12101
     /** 根据当前 HUD 实际占用面积绘制预览框（无上传列表时用提示文字作为占位） */
-//#endif
 //#if MC >= 12001 && MC < 260102
     private void drawPreviewHud(GuiGraphics drawContext) {
 //#elseif MC >= 260102
@@ -741,21 +716,12 @@ public class HudConfigScreen extends GuiBase {
         int totalW, totalH;
 
         if (uploaded == null || hudItems.isEmpty()) {
-//#if MC >= 12101
-            // 无上传列表：用提示文字宽度估算
-//#else
-//$$
-//#endif
             String hint = I18n.tr(dragHintKey());
             int hintW = (int) (this.font.width(hint) * scale);
             totalW = hintW + 16;
             totalH = (int) (lineHeight + 4 + 8 * scale + 2);
         } else {
-//#if MC >= 12101
             // 使用 HUD 实际计算出的宽高（渲染器缓存），判定边框与真实文字范围一致
-//#else
-//$$
-//#endif
             totalW = MaterialListHudRenderer.getCachedTotalW();
             totalH = MaterialListHudRenderer.getCachedTotalH();
             if (totalW <= 0 || totalH <= 0) {
@@ -814,13 +780,9 @@ public class HudConfigScreen extends GuiBase {
                 tempHudX + totalW - 1, tempHudY, tempHudX + totalW, tempHudY + totalH, borderColor);
 //#endif
 
-//#if MC >= 12101 && MC < 260300
         // 提示文字（※ 标记锚点所在角；字体大小与HUD相同，支持换行）
-//#endif
-//#if MC >= 12101
         // 文字整体按锚点四角对齐：右侧锚点（右上/右下）每行右端贴框右侧；
         // 下侧锚点（左下/右下）文字块底部贴框下方（此前固定贴左上，与HUD实际位置不符）
-//#endif
         String hint = I18n.tr(dragHintKey());
         String[] lines = hint.split("\n");
         int anchor = MaterialDataStore.persistedHudAnchor;
@@ -1065,9 +1027,7 @@ public class HudConfigScreen extends GuiBase {
     }
 
     private int getPreviewBoxWidth() {
-//#if MC >= 12101
         // 优先使用 HUD 实际缓存宽度（与真实渲染完全一致）
-//#endif
         int cachedW = MaterialListHudRenderer.getCachedTotalW();
         if (cachedW > 0) return cachedW;
         int fontSize = MaterialDataStore.persistedHudFontSize;
@@ -1097,9 +1057,7 @@ public class HudConfigScreen extends GuiBase {
     }
 
     private int getPreviewBoxHeight() {
-//#if MC >= 12101
         // 优先使用 HUD 实际缓存高度（与真实渲染完全一致）
-//#endif
         int cachedH = MaterialListHudRenderer.getCachedTotalH();
         if (cachedH > 0) return cachedH;
         int fontSize = MaterialDataStore.persistedHudFontSize;
@@ -1229,10 +1187,6 @@ public class HudConfigScreen extends GuiBase {
     }
 
     private void goBack() {
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(parent);
-//#else
-        //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+        ScreenCompat.open(parent);
     }
 }

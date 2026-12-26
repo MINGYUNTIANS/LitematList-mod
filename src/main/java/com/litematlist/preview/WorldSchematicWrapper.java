@@ -193,11 +193,9 @@ import java.util.function.BooleanSupplier;
 //#endif
 import java.util.function.Supplier;
 
-//#if MC == 11701
-//$$ /**
- //$$ * 只读的原理图世界包装器（搬自 SchematicPreview，适配 1.17.1 的 World 构造与抽象方法）。
- //$$ */
-//#endif
+/**
+ * 只读的原理图世界包装器（搬自 SchematicPreview，适配 1.17.1 的 World 构造与抽象方法）。
+ */
 //#if MC < 260102
 public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     @Override
@@ -333,13 +331,8 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
 //#else
                     //$$ // 注意：litematica 不同版本 getBlockEntityMapForRegion 的返回值类型不一致
 //#endif
-//#if MC == 12111
-                    //$$ // （旧版是原版 NbtCompound，新版是 malilib 的 CompoundData）。
-                    //$$ // 以 raw Map 接收可避免编译期泛型在 lambda 字节码里插入到 NbtCompound 的强制转换
-//#elseif MC == 260102
-                    //$$ // （旧版是原版 CompoundTag，新版是 malilib 的 CompoundData）。
-                    //$$ // 以 raw Map 接收可避免编译期泛型在 lambda 字节码里插入到 CompoundTag 的强制转换
-//#endif
+                    // （旧版是原版 CompoundTag，新版是 malilib 的 CompoundData）。
+                    // 以 raw Map 接收可避免编译期泛型在 lambda 字节码里插入到 CompoundTag 的强制转换
 //#if MC >= 12111 && MC < 260200
                     //$$ // （编译依赖签名与实际运行模组不一致时会在此处抛 ClassCastException），
                     //$$ // 再在 toVanillaTag 里按运行时真实类型做转换，兼容两种模组版本。
@@ -534,16 +527,12 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         return renderPos.offset(areasOrigin);
     }
 
-//#if MC < 260102
     /** 原理图文件坐标 → 渲染空间坐标（选区/点选输入时使用） */
-//#endif
     public BlockPos toRenderPos(BlockPos schematicPos) {
         return schematicPos.subtract(areasOrigin);
     }
 
-//#if MC < 260102
     /** 指定轴向的文件原点坐标（预览内层级数值换算为文件坐标时使用） */
-//#endif
     public int getAreasOrigin(int axis) {
         return switch (axis) {
             case 0 -> areasOrigin.getX();
@@ -756,18 +745,10 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         return x < 0 || x >= size.getX() || y < 0 || y >= size.getY() || z < 0 || z >= size.getZ();
     }
 
-//#if MC != 11701
     /**
      * 层级过滤：把渲染空间坐标（file - areasOrigin）加上 areasOrigin 换算为原理图文件坐标后，
      * 判断该坐标是否在「同步投影渲染层」过滤区间之外。
-     * 范围外一律视为 AIR，这样邻居面剔除会自然让切割处的面显示出来（切面不再破洞）。
      */
-//#else
-    //$$ /**
-     //$$ * 层级过滤：把渲染空间坐标（file - areasOrigin）加上 areasOrigin 换算为原理图文件坐标后，
-     //$$ * 判断该坐标是否在「同步投影渲染层」过滤区间之外。
-     //$$ */
-//#endif
     private boolean isFilteredOut(BlockPos renderPos) {
         if (layerFilter == null) {
             return false;

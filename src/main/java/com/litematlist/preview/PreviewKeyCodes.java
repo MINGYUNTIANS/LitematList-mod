@@ -2,12 +2,10 @@
 //$$ package com.litematlist.preview;
 //$$
 //#endif
-//#if MC >= 260102 && MC < 260300
-//$$ /**
- //$$ * 26.x 键盘常量：26.1.2/26.2 使用 GLFW 键码，26.3 使用 SDL 键码。
- //$$ * 26.3 有同名覆盖文件提供 SDL 值。
- //$$ */
-//#endif
+/**
+ * 26.x 键盘常量：26.1.2/26.2 使用 GLFW 键码，26.3 使用 SDL 键码。
+ * 26.3 有同名覆盖文件提供 SDL 值。
+ */
 //#if MC >= 260102
 //$$ final class PreviewKeyCodes {
 //$$

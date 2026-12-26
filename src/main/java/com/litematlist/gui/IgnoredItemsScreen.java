@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.hud.MaterialListHudRenderer;
 import com.litematlist.util.I18n;
@@ -17,16 +18,16 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
+//#if MC == 11904
+//$$ import net.minecraft.client.Minecraft;
 //#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 //#if MC == 260400
@@ -78,12 +79,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-//#if MC >= 12101
 /**
  * 已忽略物品列表界面。
  * 支持搜索筛选、按名称/总计排序、拖拽重排。
  */
-//#endif
 public class IgnoredItemsScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -195,12 +194,7 @@ public class IgnoredItemsScreen extends GuiBase {
         backButton.setRenderDefaultBackground(true);
         this.addButton(
                 backButton,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (button, mouseButton) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                        //$$ (button, mouseButton) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+                (IButtonActionListener) (button, mouseButton) -> ScreenCompat.open(parent));
 
         ButtonGeneric clearAllBtn =
                 new ButtonGeneric(
@@ -216,11 +210,7 @@ public class IgnoredItemsScreen extends GuiBase {
                         (b, mb) -> {
                             ignoredSet.clear();
                             ignoredList.clear();
-//#if MC >= 12101
-
-//#else
-                            //$$ // Also clear persisted data
-//#endif
+                            // Also clear persisted data
                             Set<String> persisted =
                                     MaterialDataStore.rawMaterialIgnored.get(pathKey);
                             if (persisted != null) {
@@ -236,18 +226,10 @@ public class IgnoredItemsScreen extends GuiBase {
                             // 立刻通知 HUD：清除全部忽略后所有材料恢复显示（与单行取消忽略同路径）。
                             // 必须用 forceRefreshHud 绕过 200ms 冷却，否则紧跟在其它刷新之后时会被吞掉。
                             MaterialListHudRenderer.forceRefreshHud();
-//#if MC >= 12101
                             // 清除缓存的原材料分析数据，下次打开时重新分析
-//#else
-                            //$$ // Clear cached raw material analysis data, re-analyze next time
-//#endif
                             MaterialDataStore.rawMaterials.remove(pathKey);
                             MaterialDataStore.rawMaterialRedundancy.remove(pathKey);
-//#if MC >= 12101
-
-//#else
-                            //$$ // Notify raw material list to refresh
-//#endif
+                            // Notify raw material list to refresh
                             if (parent instanceof RawMaterialScreen rawScreen) {
                                 rawScreen.rebuildRows();
                             }
@@ -318,11 +300,7 @@ public class IgnoredItemsScreen extends GuiBase {
                                 if (persisted != null) {
                                     persisted.remove(itemId);
                                 }
-//#if MC >= 12101
                                 // 同时清除该物品的源级忽略（仅清除该物品相关的）
-//#else
-                                //$$ // Also clear source-level ignore for this item
-//#endif
                                 Set<String> srcIgnored =
                                         MaterialDataStore.rawMaterialSourceIgnored.get(pathKey);
                                 if (srcIgnored != null) {
@@ -342,11 +320,7 @@ public class IgnoredItemsScreen extends GuiBase {
                                 // 清除缓存的原材料分析数据，下次打开时重新分析
                                 MaterialDataStore.rawMaterials.remove(pathKey);
                                 MaterialDataStore.rawMaterialRedundancy.remove(pathKey);
-//#if MC >= 12101
-
-//#else
-                                //$$ // Notify raw material list to refresh
-//#endif
+                                // Notify raw material list to refresh
                                 if (parent instanceof RawMaterialScreen rawScreen) {
                                     rawScreen.rebuildRows();
                                 }
@@ -983,11 +957,7 @@ public class IgnoredItemsScreen extends GuiBase {
                 initGui();
                 return true;
             }
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {

@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,16 +9,13 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC < 12001
 //$$ import net.minecraft.client.gui.GuiComponent;
 //#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
@@ -27,15 +25,9 @@ import net.minecraft.network.chat.Component;
 //$$ import net.minecraft.network.chat.TextComponent;
 //#endif
 
-//#if MC < 260102
 /**
- * 新建空材料列表界面 —— 输入列表名称，创建一个没有文件来源、物品全靠手动添加的普通材料列表。
+ * Create empty material list screen (26.x).
  */
-//#else
-//$$ /**
- //$$ * Create empty material list screen (26.x).
- //$$ */
-//#endif
 public class ManualListCreateScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -88,22 +80,14 @@ public class ManualListCreateScreen extends GuiBase {
                         this.width / 2 + 5, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
-//#endif
+                cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.parent));
     }
 
     private void confirmCreate() {
         if (this.textField == null) return;
         String name = this.textField.getValue().trim();
         if (name.isEmpty()) return;
-//#if MC < 260102
         // 阻止保留名称（与导出目录重名）
-//#endif
         if ("rawmaterials".equalsIgnoreCase(name)
                 || "project".equalsIgnoreCase(name)
                 || "treetable".equalsIgnoreCase(name)) {
@@ -117,12 +101,10 @@ public class ManualListCreateScreen extends GuiBase {
         this.duplicateName = false;
         MaterialListScreen.createManualList(name);
 
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(new MaterialListScreen());
+        ScreenCompat.open(new MaterialListScreen());
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -147,13 +129,7 @@ public class ManualListCreateScreen extends GuiBase {
                 //$$ matrices,
                 //$$ hint,
                 //$$ this.width / 2 - this.font.width(hint) / 2,
-//#elseif MC >= 260102
-        //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400
@@ -185,9 +161,6 @@ public class ManualListCreateScreen extends GuiBase {
 //#else
                 //$$ this.height / 2 - 40,
                 //$$ 0xFFFFFFFF);
-//#endif
-//#if MC < 260102
-
 //#endif
         if (this.duplicateName) {
 //#if MC < 260102

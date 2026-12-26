@@ -1,6 +1,7 @@
 package com.litematlist.gui;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.MaterialDataStore.RawMaterialEntry;
 import com.litematlist.util.I18n;
 //#if MC < 12001
@@ -111,14 +112,7 @@ public class RedundancyListScreen extends GuiBase {
                 new ButtonGeneric(
                         this.width / 2 - 40, buttonY, 80, 20, I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260200
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private void exportRedundancy(String format) {
@@ -450,7 +444,7 @@ public class RedundancyListScreen extends GuiBase {
         //$$ if (keyCode == 256) { // ESC：返回上一级（原材料界面）
 //#endif
 //#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
+            ScreenCompat.open(parent);
             return true;
         }
 //#endif

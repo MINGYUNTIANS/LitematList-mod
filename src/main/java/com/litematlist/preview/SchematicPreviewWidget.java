@@ -1,5 +1,6 @@
 package com.litematlist.preview;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.config.Hotkeys;
 import com.litematlist.schematic.LitematicaBridge;
@@ -217,15 +218,9 @@ public class SchematicPreviewWidget extends WidgetBase {
     private int lastMouseX;
     private int lastMouseY;
     private boolean fullscreen;
-//#if MC < 12101 || MC == 12104 || MC == 12111
-//$$
-    //$$ /** 当前悬停的预览按钮（需在面板绘制完成后手动绘制提示） */
-//#endif
+    /** 当前悬停的预览按钮（需在面板绘制完成后手动绘制提示） */
 //#if MC < 12101 || MC == 12104 || MC >= 12111
     //$$ private OnOffButton lastHoveredButton;
-//#endif
-//#if MC < 12101 || MC == 12104 || MC == 12111
-//$$
 //#endif
     private boolean freecam;
     private float distance;
@@ -250,40 +245,19 @@ public class SchematicPreviewWidget extends WidgetBase {
     @Nullable private BlockPos selectedBlock;
     @Nullable private BlockPos leftPressBlock;
     private boolean leftDragged;
-//#if MC < 260102
-
     /** 是否在预览区域按下过左键（用于区分配置 UI 的点击，避免误清空已选方块） */
-//#endif
     private boolean leftPressed;
-//#if MC < 260102
-
     /** 上次悬停计算时的鼠标/相机状态，未变化时跳过射线检测 */
-//#endif
     private boolean hasHoverState;
-//#if MC < 260102
-
-//#endif
     private int lastHoverMouseX, lastHoverMouseY;
     private double lastHoverCamX, lastHoverCamY, lastHoverCamZ;
     private float lastHoverPitch, lastHoverYaw;
-//#if MC < 260102
-
     /** 两个轮廓盒缓存（悬停 + 已选中），避免每帧重复计算 VoxelShape */
-//#endif
     @Nullable private BlockPos outlineCachePos1, outlineCachePos2;
-//#if MC < 260102
-
-//#endif
     @Nullable private List<AABB> outlineCacheBoxes1, outlineCacheBoxes2;
     private Object outlineCacheSchematic;
-//#if MC < 260102
-
     /** 选区角点（渲染空间坐标），两个都设置后高亮整个长方体区域 */
-//#endif
     @Nullable private BlockPos selectionCorner1, selectionCorner2;
-//#if MC < 260102
-
-//#endif
     private boolean selectionHotkey1Held, selectionHotkey2Held;
     @Nullable private OnOffButton selectionButton;
 //#if MC < 260102
@@ -295,19 +269,10 @@ public class SchematicPreviewWidget extends WidgetBase {
     //$$ private boolean selectionUiVisible = true;
 //#endif
     @Nullable private OnOffButton layerButton;
-//#if MC < 260102
-
     /** 本地原理图：可以在预览内自定义渲染层规则（从投影同步的原理图沿用投影规则） */
-//#endif
     private boolean localSchematic;
-//#if MC < 260102
-
-//#endif
     private boolean layerPanelVisible;
-//#if MC < 260102
-
     /** 固定的层级模式顺序，避免不同 malilib 版本 cycle 顺序不一致 */
-//#endif
     private static final LayerMode[] LAYER_MODE_ORDER = {
         LayerMode.ALL,
         LayerMode.SINGLE_LAYER,
@@ -315,9 +280,6 @@ public class SchematicPreviewWidget extends WidgetBase {
         LayerMode.ALL_BELOW,
         LayerMode.ALL_ABOVE
     };
-//#if MC < 260102
-
-//#endif
     private LayerMode localLayerMode = LayerMode.ALL;
     private Direction.Axis localLayerAxis = Direction.Axis.Y;
     private int localLayerSingle;
@@ -373,9 +335,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                             PreviewManager.sprite("freecam_on_focused"),
                             PreviewManager.sprite("freecam_off"),
                             PreviewManager.sprite("freecam_off_focused")));
-//#if MC < 260102
             // 角点选区开关：控制全屏预览中角点坐标输入面板的显示
-//#endif
             selectionButton =
                     new OnOffButton(
                             BUTTON_SIZE,
@@ -392,9 +352,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                             PreviewManager.sprite("3d_region_on"));
             selectionButton.setOn(selectionUiVisible);
             buttons.add(selectionButton);
-//#if MC < 260102
             // 渲染层规则按钮：仅本地原理图可用，点击在全屏界面左侧显示层级控制面板
-//#endif
             layerButton =
                     new OnOffButton(
                             BUTTON_SIZE,
@@ -711,13 +669,11 @@ public class SchematicPreviewWidget extends WidgetBase {
     //$$ }
 //$$
 //#endif
-//#if MC >= 11904 && MC < 12101
-    //$$ /**
-     //$$ * Copies the preview framebuffer into the main framebuffer with a raw GL blit.
-     //$$ * Sampling the framebuffer texture through a shader proved unreliable here, a plain
-     //$$ * framebuffer-to-framebuffer copy involves no texture sampling, shaders or matrices.
-     //$$ */
-//#endif
+    /**
+     * Copies the preview framebuffer into the main framebuffer with a raw GL blit.
+     * Sampling the framebuffer texture through a shader proved unreliable here, a plain
+     * framebuffer-to-framebuffer copy involves no texture sampling, shaders or matrices.
+     */
 //#if MC < 12101
     //$$ private void blitPreviewFramebuffer() {
         //$$ Window window = mc.getWindow();
@@ -742,11 +698,9 @@ public class SchematicPreviewWidget extends WidgetBase {
                 //$$ GL11.GL_NEAREST);
         //$$ GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.frameBufferId);
 //#endif
-//#if MC >= 11904 && MC < 12101
-        //$$ // make sure both binding points are really back on the main framebuffer, GlStateManager
-        //$$ // does
-        //$$ // not track the separate read/draw binding targets
-//#endif
+        // make sure both binding points are really back on the main framebuffer, GlStateManager
+        // does
+        // not track the separate read/draw binding targets
 //#if MC < 12101
         //$$ GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         //$$ GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
@@ -763,11 +717,9 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC < 12104
             //$$ framebuffer = new TextureTarget(scaledWidth, scaledHeight, true, Minecraft.ON_OSX);
 //#endif
-//#if MC >= 11904 && MC < 12101
-            //$$ // the preview is copied into the main framebuffer with a raw blit, which replaces
-            //$$ // pixels
-            //$$ // instead of blending them, so the preview background has to be opaque
-//#endif
+            // the preview is copied into the main framebuffer with a raw blit, which replaces
+            // pixels
+            // instead of blending them, so the preview background has to be opaque
 //#if MC < 12101
             //$$ framebuffer.setClearColor(0.07F, 0.07F, 0.07F, 1.0F);
 //#elseif MC == 12104
@@ -886,16 +838,10 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ }
         //$$ this.lastHoveredButton = hoveredButton;
 //#endif
-//#if MC < 12101
-//$$
-//#endif
 //#if MC == 12101 || MC == 12106 || MC == 12108 || MC == 12110
         }
 //#elseif MC < 12001
         //$$ PreviewOverlay overlay = new PreviewOverlay(matrixStack);
-//#endif
-//#if MC >= 12101 && MC < 260102
-
 //#endif
 //#if MC >= 12001 && MC < 260102
         PreviewOverlay overlay = new PreviewOverlay(context);
@@ -1084,11 +1030,6 @@ public class SchematicPreviewWidget extends WidgetBase {
             }
         }
         if (changed > 0) {
-//#if MC < 260102
-            // 重建网格，让填充结果立即出现在预览中（同时重建渲染器，避免沿用旧网格）
-//#else
-            //$$ // 重建网格，让填充结果立即出现在预览中
-//#endif
             this.renderer.rebuild(this.lastSchematic, effectiveLayerFilter());
         }
 
@@ -1122,9 +1063,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             if (areaPos == null || size == null || container == null) {
                 continue;
             }
-//#if MC < 260102
             // .litematic 中的 Size 可能为负数，容器实际尺寸取绝对值
-//#endif
             int sizeX = Math.abs(size.getX());
             int sizeY = Math.abs(size.getY());
             int sizeZ = Math.abs(size.getZ());
@@ -1630,12 +1569,12 @@ public class SchematicPreviewWidget extends WidgetBase {
                 return; // 已处于全屏界面中，避免再叠加打开一层全屏界面
             }
 //#if MC < 260200
-            mc.setScreen(new GuiSchematicPreviewFullscreen(mc.screen, this));
+            ScreenCompat.open(new GuiSchematicPreviewFullscreen(mc.screen, this));
         } else {
             if (mc.screen != null) {
                 mc.screen.onClose();
 //#else
-            //$$ mc.gui.setScreen(new GuiSchematicPreviewFullscreen(mc.gui.screen(), this));
+            //$$ ScreenCompat.open(new GuiSchematicPreviewFullscreen(mc.gui.screen(), this));
         //$$ } else {
 //#endif
 //#if MC == 260200
@@ -1761,9 +1700,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         if (lastSchematic == null || schematicFile == null) {
             return;
         }
-//#if MC < 260102
         // 本地原理图使用预览内的层级规则，不跟随投影的渲染层
-//#endif
         if (localSchematic) {
             return;
         }
@@ -1827,9 +1764,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         return renderer.renderer.toSchematicPos(renderPos);
     }
 
-//#if MC < 260102
     /** 用 .litematic 文件坐标设置选区角点（坐标输入框使用） */
-//#endif
     public boolean setSelectionCornerFromSchematic(int corner, BlockPos schematicPos) {
         if (renderer.renderer == null) {
             return false;
@@ -1939,9 +1874,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         return localLayerAxis;
     }
 
-//#if MC < 260102
     /** 当前轴向上的原理图长度（层级取值范围 0..size-1） */
-//#endif
     public int getLocalLayerAxisSize() {
         if (lastSchematic == null) {
             return 1;
@@ -1959,9 +1892,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         return Math.max(1, value);
     }
 
-//#if MC < 260102
     /** 读取当前模式下生效的层级数值（LAYER_RANGE 的 isMax 区分最大/最小值） */
-//#endif
     public int getLocalLayerValue(boolean isMax) {
         return switch (localLayerMode) {
             case SINGLE_LAYER -> localLayerSingle;
@@ -2000,12 +1931,10 @@ public class SchematicPreviewWidget extends WidgetBase {
         applyLocalLayerFilter();
     }
 
-//#if MC < 260102
     /**
      * 设置层级数值：超出原理图轴向长度视为无效（不生效）。
      * LAYER_RANGE 下会保持 min ≤ max，与投影的层级范围行为一致。
      */
-//#endif
     public boolean setLocalLayerValue(boolean isMax, int value) {
         if (value < 0 || value >= getLocalLayerAxisSize()) {
             return false;
@@ -2055,9 +1984,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
     }
 
-//#if MC < 260102
     /** 当前生效的渲染层过滤：本地原理图使用面板规则，同步来源使用投影规则 */
-//#endif
     @Nullable
     private LayerFilter effectiveLayerFilter() {
         if (localSchematic) {
@@ -2066,9 +1993,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         return layerFilter;
     }
 
-//#if MC < 260102
     /** 本地层级规则 → 渲染器过滤（数值为原理图内部 0 基坐标，换算为文件坐标） */
-//#endif
     private void applyLocalLayerFilter() {
         if (!localSchematic || lastSchematic == null || renderer.renderer == null) {
             return;
@@ -2132,9 +2057,7 @@ public class SchematicPreviewWidget extends WidgetBase {
     //$$ }
 //$$
 //#endif
-//#if MC == 260102
-    //$$ /** 界面内直接读取物理按键状态（malilib 的 INGAME 热键在 GUI 中不会更新） */
-//#endif
+    /** 界面内直接读取物理按键状态（malilib 的 INGAME 热键在 GUI 中不会更新） */
 //#if MC >= 260102
     //$$ public boolean isHotkeyHeld(ConfigHotkey hotkey) {
         //$$ List<Integer> keys = hotkey.getKeybind().getKeys();
@@ -2187,9 +2110,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             hasHoverState = false;
             return;
         }
-//#if MC < 260102
         // 鼠标、相机位置和角度都没变化时无需重复射线检测
-//#endif
         if (hasHoverState
                 && mouseX == lastHoverMouseX
                 && mouseY == lastHoverMouseY
@@ -2239,9 +2160,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             return;
         }
         double maxDist = 2048.0;
-//#if MC < 260102
         // 先做射线-AABB 求进入距离，避免在远离模型时无意义地逐格遍历
-//#endif
         double tMin = 0.0;
         double tMax = maxDist;
 //#if MC < 260102
@@ -2294,9 +2213,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                 dirY == 0 ? Double.MAX_VALUE : ((stepY > 0 ? y + 1 : y) - projection.camY) / dirY;
         double tMaxZ =
                 dirZ == 0 ? Double.MAX_VALUE : ((stepZ > 0 ? z + 1 : z) - projection.camZ) / dirZ;
-//#if MC < 260102
         // 射线从 AABB 入口开始，可能已经越过某些轴的下一个边界，先推进到当前 t 之后
-//#endif
         while (tMaxX < t) tMaxX += tDeltaX;
         while (tMaxY < t) tMaxY += tDeltaY;
         while (tMaxZ < t) tMaxZ += tDeltaZ;
@@ -2309,9 +2226,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     && !state.isAir()
                     && (state.getRenderShape() != RenderShape.INVISIBLE
                             || !state.getFluidState().isEmpty())) {
-//#if MC < 260102
                 // 按方块实际模型轮廓做碰撞：台阶、活板门、栅栏等只命中可见部分
-//#endif
                 var shape = renderer.renderer.getHoverOutline(mutable);
                 if (shape != null && !shape.isEmpty()) {
 //#if MC < 260102
@@ -2339,9 +2254,6 @@ public class SchematicPreviewWidget extends WidgetBase {
                         }
                     }
                 } else if (!state.getFluidState().isEmpty()) {
-//#if MC < 260102
-
-//#endif
                     hoveredBlock = mutable.immutable();
                     return;
                 }
@@ -2363,9 +2275,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         hoveredBlock = null;
     }
 
-//#if MC < 260102
     /** 射线与轴对齐盒相交，返回进入距离；未相交返回 -1 */
-//#endif
     private static double intersectBox(
             double ox,
             double oy,
@@ -2405,19 +2315,14 @@ public class SchematicPreviewWidget extends WidgetBase {
         return tMin;
     }
 
-//#if MC < 260102
     /** 构建与 3D 预览相机一致的投影参数（用于把方块角点投影到 GUI 坐标） */
-//#endif
     private PreviewProjection buildProjection() {
         PreviewProjection projection = new PreviewProjection();
         projection.camX = renderer.lastRenderX();
         projection.camY = renderer.lastRenderY();
         projection.camZ = renderer.lastRenderZ();
-//#if MC < 260102
-
         // 由相机俯仰/偏航直接计算基向量（各版本通用）：
         // 视图旋转 rotationYXZ(yaw, pitch)，其逆作用于 (0,0,-1)/(1,0,0)/(0,1,0)。
-//#endif
         double pitchRad = Math.toRadians(renderer.lastRenderPitch());
         double yawRad = Math.toRadians(renderer.lastRenderYaw());
         double sinPitch = Math.sin(pitchRad);
@@ -2433,9 +2338,6 @@ public class SchematicPreviewWidget extends WidgetBase {
         projection.ux = sinPitch * sinYaw;
         projection.uy = cosPitch;
         projection.uz = sinPitch * cosYaw;
-//#if MC < 260102
-
-//#endif
         projection.tanHalf = Math.tan(Math.toRadians(PreviewOptions.PREVIEW_FOV * 0.5));
         projection.aspect = this.width / (double) this.height;
         projection.centerX = this.x + this.width * 0.5;
@@ -2553,9 +2455,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 
     private void drawBlockOutline(
             PreviewOverlay overlay, BlockPos pos, int color, PreviewProjection projection) {
-//#if MC < 260102
         // 使用方块实际模型轮廓（台阶/活板门等），与碰撞检测保持一致
-//#endif
         List<AABB> boxes = getCachedOutlineBoxes(pos);
         if (boxes.isEmpty()) {
             drawBoxOutline(
@@ -2588,9 +2488,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
     }
 
-//#if MC < 260102
     /** 带两格缓存的轮廓盒读取（悬停与选中方块各占一格） */
-//#endif
     private List<AABB> getCachedOutlineBoxes(BlockPos pos) {
         if (outlineCacheSchematic != lastSchematic) {
             outlineCacheSchematic = lastSchematic;
@@ -2655,9 +2553,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
     }
 
-//#if MC < 260102
     /** 选区长方体的表面填充：只画朝向相机的面，避免背面叠加导致颜色变深 */
-//#endif
     private void renderSelectionFill(PreviewOverlay overlay, PreviewProjection projection) {
         if (selectionCorner1 == null || selectionCorner2 == null) {
             return;
@@ -2833,16 +2729,11 @@ public class SchematicPreviewWidget extends WidgetBase {
                 panelY + panelHeight + 3,
                 0xFFAAAAAA,
                 false);
-//#if MC < 260102
-
         // 容器方块：在右侧显示容器内物品（原版容器 UI 风格）
-//#endif
         renderSelectedContainer(overlay);
     }
 
-//#if MC < 260102
     /** 选中容器方块时，在屏幕右侧以原版容器 UI 风格显示其中的物品 */
-//#endif
     private void renderSelectedContainer(PreviewOverlay overlay) {
         if (!fullscreen || selectedBlock == null || renderer.renderer == null) {
             return;
@@ -2862,9 +2753,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         int columns;
         int rows;
         if (furnaceLike || size == 9) {
-//#if MC < 260102
             // 熔炉类：输入/燃料/输出特殊排版；合成器、投掷器、发射器：3x3
-//#endif
             columns = 3;
             rows = 3;
         } else {
@@ -2875,14 +2764,10 @@ public class SchematicPreviewWidget extends WidgetBase {
         int panelWidth = columns * slotSize + 16;
         int panelHeight = rows * slotSize + 30;
         int panelX = this.x + this.width - panelWidth - 8;
-//#if MC < 260102
         // 容器 UI 固定在右上方，距离窗口顶部 22px
-//#endif
         int panelY = this.y + 22;
 
-//#if MC < 260102
         // 原版容器风格：浅灰底 + 黑色边框 + 深色槽位
-//#endif
         overlay.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xFFC6C6C6);
         overlay.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF000000);
         overlay.fill(
@@ -2906,9 +2791,6 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#endif
         String title = containerState.getBlock().getName().getString();
         overlay.text(title, panelX + 8, panelY + 6, 0xFF404040, false);
-//#if MC < 260102
-        // 容器名称右侧显示其物品形式图标
-//#endif
         ItemStack iconStack = containerState.getBlock().asItem().getDefaultInstance();
         if (!iconStack.isEmpty()) {
 //#if MC < 260102
@@ -2920,9 +2802,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ }
 //#endif
         if (furnaceLike) {
-//#if MC < 260102
             // 输入 → 输出 的箭头，燃料在输入下方
-//#endif
             String arrow = "→";
 //#if MC < 260102
             int arrowX = panelX + 8 + slotSize + (slotSize - this.textRenderer.width(arrow)) / 2;
@@ -2932,16 +2812,11 @@ public class SchematicPreviewWidget extends WidgetBase {
             int arrowY = panelY + 18 + slotSize + 5;
             overlay.text(arrow, arrowX, arrowY, 0xFF404040, false);
         }
-//#if MC < 260102
-
-//#endif
         for (int index = 0; index < size; index++) {
             int column;
             int row;
             if (furnaceLike) {
-//#if MC < 260102
                 // 原版熔炉布局：0=输入（左上）、1=燃料（左下）、2=输出（右中）
-//#endif
                 if (index == 0) {
                     column = 0;
                     row = 0;
@@ -3124,9 +2999,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                 lastMouseX = (int) click.x();
                 lastMouseY = (int) click.y();
 //#endif
-//#if MC < 260102
                 // 记录按下时是否指向方块，松开时未拖动则视为“查看详情”
-//#endif
                 leftPressBlock = hoveredBlock;
                 leftDragged = false;
                 leftPressed = true;
@@ -3150,10 +3023,8 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ if (nonStatic && click.button() == SDLMouse.SDL_BUTTON_LEFT) {
 //#endif
             if (leftPressed && !leftDragged) {
-//#if MC < 260102
                 // 未拖动：左击方块查看详情，点击空白处关闭；
                 // 配置 UI 上的点击不会进入这里，因此不会清空已选方块
-//#endif
                 selectedBlock = leftPressBlock;
             }
             leftPressed = false;
@@ -3252,14 +3123,8 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ private float prevPitch;
         //$$ private float prevYaw;
 //#endif
-//#if MC < 260102
-
         /** 最近一帧插值后的相机俯仰/偏航（跨版本统一读取） */
-//#endif
         private float lastRenderPitchDeg;
-//#if MC < 260102
-
-//#endif
         private float lastRenderYawDeg;
 //#if MC != 11701
         private final Vector2f prevRot = new Vector2f();
@@ -3469,10 +3334,6 @@ public class SchematicPreviewWidget extends WidgetBase {
 //$$
             //$$ RenderSystem.backupProjectionMatrix();
 //#endif
-//#if MC == 11701
-            //$$ // 1.17.1 的 Matrix4f.projectionMatrix 是正交投影；
-            //$$ // 透视投影必须使用 viewboxMatrix（FOV 单位为角度）
-//#endif
 //#if MC < 12106
             //$$ Matrix4f projectionMatrix =
 //#endif
@@ -3492,11 +3353,9 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC >= 11904 && MC < 12101
                                     //$$ 4096.0F);
 //#endif
-//#if MC == 11904
-            //$$ // MC 1.19.4 has no per-frame vertex sorter here, translucent geometry is sorted when
-            //$$ // the
-            //$$ // chunk buffer is built (see SchematicPreviewRenderer.BuiltChunk)
-//#endif
+            // MC 1.19.4 has no per-frame vertex sorter here, translucent geometry is sorted when
+            // the
+            // chunk buffer is built (see SchematicPreviewRenderer.BuiltChunk)
 //#if MC < 12001
             //$$ RenderSystem.setProjectionMatrix(projectionMatrix);
 //#endif
@@ -3552,11 +3411,9 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ PoseStack modelViewStack = RenderSystem.getModelViewStack();
             //$$ modelViewStack.pushPose();
 //#endif
-//#if MC >= 11904 && MC < 12101
-            //$$ // MC 1.20.1: the GUI model view carries its own z offset (about -11000), which would
-            //$$ // push
-            //$$ // the whole schematic far beyond the far plane. Start from identity instead.
-//#endif
+            // MC 1.20.1: the GUI model view carries its own z offset (about -11000), which would
+            // push
+            // the whole schematic far beyond the far plane. Start from identity instead.
 //#if MC < 12101
             //$$ modelViewStack.setIdentity();
 //#endif
@@ -3714,9 +3571,6 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ // 设置 dummy fog 避免未绑定 Fog uniform 导致片段着色器输出零
             //$$ GpuBufferSlice previousFog = RenderSystem.getShaderFog();
             //$$ RenderSystem.setShaderFog(renderer.getDummyFog());
-//#endif
-//#if MC >= 12106
-
 //#endif
 //#if MC >= 12110
             cameraRenderState.initialized = true;

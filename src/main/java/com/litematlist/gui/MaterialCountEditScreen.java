@@ -1,5 +1,6 @@
 package com.litematlist.gui;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.material.MaterialAmounts;
 import com.litematlist.util.I18n;
 //#if MC < 12001
@@ -9,14 +10,11 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
@@ -37,19 +35,11 @@ import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
 
-//#if MC < 260102
 /**
  * 修改材料总计数量界面：
  * 上方为「总计」输入框，下方提供 + - × ÷ 四个子输入框与【执行】按钮，
  * 玩家可像计算器一样多次对总计数量进行运算，点击【确定】后写入。
  */
-//#else
-//$$ /**
- //$$ * 修改材料总计数量界面（26.x）：
- //$$ * 上方为「总计」输入框，下方提供 + - × ÷ 四个子输入框与【执行】按钮，
- //$$ * 玩家可像计算器一样多次对总计数量进行运算，点击【确定】后写入。
- //$$ */
-//#endif
 public class MaterialCountEditScreen extends GuiBase {
 
     private static final int MAX_VALUE = 999999999;
@@ -139,13 +129,7 @@ public class MaterialCountEditScreen extends GuiBase {
                         this.width / 2 - 85, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
         this.addButton(
-                cancelBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
-//#endif
+                cancelBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(this.parent));
 
         ButtonGeneric confirmBtn =
                 new ButtonGeneric(
@@ -220,12 +204,10 @@ public class MaterialCountEditScreen extends GuiBase {
             // 输入框内容非法时沿用上一次执行后的数值
         }
         this.onConfirm.accept(result);
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(this.parent);
+        ScreenCompat.open(this.parent);
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -246,13 +228,7 @@ public class MaterialCountEditScreen extends GuiBase {
         Object ui = drawContext;
 
         super.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC >= 260102
-        //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400
@@ -397,9 +373,6 @@ public class MaterialCountEditScreen extends GuiBase {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         //$$ if (keyCode == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(this.parent);
 //#else
             //$$ drawField(ctx, field);
         //$$ }
@@ -449,9 +422,7 @@ public class MaterialCountEditScreen extends GuiBase {
 //#elseif MC >= 260300
         //$$ if (event.key() == 41) { // 26.3+ SDL scancode：ESC 返回
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
-//#endif
+            ScreenCompat.open(this.parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

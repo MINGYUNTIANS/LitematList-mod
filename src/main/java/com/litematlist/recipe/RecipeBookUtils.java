@@ -57,30 +57,17 @@
 //$$ import java.util.Set;
 //$$
 //#endif
-//#if MC == 12101
-//$$ /**
- //$$ * 1.21.1 版 RecipeBookUtils 兼容类。
- //$$ * 1.21.1 没有 1.21.2+ 的配方显示（RecipeDisplay）体系，故此处基于旧版
- //$$ * ClientRecipeBook#getOrderedResults() + 原版配方对象实现（参考旧版 RecipeHelper 的做法），
- //$$ * 对外仍提供与 malilib 0.25.7 / 高版本一致的 Type、getMap、getDisplayEntryFromRecipeBook 接口。
- //$$ */
-//#elseif MC == 12104
-//$$ /**
- //$$ * 1.21.4 版 RecipeBookUtils 兼容类。
- //$$ * 镜像 malilib 0.25.7 的 fi.dy.masa.malilib.util.game.RecipeBookUtils 中本项目用到的 API 面：
- //$$ * 1.21.4 依赖的 malilib 0.23.5 不含该类，故此处基于
- //$$ * ClientRecipeBook#getOrderedResults() 实现（参考旧版 RecipeHelper 的做法）。
- //$$ */
-//#endif
+/**
+ * 1.21.4 版 RecipeBookUtils 兼容类。
+ * 镜像 malilib 0.25.7 的 fi.dy.masa.malilib.util.game.RecipeBookUtils 中本项目用到的 API 面：
+ * 1.21.4 依赖的 malilib 0.23.5 不含该类，故此处基于
+ * ClientRecipeBook#getOrderedResults() 实现（参考旧版 RecipeHelper 的做法）。
+ */
 //#if MC >= 12101 && MC < 12106
 //$$ public class RecipeBookUtils {
 //$$
 //#endif
-//#if MC == 12101
-    //$$ /** 配方类型（与 malilib 0.25.7 / 高版本的 Type 枚举一致） */
-//#elseif MC == 12104
-    //$$ /** 配方类型（与 malilib 0.25.7 的 Type 枚举一致） */
-//#endif
+    /** 配方类型（与 malilib 0.25.7 的 Type 枚举一致） */
 //#if MC >= 12101 && MC < 12106
     //$$ public enum Type {
         //$$ FURNACE,

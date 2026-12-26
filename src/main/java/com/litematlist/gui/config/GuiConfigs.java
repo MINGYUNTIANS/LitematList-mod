@@ -1,6 +1,7 @@
 package com.litematlist.gui.config;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.ConfigGuiTab;
 import com.litematlist.config.Configs;
 import com.litematlist.config.Hotkeys;
@@ -22,19 +23,19 @@ import fi.dy.masa.malilib.gui.interfaces.IKeybindConfigGui;
 import fi.dy.masa.malilib.gui.widgets.WidgetConfigOption;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptionsBase;
-//#if MC == 11701
-//$$ import fi.dy.masa.malilib.util.StringUtils;
-//#elseif MC >= 260102
-//$$ import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
+
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC == 11701
+//$$ import fi.dy.masa.malilib.util.StringUtils;
+//$$
 //$$ import net.minecraft.network.chat.TextComponent;
 //$$ import net.minecraft.network.chat.TranslatableComponent;
-//#elseif MC >= 260102
+//#elseif MC == 11904
+//$$
+//#else
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//$$
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 //#if MC != 11701
@@ -82,13 +83,10 @@ public class GuiConfigs extends GuiConfigsBase {
         backBtn.setRenderDefaultBackground(true);
         this.addButton(
                 backBtn,
-                (IButtonActionListener)
-//#if MC < 260102
-                        (b, mb) -> Minecraft.getInstance().setScreen(new MaterialListScreen()));
+                (IButtonActionListener) (b, mb) -> ScreenCompat.open(new MaterialListScreen()));
     }
 
     @Override
-//#endif
 //#if MC >= 12001 && MC < 260102
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC < 12001
@@ -103,14 +101,7 @@ public class GuiConfigs extends GuiConfigsBase {
 //#endif
 //#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC >= 260102
-                        //$$ (b, mb) ->
-                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen()));
-    //$$ }
-//$$
-    //$$ @Override
-//#endif
-//#if MC >= 260102 && MC < 260400
+//#elseif MC >= 260102 && MC < 260400
     //$$ public void extractRenderState(
             //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
 //#elseif MC == 260400
@@ -270,17 +261,10 @@ public class GuiConfigs extends GuiConfigsBase {
     }
 
 //#endif
-//#if MC < 12111
     /**
      * 使用自定义列表部件：让「是否计算建筑材料」开关的名称文字渲染为橙色（#F17E18），
      * 其余配置行保持默认样式。
      */
-//#elseif MC == 12111
-    //$$ /**
-     //$$ * 使用自定义列表部件：在 maLib 默认过滤候选上追加显示名/注释的小写文本与拼音全拼/首拼，
-     //$$ * 使配置搜索支持中文、拼音全拼、首拼与模糊匹配。
-     //$$ */
-//#endif
 //#if MC < 260102
     @Override
     protected WidgetListConfigOptions createListWidget(int listX, int listY) {
@@ -440,10 +424,8 @@ public class GuiConfigs extends GuiConfigsBase {
 
         @Override
         protected List<String> getEntryStringsForFilter(ConfigOptionWrapper wrapper) {
-//#if MC != 12111
             // 在 maLib 默认候选（内部名/显示名）基础上，
             // 追加显示名与注释的小写文本及拼音全拼/首拼，支持拼音全拼、首拼与模糊搜索
-//#endif
             List<String> strings = new ArrayList<>(super.getEntryStringsForFilter(wrapper));
             IConfigBase config = wrapper.getConfig();
             if (config != null) {

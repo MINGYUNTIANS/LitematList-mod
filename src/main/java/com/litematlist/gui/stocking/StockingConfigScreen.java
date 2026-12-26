@@ -1,5 +1,6 @@
 package com.litematlist.gui.stocking;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.MaterialDataStore;
 import com.litematlist.stocking.StockingManager;
 import com.litematlist.stocking.StockingRegion;
@@ -19,7 +20,6 @@ import fi.dy.masa.malilib.hotkeys.KeybindSettings;
 //#endif
 import fi.dy.masa.malilib.util.InfoUtils;
 
-import net.minecraft.client.Minecraft;
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC >= 260102
@@ -28,21 +28,14 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 12110
 import net.minecraft.client.input.KeyEvent;
 //#endif
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-//#if MC < 260102
 /**
- * 备货区域设置：只保留“快捷打开此材料列表”快捷键（上传按钮已移除）。
+ * 备货区域设置：只保留“快捷打开此材料列表”快捷键。
  */
-//#else
-//$$ /**
- //$$ * 备货区域设置：只保留“快捷打开此材料列表”快捷键。
- //$$ */
-//#endif
 public class StockingConfigScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -122,14 +115,7 @@ public class StockingConfigScreen extends GuiBase {
                         20,
                         I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
 
         String uploadLabel = I18n.tr("litematlist.button.upload_to_existing");
         int uploadW = Math.max(160, this.font.width(uploadLabel) + 16);
@@ -230,15 +216,10 @@ public class StockingConfigScreen extends GuiBase {
         }
 //#if MC < 260300
         if (key == 256) {
-//#endif
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#elseif MC >= 260300
+//#else
         //$$ if (key == 41) { // ESC（26.3 SDL scancode）：返回上一级菜单
 //#endif
-//#if MC >= 260102
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111

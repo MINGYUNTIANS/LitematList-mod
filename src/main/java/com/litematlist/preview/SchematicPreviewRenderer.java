@@ -58,9 +58,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 //#if MC >= 12001
 import com.mojang.blaze3d.vertex.VertexSorting;
 //#endif
-//#if MC < 260300
-
-//#endif
 //#if MC >= 12101 && MC < 260102
 import fi.dy.masa.litematica.render.schematic.IBufferBuilderPatch;
 //#elseif MC >= 260300
@@ -223,13 +220,11 @@ import java.util.OptionalInt;
 //#endif
 import java.util.concurrent.CompletableFuture;
 
-//#if MC == 12111
-//$$ /**
- //$$ * 原理图离屏渲染器（1.21.11 渲染管线重构版）：
- //$$ * 与原版区块渲染一致，按方块层把每个区块的顶点写进共享 UBO（ChunkSection），
- //$$ * 再按 BlockRenderLayerGroup（OPAQUE/TRANSLUCENT/TRIPWIRE）分别提交绘制 pass。
- //$$ */
-//#endif
+/**
+ * 原理图离屏渲染器（1.21.11 渲染管线重构版）：
+ * 与原版区块渲染一致，按方块层把每个区块的顶点写进共享 UBO（ChunkSection），
+ * 再按 BlockRenderLayerGroup（OPAQUE/TRANSLUCENT/TRIPWIRE）分别提交绘制 pass。
+ */
 public class SchematicPreviewRenderer implements AutoCloseable {
 
 //#if MC >= 12106 && MC < 260102
@@ -552,11 +547,9 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC < 260102 || MC == 260400
                                                             if (renderFluid) {
 //#endif
-//#if MC >= 11904 && MC < 12101
-                                                                //$$ // MC 1.20.1: fluid vertices use
-                                                                //$$ // section-relative Y, so compensate
-                                                                //$$ // the section origin
-//#endif
+                                                                // MC 1.20.1: fluid vertices use
+                                                                // section-relative Y, so compensate
+                                                                // the section origin
 //#if MC >= 12106 && MC < 260102
                                                                 ChunkSectionLayer layer =
 //#elseif MC < 12106
@@ -714,44 +707,32 @@ public class SchematicPreviewRenderer implements AutoCloseable {
         }
     }
 
-//#if MC < 260102
     /** 全屏预览悬停检测：读取渲染空间中的方块状态（含层级过滤，范围外为 AIR） */
-//#endif
     public BlockState getHoverBlockState(BlockPos pos) {
         return world.getBlockState(pos);
     }
 
-//#if MC < 260102
     /** 全屏预览悬停检测：按方块实际模型轮廓取碰撞箱（台阶/活板门等不再是整方块） */
-//#endif
     public VoxelShape getHoverOutline(BlockPos pos) {
         return world.getBlockState(pos).getShape(world, pos);
     }
 
-//#if MC < 260102
     /** 全屏预览：读取方块实体（容器方块可从中读取物品列表） */
-//#endif
     public BlockEntity getHoverBlockEntity(BlockPos pos) {
         return world.getBlockEntity(pos);
     }
 
-//#if MC < 260102
     /** 渲染空间坐标 → .litematic 文件坐标 */
-//#endif
     public BlockPos toSchematicPos(BlockPos renderPos) {
         return world.toSchematicPos(renderPos);
     }
 
-//#if MC < 260102
     /** .litematic 文件坐标 → 渲染空间坐标 */
-//#endif
     public BlockPos toRenderPos(BlockPos schematicPos) {
         return world.toRenderPos(schematicPos);
     }
 
-//#if MC < 260102
     /** 指定轴向的文件原点坐标（供预览内层级规则换算） */
-//#endif
     public int getAreasOrigin(int axis) {
         return world.getAreasOrigin(axis);
     }
@@ -832,12 +813,6 @@ public class SchematicPreviewRenderer implements AutoCloseable {
             //$$ }
             //$$ ShaderInstance shader = RenderSystem.getShader();
 //#endif
-//#if MC == 11701
-            //$$ // 1.17.1：chunkOffset uniform 必须在该 (chunk) 程序使用时上传
-//#elseif MC >= 11904 && MC < 12101
-            //$$ // MC 1.20.1: the chunk offset uniform must be uploaded while the (chunk) program is in
-            //$$ // use
-//#endif
 //#if MC < 12101
             //$$ shader.apply();
             //$$ if (shader.CHUNK_OFFSET != null) {
@@ -856,12 +831,6 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                 //$$ shader.CHUNK_OFFSET.upload();
             //$$ }
             //$$ target.bindWrite(true);
-//#endif
-//#if MC == 11701
-            //$$ // 1.17.1：VertexBuffer 不会自行绑定顶点数组，需调用方绑定
-//#elseif MC >= 11904 && MC < 12101
-            //$$ // MC 1.20.1: VertexBuffer.draw(...) does not bind its own vertex array, the caller has
-            //$$ // to
 //#endif
 //#if MC < 12101
             //$$ buffer.bind();
@@ -1417,10 +1386,8 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC == 260102 || MC >= 260300
         //$$ if (textureSampler == null) {
 //#endif
-//#if MC == 260400
-            //$$ // maxLod = 0：禁用 mipmap。树叶等 cutout 贴图在低 mip 级别会因透明像素
-            //$$ // 参与平均而整体变暗，预览镜头通常离方块很远，必须避免这种距离暗化。
-//#endif
+            // maxLod = 0：禁用 mipmap。树叶等 cutout 贴图在低 mip 级别会因透明像素
+            // 参与平均而整体变暗，预览镜头通常离方块很远，必须避免这种距离暗化。
 //#if MC == 260102 || MC >= 260300
             //$$ textureSampler =
 //#elseif MC == 260200
@@ -2457,16 +2424,9 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     //$$ }
 //$$
 //#endif
-//#if MC == 11701
-    //$$ /**
-     //$$ * 1.17.1 的流体渲染器写入区块内相对 Y 坐标，而本预览按绝对原理图 Y 排布，补上缺失的 Y 偏移。
-     //$$ */
-//#elseif MC >= 11904 && MC < 12101
-    //$$ /**
-     //$$ * MC 1.20.1's fluid renderer writes section-relative Y coordinates, while this preview
-     //$$ * places everything at absolute schematic Y. This subclass adds the missing Y offset.
-     //$$ */
-//#endif
+    /**
+     * 1.17.1 的流体渲染器写入区块内相对 Y 坐标，而本预览按绝对原理图 Y 排布，补上缺失的 Y 偏移。
+     */
 //#if MC >= 12106
             buffers.values().forEach(SectionBuffers::close);
 //#elseif MC < 12101

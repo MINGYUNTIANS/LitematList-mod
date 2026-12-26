@@ -1,5 +1,6 @@
 package com.litematlist;
 
+import com.litematlist.api.PlayerControlRegression;
 import com.litematlist.api.UploadInventoryRegression;
 import com.litematlist.client.RefreshRegression;
 import com.litematlist.gui.PersistenceRegression;
@@ -23,6 +24,7 @@ public final class MaterialRegression {
         PreviewRegression.run();
         StockingSelectionRegression.run();
         PersistenceRegression.run();
+        PlayerControlRegression.run();
         System.out.println("LitematList regression suites passed");
     }
 }

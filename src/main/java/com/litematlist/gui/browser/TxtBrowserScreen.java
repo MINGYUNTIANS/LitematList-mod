@@ -1,6 +1,7 @@
 package com.litematlist.gui.browser;
 
 import com.litematlist.LitematListMod;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.gui.MaterialDataStore;
 import com.litematlist.gui.MaterialListScreen;
 import com.litematlist.gui.RenameScreen;
@@ -90,26 +91,15 @@ import net.minecraft.resources.ResourceLocation;
 //$$ import org.apache.commons.lang3.tuple.Pair;
 //$$ import org.joml.Matrix3x2f;
 //#endif
-//#if MC >= 12111
-//$$
-//#endif
 //#if MC >= 12106
 import java.io.IOException;
 //#endif
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-//#if MC < 260102
 /**
- * txt 材料列表文件浏览器 —— 继承 Litematica 的 GuiSchematicBrowserBase，
- * 浏览 litematlist 文件夹中的 .txt 文件，显示预览信息。
- * 只显示 .txt 文件，过滤掉 .litematic 等其他格式。
+ * txt/JSON/CSV 材料列表文件浏览器（26.2 API）。
  */
-//#else
-//$$ /**
- //$$ * txt/JSON/CSV 材料列表文件浏览器（26.2 API）。
- //$$ */
-//#endif
 public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 
     private final GuiBase parent;
@@ -136,9 +126,6 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 
     public TxtBrowserScreen(GuiBase parent) {
         super(10, 20);
-//#if MC < 260102
-
-//#endif
         this.parent = parent;
         this.title = I18n.tr("litematlist.title.import_txt");
 //#if MC >= 12106
@@ -368,17 +355,9 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
         //$$ public void renderAt(int x, int y, float zLevel, boolean disabled, boolean selected) {
             //$$ // MaLib 的 drawTexturedRect 假定纹理为 256x256（1/256 像素缩放），
 //#endif
-//#if MC < 12101
-            //$$ // 直接用它绘制小图标只会采到左上角几个像素（这里是白色），
-//#elseif MC == 12101
-            //$$ // 直接用它绘制 32x32 的小图标只会采到左上角几个像素（这里是白色），
-//#endif
-//#if MC < 12104
-            //$$ // 因此改用归一化纹理坐标直接绘制完整纹理。
-//#endif
-//#if MC < 12101
-            //$$ // 注意：每个顶点末尾必须调用 .next() 提交顶点数据，否则整批顶点为空、图标不可见。
-//#endif
+            // 直接用它绘制小图标只会采到左上角几个像素（这里是白色），
+            // 因此改用归一化纹理坐标直接绘制完整纹理。
+            // 注意：每个顶点末尾必须调用 .next() 提交顶点数据，否则整批顶点为空、图标不可见。
 //#if MC < 12104
             //$$ RenderSystem.setShader(GameRenderer::getPositionTexShader);
             //$$ RenderSystem.applyModelViewMatrix();
@@ -547,13 +526,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 
     @Override
     public void initGui() {
-//#if MC < 260102
-
-//#endif
         super.initGui();
-//#if MC < 260102
-
-//#endif
         BrowserFileSelection.fixListBottomPadding(getListWidget());
 
         int buttonY = this.height - 38;
@@ -576,11 +549,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
         importBtn.setRenderDefaultBackground(true);
         this.addButton(importBtn, (IButtonActionListener) (b, mb) -> importSelected());
 
-//#if MC < 260102
-        // 「重命名」：未选中文件时显示为灰色（仍可点击，点击无选区则不动作）
-//#else
-        //$$ // 「重命名」：未选中文件时显示为灰色（仍可点击，点击时再校验选区）
-//#endif
+        // 「重命名」：未选中文件时显示为灰色（仍可点击，点击时再校验选区）
         this.renameLabel = I18n.tr("litematlist.button.rename");
         this.renameBtn =
                 new ButtonGeneric(
@@ -602,14 +571,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
                 new ButtonGeneric(
                         backX, buttonY, this.renameWidth, 20, I18n.tr("litematlist.button.back"));
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(
-                backBtn,
-//#if MC < 260102
-                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backBtn, (IButtonActionListener) (b, mb) -> ScreenCompat.open(parent));
     }
 
     private DirectoryEntry getSelectedFileEntry() {
@@ -635,32 +597,27 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
         String oldFileName = oldPath.getFileName().toString();
         int dot = oldFileName.lastIndexOf('.');
         String oldBaseName = dot > 0 ? oldFileName.substring(0, dot) : oldFileName;
-        Minecraft.getInstance()
-//#if MC < 260102
-                .setScreen(
-//#else
-                //$$ .setScreenAndShow(
-//#endif
-                        new RenameScreen(
-                                this,
-                                oldBaseName,
-                                newName -> {
-                                    String finalName = buildRenamedFileName(oldFileName, newName);
-                                    try {
-                                        Files.move(oldPath, oldPath.resolveSibling(finalName));
-                                        MaterialListScreen.onLocalFileRenamed(
-                                                oldPath, oldPath.resolveSibling(finalName));
+        ScreenCompat.open(
+                new RenameScreen(
+                        this,
+                        oldBaseName,
+                        newName -> {
+                            String finalName = buildRenamedFileName(oldFileName, newName);
+                            try {
+                                Files.move(oldPath, oldPath.resolveSibling(finalName));
+                                MaterialListScreen.onLocalFileRenamed(
+                                        oldPath, oldPath.resolveSibling(finalName));
 
-                                    } catch (Exception e) {
-                                        LitematListMod.LOGGER.warn(
-                                                "[TxtBrowserScreen] 重命名失败: {} -> {}",
-                                                oldPath,
-                                                finalName,
-                                                e);
-                                    }
-                                    previewInfo = null;
-                                    lastPreviewPath = null;
-                                }));
+                            } catch (Exception e) {
+                                LitematListMod.LOGGER.warn(
+                                        "[TxtBrowserScreen] 重命名失败: {} -> {}",
+                                        oldPath,
+                                        finalName,
+                                        e);
+                            }
+                            previewInfo = null;
+                            lastPreviewPath = null;
+                        }));
     }
 
     /** 保留原扩展名，并替换 Windows 非法文件名字符 */
@@ -674,9 +631,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
         return cleaned;
     }
 
-//#if MC < 260102
     /** 更新重命名按钮外观：无选区时显示灰色文本，但保持可点击（点击时再校验选区） */
-//#endif
     private void updateRenameButtonState() {
         if (this.renameBtn == null) return;
         boolean available = getSelectedFileEntry() != null;
@@ -828,11 +783,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
                 return true;
             }
             // 搜索框未消费 ESC → 返回上一级菜单
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
 //#if MC == 12110 || MC == 12111
@@ -930,9 +881,6 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
         WidgetSchematicBrowser widget = getListWidget();
         if (widget == null) return;
 
-//#if MC < 260102
-        // 右侧预览面板 —— 固定右对齐
-//#endif
         int panelW = 178;
         int panelX = this.width - panelW;
         int panelY = 20;
@@ -1175,19 +1123,11 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             MaterialListScreen.addEntry(result.schematicName(), path, false);
             MaterialDataStore.cacheMaterialList(path, result.materials());
 
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+            ScreenCompat.open(new MaterialListScreen());
         } else {
             LitematListMod.LOGGER.warn("[TxtBrowserScreen] 导入失败: 格式不符或物品验证失败: {}", path);
             MaterialListScreen.setError(I18n.tr("litematlist.import.error"));
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(new MaterialListScreen());
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
-//#endif
+            ScreenCompat.open(new MaterialListScreen());
         }
     }
 }

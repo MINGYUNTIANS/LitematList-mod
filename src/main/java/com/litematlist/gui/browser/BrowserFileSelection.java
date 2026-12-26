@@ -77,20 +77,10 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-//#if MC < 260102
 /**
- * 文件浏览器多选 / 拖拽复制与剪切 / 框选 / 删除到系统回收站支持。
- * 通过 {@code Object drawContext} 与版本分支兼容 1.17.1 ~ 1.21.11 的 GUI 绘制 API。
+ * 26.x 文件浏览器多选 / 拖拽复制与剪切 / 框选 / 删除到系统回收站支持。
  */
-//#else
-//$$ /**
- //$$ * 26.x 文件浏览器多选 / 拖拽复制与剪切 / 框选 / 删除到系统回收站支持。
- //$$ */
-//#endif
 public class BrowserFileSelection {
-//#if MC < 260200
-
-//#endif
 //#if MC < 12111
     private static final ResourceLocation CHOOSE_TRUE;
     private static final ResourceLocation CHOOSE_FALSE;
@@ -128,9 +118,6 @@ public class BrowserFileSelection {
 //#if MC < 260102
     }
 //#endif
-//#if MC != 260102
-
-//#endif
 //#if MC >= 260102
     //$$ private static final Identifier CHOOSE_TRUE =
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/choose_true.png");
@@ -138,9 +125,6 @@ public class BrowserFileSelection {
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/choose_not.png");
 //#endif
     private static final int BOX_MAX_SIZE = 28;
-//#if MC < 260102
-
-//#endif
     private static final int BOX_VERTICAL_MARGIN = 2;
     private static final int BOX_RIGHT_MARGIN = 2;
     private static final int DELETE_PANEL_WIDTH = 300;
@@ -153,10 +137,7 @@ public class BrowserFileSelection {
     private final Supplier<WidgetSchematicBrowser> listSupplier;
     private final Path rootDirectory;
     private final Set<Path> checkedFiles = new LinkedHashSet<>();
-//#if MC < 260102
-
     /** 上一次已同步的投影原生选中文件，用于把勾选迁移到新选中的文件 */
-//#endif
     private Path lastNativeSelection;
 
     private boolean rectangleSelecting;
@@ -248,9 +229,7 @@ public class BrowserFileSelection {
         }
 
         if (this.draggingChecked && !this.checkedFiles.isEmpty()) {
-//#if MC < 260102
             // 实时读取 Shift：拖拽途中按下/松开都能立即切换剪切与复制
-//#endif
             String text = (shiftDown() ? "剪切 " : "复制 ") + this.checkedFiles.size() + " 个文件";
             int width = textWidth(text) + 8;
 //#if MC < 260102
@@ -382,9 +361,7 @@ public class BrowserFileSelection {
         }
         if (this.draggingChecked) {
             this.draggingChecked = false;
-//#if MC < 260102
             // 以松开鼠标这一瞬间的 Shift 状态为准，松开后立即恢复复制
-//#endif
             boolean cut = shiftDown();
             Path targetDir = findDropDirectory(mouseX, mouseY);
             if (targetDir != null && this.dragStartFile != null) {
@@ -400,9 +377,7 @@ public class BrowserFileSelection {
         return false;
     }
 
-//#if MC < 260102
     /** 复选框尺寸随行高收缩，保证图标上下与行边缘留出间距 */
-//#endif
     private static int boxSize(WidgetDirectoryEntry widget) {
         return Math.max(8, Math.min(BOX_MAX_SIZE, widget.getHeight() - BOX_VERTICAL_MARGIN * 2));
     }
@@ -415,9 +390,7 @@ public class BrowserFileSelection {
         return widget.getY() + (widget.getHeight() - boxSize(widget)) / 2;
     }
 
-//#if MC < 260102
     /** 拖拽到列表可视范围上方/下方时自动滚动，便于把文件拖到屏幕外的目录 */
-//#endif
     private void autoScrollDuringDrag(int mouseY, List<WidgetDirectoryEntry> widgets) {
         if (widgets.isEmpty()) {
             return;
@@ -448,9 +421,7 @@ public class BrowserFileSelection {
         }
     }
 
-//#if MC < 260102
     /** 是否有可删除的文件（复选框勾选 + 投影原生左键选中） */
-//#endif
     public boolean hasSelectedFiles() {
         if (!this.checkedFiles.isEmpty()) {
             return true;
@@ -468,9 +439,7 @@ public class BrowserFileSelection {
         return last != null && last.getType() == WidgetFileBrowserBase.DirectoryEntryType.FILE;
     }
 
-//#if MC < 260102
     /** 打开删除确认弹窗，返回是否真的存在待删除文件 */
-//#endif
     public boolean beginDelete() {
         List<Path> targets = collectDeleteTargets();
         if (targets.isEmpty()) {
@@ -611,9 +580,7 @@ public class BrowserFileSelection {
         }
     }
 
-//#if MC < 260102
     /** 返回 {取消按钮X, 删除按钮X, 按钮Y, 取消宽度, 删除宽度} */
-//#endif
     private static int[] deleteButtonLayout(int screenWidth, int screenHeight) {
         String cancel = I18n.tr("litematlist.button.cancel");
         String delete = I18n.tr("litematlist.button.delete");
@@ -645,9 +612,7 @@ public class BrowserFileSelection {
         }
     }
 
-//#if MC < 260102
     /** Windows 使用 PowerShell 调用 Microsoft.VisualBasic 移入回收站；其他系统回退到 Desktop */
-//#endif
     private static int recycleFiles(List<Path> paths) {
         if (paths.isEmpty()) {
             return 0;
@@ -764,9 +729,7 @@ public class BrowserFileSelection {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
-//#if MC < 260102
     /** 投影列表原生选中变化时，把复选框迁移到新选中的文件上 */
-//#endif
     private void syncNativeSelection() {
         WidgetSchematicBrowser list = this.listSupplier.get();
         WidgetFileBrowserBase.DirectoryEntry selected =
@@ -884,17 +847,9 @@ public class BrowserFileSelection {
         return result;
     }
 
-//#if MC < 260102
     /**
-     * 修正 malilib 列表最后一行被底部边框遮挡的问题：
-     * 行布局使用 browserPaddingY=4，而绘制区域底部预留 8px，导致最后一行被裁掉。
-     * 将行布局的上下留白改为 8px，并把列表高度缩短 4px 保留边框间距。
+     * 修正 malilib 列表最后一行被底部边框遮挡的问题。
      */
-//#else
-    //$$ /**
-     //$$ * 修正 malilib 列表最后一行被底部边框遮挡的问题。
-     //$$ */
-//#endif
     public static void fixListBottomPadding(WidgetSchematicBrowser list) {
         if (list == null) {
             return;

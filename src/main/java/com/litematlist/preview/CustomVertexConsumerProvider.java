@@ -62,9 +62,6 @@ import java.util.OptionalInt;
 //#if MC == 260102
 //$$ import java.util.function.Consumer;
 //#endif
-//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
-
-//#endif
 //#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource {
 

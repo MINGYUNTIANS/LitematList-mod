@@ -1,5 +1,6 @@
 package com.litematlist.gui.config;
 
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.config.RawMaterialConfig;
 import com.litematlist.gui.MultiBlockPickerScreen;
@@ -14,21 +15,21 @@ import com.litematlist.util.I18n;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-//#if MC >= 12111
+//#if MC < 12001
+//$$ import net.minecraft.client.Minecraft;
+//$$ import net.minecraft.client.gui.GuiComponent;
+//#endif
+//#if MC == 11701
+//$$ import net.minecraft.core.Registry;
+//#elseif MC >= 12111
 //$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
 //#if MC >= 12106
 import fi.dy.masa.malilib.util.game.RecipeBookUtils;
-//#endif
 
-import net.minecraft.client.Minecraft;
-//#if MC < 12001
-//$$ import net.minecraft.client.gui.GuiComponent;
 //#endif
 //#if MC >= 12001 && MC < 260102
 import net.minecraft.client.gui.GuiGraphics;
-//#elseif MC == 11701
-//$$ import net.minecraft.core.Registry;
 //#endif
 //#if MC == 12110 || MC == 12111
 import net.minecraft.client.input.KeyEvent;
@@ -123,11 +124,7 @@ public class RawMaterialConfigScreen extends GuiBase {
                 (IButtonActionListener)
                         (b, mb) -> {
                             saveConfig();
-//#if MC < 260200
-                            Minecraft.getInstance().setScreen(parent);
-//#else
-                            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+                            ScreenCompat.open(parent);
                         });
 
         ButtonGeneric resetBtn =
@@ -148,24 +145,19 @@ public class RawMaterialConfigScreen extends GuiBase {
                 addBtn,
                 (IButtonActionListener)
                         (b, mb) -> {
-                            Minecraft.getInstance()
-//#if MC < 260200
-                                    .setScreen(
-//#else
-                                    //$$ .setScreenAndShow(
-//#endif
-                                            new MultiBlockPickerScreen(
-                                                    this,
-                                                    (selected) -> {
-                                                        for (Item item : selected) {
-                                                            whitelistSet.add(item);
-                                                        }
-                                                        whitelistItems.clear();
-                                                        whitelistItems.addAll(whitelistSet);
-                                                        sortWhitelistByRegistry();
-                                                        saveConfig();
-                                                        initGui();
-                                                    }));
+                            ScreenCompat.open(
+                                    new MultiBlockPickerScreen(
+                                            this,
+                                            (selected) -> {
+                                                for (Item item : selected) {
+                                                    whitelistSet.add(item);
+                                                }
+                                                whitelistItems.clear();
+                                                whitelistItems.addAll(whitelistSet);
+                                                sortWhitelistByRegistry();
+                                                saveConfig();
+                                                initGui();
+                                            }));
                         });
 
         String lockLabel =
@@ -444,9 +436,7 @@ public class RawMaterialConfigScreen extends GuiBase {
                 //$$ ctx.drawString(this.font, "≡ ", sliderAreaLeft + 18, y + 8, 0xAAAAAA);
             //$$ }
 //#endif
-//#if MC == 260102 || MC == 260400
-            //$$ // 工作方块图标（切石机/工作台/熔炉/锻造台）
-//#endif
+            // 工作方块图标（切石机/工作台/熔炉/锻造台）
 //#if MC >= 260102
             //$$ Item recipeItem =
                     //$$ switch (config.key) {
@@ -476,9 +466,6 @@ public class RawMaterialConfigScreen extends GuiBase {
                 //$$ LIST_TOP - 14,
                 //$$ 0xFFFFFFFF);
 //#endif
-//#if MC == 260102
-//$$
-//#endif
 //#if MC < 260200
         col = 0;
         row = 0;
@@ -500,12 +487,7 @@ public class RawMaterialConfigScreen extends GuiBase {
 //#elseif MC == 11904
                     //$$ .renderAndDecorateFakeItem(matrices, new ItemStack(item), x + 1, y + 1);
 //#endif
-//#if MC < 260102
-
-//#endif
-//#if MC < 12101
-            //$$ // 删除按钮（右上角红叉）——提升图层绘制在物品图标之上
-//#endif
+            // 删除按钮（右上角红叉）——提升图层绘制在物品图标之上
 //#if MC >= 12101 && MC < 260102
             // 删除按钮（右上角红叉）——绘制于物品图标之后，按绘制顺序覆盖在最上层
 //#elseif MC < 12001
@@ -549,11 +531,7 @@ public class RawMaterialConfigScreen extends GuiBase {
         }
 
 //#endif
-//#if MC < 260102
-        // 第3层：确认对话框（黑框与文字，绘制于物品之上、按钮之下）
-//#elseif MC == 260102
-        //$$ // 确认对话框背景：绘制于所有网格物品之后，防止物品覆盖黑框
-//#endif
+        // 确认对话框背景：绘制于所有网格物品之后，防止物品覆盖黑框
 //#if MC < 260200
         if (pendingDeleteItem != null || showResetConfirm) {
 //#endif
@@ -593,11 +571,6 @@ public class RawMaterialConfigScreen extends GuiBase {
         super.render(drawContext, mouseX, mouseY, delta);
 //#elseif MC < 12001
         //$$ super.render(matrices, mouseX, mouseY, delta);
-//#endif
-//#if MC < 260102
-
-        // 第3层：文字和图标
-
 //#endif
 //#if MC >= 12001 && MC < 260102
         drawContext.drawString(
@@ -1129,7 +1102,7 @@ public class RawMaterialConfigScreen extends GuiBase {
 //#endif
 //#if MC < 260102
             saveConfig();
-            Minecraft.getInstance().setScreen(parent);
+            ScreenCompat.open(parent);
             return true;
         }
 //#endif

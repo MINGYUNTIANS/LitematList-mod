@@ -2,6 +2,7 @@ package com.litematlist.gui;
 
 import com.litematlist.LitematListMod;
 import com.litematlist.LitematicReader;
+import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
 import com.litematlist.hud.MaterialListHudRenderer;
 import com.litematlist.material.MaterialAmounts;
@@ -100,11 +101,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-//#if MC >= 12101
 /**
  * 项目总材料列表 —— 合并项目内所有材料列表，支持共享忽略/置顶状态和来源明细展开。
  */
-//#endif
 public class ProjectSummaryScreen extends GuiBase {
 
     private final GuiBase parent;
@@ -280,11 +279,7 @@ public class ProjectSummaryScreen extends GuiBase {
     private boolean searchActive = false;
     private String searchText = "";
     private EditBox searchField;
-//#if MC >= 12101 && MC < 260102
-    // 程序性 setText 同步期间忽略变更回调（1.21.10 的 setText 回调旧值，会与 searchText 振荡造成无限递归）
-//#elseif MC < 12101
-    //$$ // 程序性 setText 同步期间忽略变更回调（setText 回调旧值，会与 searchText 振荡造成无限递归）
-//#endif
+    // 程序性 setText 同步期间忽略变更回调（setText 回调旧值，会与 searchText 振荡造成无限递归）
 //#if MC < 260102
     private boolean updatingSearchField = false;
 //#endif
@@ -530,18 +525,11 @@ public class ProjectSummaryScreen extends GuiBase {
                 addItemBtn,
                 (IButtonActionListener)
                         (btn, mb) ->
-                                Minecraft.getInstance()
-//#if MC < 260102
-                                        .setScreen(
-//#else
-                                        //$$ .setScreenAndShow(
-//#endif
-                                                new FillBlockPickerScreen(
-                                                        this, this::onBlockPicked, true)));
+                                ScreenCompat.open(
+                                        new FillBlockPickerScreen(
+                                                this, this::onBlockPicked, true)));
 
-//#if MC < 260102
         // 【刷新列表】按钮（原左下方位置的水平镜像）
-//#endif
         String refreshLabel = I18n.tr("litematlist.button.refresh_list");
         int refreshW = Math.max(80, this.font.width(refreshLabel) + 16);
         ButtonGeneric refreshBtn =
@@ -559,14 +547,7 @@ public class ProjectSummaryScreen extends GuiBase {
                 new ButtonGeneric(
                         this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
         backButton.setRenderDefaultBackground(true);
-        this.addButton(
-                backButton,
-//#if MC < 260102
-                (IButtonActionListener) (btn, mb) -> Minecraft.getInstance().setScreen(parent));
-//#else
-                //$$ (IButtonActionListener)
-                        //$$ (btn, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
-//#endif
+        this.addButton(backButton, (IButtonActionListener) (btn, mb) -> ScreenCompat.open(parent));
         if (StockingManager.hasBindingForProject(projectName, projectEntries)) {
             String unbindLabel = I18n.tr("litematlist.button.cancel_stocking");
             int unbindW = Math.max(90, this.font.width(unbindLabel) + 16);
@@ -659,9 +640,7 @@ public class ProjectSummaryScreen extends GuiBase {
         if (isEmpty) exportCsvBtn.setEnabled(false);
         this.addButton(exportCsvBtn, (IButtonActionListener) (b, mb) -> exportMaterials("csv"));
 
-//#if MC >= 12101
         // 搜索框（与 render 中绘制的搜索框位置一致：图标右侧 18px）
-//#endif
         int searchIconX = (allowPin ? 53 : 35) - 20;
         if (searchField == null) {
             this.searchField =
@@ -673,9 +652,7 @@ public class ProjectSummaryScreen extends GuiBase {
             this.searchField.setMaxLength(50);
             this.searchField.setBordered(false);
             this.searchField.setValue(searchText);
-//#if MC >= 12101 && MC < 260102
             // 文本变化统一回调：覆盖输入/粘贴/IME 提交等所有路径
-//#endif
             this.searchField.setResponder(this::onSearchChanged);
 //#if MC < 260102
             this.addWidget(this.searchField);
@@ -722,12 +699,7 @@ public class ProjectSummaryScreen extends GuiBase {
 
     private void openIgnoredScreen() {
         loaded = false;
-//#if MC < 260102
-        Minecraft.getInstance().setScreen(new ProjectIgnoredItemsScreen(this, projectName, rows));
-//#else
-        //$$ Minecraft.getInstance()
-                //$$ .setScreenAndShow(new ProjectIgnoredItemsScreen(this, projectName, rows));
-//#endif
+        ScreenCompat.open(new ProjectIgnoredItemsScreen(this, projectName, rows));
     }
 
     List<MergedRow> mergedRows() {
@@ -872,38 +844,31 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     private void editSource(MergedRow row, SourceEntry src) {
-        Minecraft.getInstance()
-//#if MC < 260102
-                .setScreen(
-//#else
-                //$$ .setScreenAndShow(
-//#endif
-                        new MaterialAmountInputScreen(
-                                this,
-                                new ItemStack(row.item),
-                                row.name,
-                                src.count,
-                                0,
-                                count -> {
-                                    // 多来源逐项修改后，旧的项目总量不能再遮住新数量。
-                                    Map<String, Integer> overrides =
-                                            MaterialDataStore.materialCountOverrides.get(
-                                                    "project:" + projectName);
-                                    if (overrides != null) overrides.remove(row.key);
-                                    if (src.manualKey != null) {
-                                        MaterialDataStore.setManualMaterialCount(
-                                                src.manualKey, src.key, count);
-                                    } else {
-                                        String id =
-                                                src.exact
-                                                        ? "exact:" + src.key
-                                                        : itemKey(src.originalItem);
-                                        MaterialDataStore.setMaterialCountOverride(
-                                                src.filePath.toString(), id, count);
-                                    }
-                                    loaded = false;
-                                    MaterialListHudRenderer.forceRefreshHud();
-                                }));
+        ScreenCompat.open(
+                new MaterialAmountInputScreen(
+                        this,
+                        new ItemStack(row.item),
+                        row.name,
+                        src.count,
+                        0,
+                        count -> {
+                            // 多来源逐项修改后，旧的项目总量不能再遮住新数量。
+                            Map<String, Integer> overrides =
+                                    MaterialDataStore.materialCountOverrides.get(
+                                            "project:" + projectName);
+                            if (overrides != null) overrides.remove(row.key);
+                            if (src.manualKey != null) {
+                                MaterialDataStore.setManualMaterialCount(
+                                        src.manualKey, src.key, count);
+                            } else {
+                                String id =
+                                        src.exact ? "exact:" + src.key : itemKey(src.originalItem);
+                                MaterialDataStore.setMaterialCountOverride(
+                                        src.filePath.toString(), id, count);
+                            }
+                            loaded = false;
+                            MaterialListHudRenderer.forceRefreshHud();
+                        }));
     }
 
     private void applyMaterialCountOverride(MergedRow row) {
@@ -1099,32 +1064,24 @@ public class ProjectSummaryScreen extends GuiBase {
             rows.add(mr);
         }
 
-//#if MC >= 12101
         // 只有所有来源都被忽略的才加入 currentIgnored
-//#endif
         for (MergedRow row : rows) {
             if (row.allSourcesIgnored()) currentIgnored.add(row.key);
         }
-//#if MC >= 260102
-        //$$ // 初始顺序：分类优先（建筑材料→容器数据→实体数据→实体容器数据），组内按总计数量从高到低
-//#endif
+        // 初始顺序：分类优先（建筑材料→容器数据→实体数据→实体容器数据），组内按总计数量从高到低
 
         for (MergedRow row : rows) {
             row.totalCount = row.getActiveTotal();
             applyMaterialCountOverride(row);
         }
-//#if MC < 260102
         // 初始顺序：分类优先（建筑材料→容器数据→实体数据→实体容器数据），组内按总计数量从高到低
-//#endif
         rows.sort(
                 Comparator.comparingInt((MergedRow r) -> r.category)
                         .thenComparing(
                                 Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed()));
     }
 
-//#if MC < 260102
     /** 将某个存储键下的手动添加材料作为来源加入合并表 */
-//#endif
     private void addManualSources(
             Map<String, List<SourceEntry>> sourceMap,
             Map<String, String> itemNames,
@@ -1164,9 +1121,7 @@ public class ProjectSummaryScreen extends GuiBase {
         }
     }
 
-//#if MC < 260102
     /** 按注册ID解析物品（无效或不存在时返回 null） */
-//#endif
     private static Item itemFromId(String itemId) {
         try {
 //#if MC < 12111
@@ -1203,9 +1158,7 @@ public class ProjectSummaryScreen extends GuiBase {
         return id != null ? id.toString() : "";
     }
 
-//#if MC < 260102
     /** 方块选择器选中后：要求输入数量，并写入项目级手动添加材料 */
-//#endif
     private void onBlockPicked(BlockState state) {
         if (state == null) return;
         Item item = state.getBlock().asItem();
@@ -1226,30 +1179,25 @@ public class ProjectSummaryScreen extends GuiBase {
 //#endif
         if (id == null) return;
         String key = id.toString();
-        Minecraft.getInstance()
-//#if MC < 260102
-                .setScreen(
-//#else
-                //$$ .setScreenAndShow(
-//#endif
-                        new MaterialAmountInputScreen(
-                                this,
-                                new ItemStack(item),
+        ScreenCompat.open(
+                new MaterialAmountInputScreen(
+                        this,
+                        new ItemStack(item),
 //#if MC >= 12104 && MC < 260102
-                                item.getName().getString(),
+                        item.getName().getString(),
 //#elseif MC < 12104
-                                //$$ item.getDescription().getString(),
+                        //$$ item.getDescription().getString(),
 //#else
-                                //$$ item.getName(new ItemStack(item)).getString(),
+                        //$$ item.getName(new ItemStack(item)).getString(),
 //#endif
-                                1,
-                                1,
-                                amount -> {
-                                    MaterialDataStore.addManualMaterial(
-                                            "project:" + projectName, key, amount);
-                                    expandedItems.remove(key);
-                                    this.loaded = false;
-                                }));
+                        1,
+                        1,
+                        amount -> {
+                            MaterialDataStore.addManualMaterial(
+                                    "project:" + projectName, key, amount);
+                            expandedItems.remove(key);
+                            this.loaded = false;
+                        }));
     }
 
     private void syncPinToSubLists(String key, boolean pinned) {
@@ -1294,11 +1242,7 @@ public class ProjectSummaryScreen extends GuiBase {
             //$$ if (rowY + row.getRowHeight() > maxRenderY) break;
 //#endif
 
-//#if MC < 260102
             // 修改数量按钮：玩家导入列表来源（编辑总计）/ 仅手动添加来源（编辑手动数量）
-//#else
-            //$$ // 修改数量按钮（仅当该物品有来自玩家导入材料列表的有效来源；放在「缺失」数量右侧）
-//#endif
             if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()
                     && row.sources.size() == 1) {
                 SourceEntry source = row.sources.get(0);
@@ -1330,34 +1274,27 @@ public class ProjectSummaryScreen extends GuiBase {
                                 modifyBtn,
                                 (IButtonActionListener)
                                         (b, mb) ->
-                                                Minecraft.getInstance()
-//#if MC < 260102
-                                                        .setScreen(
-//#else
-                                                        //$$ .setScreenAndShow(
-//#endif
-                                                                new MaterialCountEditScreen(
-                                                                        this,
-                                                                        row.totalCount,
-                                                                        newTotal -> {
-                                                                            MaterialDataStore
-                                                                                    .setMaterialCountOverride(
-                                                                                            "project:"
-                                                                                                    + projectName,
-                                                                                            row.key,
-                                                                                            newTotal);
-                                                                            loaded = false;
-                                                                            MaterialListHudRenderer
-                                                                                    .forceRefreshHud();
-                                                                        })));
+                                                ScreenCompat.open(
+                                                        new MaterialCountEditScreen(
+                                                                this,
+                                                                row.totalCount,
+                                                                newTotal -> {
+                                                                    MaterialDataStore
+                                                                            .setMaterialCountOverride(
+                                                                                    "project:"
+                                                                                            + projectName,
+                                                                                    row.key,
+                                                                                    newTotal);
+                                                                    loaded = false;
+                                                                    MaterialListHudRenderer
+                                                                            .forceRefreshHud();
+                                                                })));
                     }
                 }
             }
 
             if (row.sources.size() > 1) {
-//#if MC >= 12101
                 // 多来源：展开时显示替换/取消替换和忽略按钮
-//#endif
                 if (row.expanded) {
                     int subIdx = 0;
                     for (int j = 0; j < row.sources.size(); j++) {
@@ -1468,11 +1405,6 @@ public class ProjectSummaryScreen extends GuiBase {
                     }
                 }
             } else {
-//#if MC >= 12101
-                // 单来源：显示替换/取消替换和忽略按钮
-//#else
-//$$
-//#endif
                 SourceEntry src = row.sources.get(0);
                 int ignoreX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W;
 //#if MC < 260102
@@ -1566,30 +1498,25 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     private void replaceSource(MergedRow parent, SourceEntry source) {
-        Minecraft.getInstance()
-//#if MC < 260102
-                .setScreen(
-//#else
-                //$$ .setScreenAndShow(
-//#endif
-                        new BlockPickerScreen(
-                                this,
-                                newItem -> {
-                                    if (source.manualKey != null) {
-                                        String newId = itemKey(newItem);
-                                        if (!newId.isEmpty()) {
-                                            MaterialDataStore.moveManualMaterial(
-                                                    source.manualKey, source.key, newId);
-                                        }
-                                    } else {
-                                        MaterialDataStore.setReplacement(
-                                                source.filePath, source.originalItem, newItem);
-                                    }
-                                    MaterialDataStore.savePersistence();
-                                    loaded = false;
-                                    MaterialListHudRenderer.refreshHud();
-                                    initGui();
-                                }));
+        ScreenCompat.open(
+                new BlockPickerScreen(
+                        this,
+                        newItem -> {
+                            if (source.manualKey != null) {
+                                String newId = itemKey(newItem);
+                                if (!newId.isEmpty()) {
+                                    MaterialDataStore.moveManualMaterial(
+                                            source.manualKey, source.key, newId);
+                                }
+                            } else {
+                                MaterialDataStore.setReplacement(
+                                        source.filePath, source.originalItem, newItem);
+                            }
+                            MaterialDataStore.savePersistence();
+                            loaded = false;
+                            MaterialListHudRenderer.refreshHud();
+                            initGui();
+                        }));
     }
 
     private void restoreSourceReplacement(MergedRow parent, SourceEntry source) {
@@ -1622,11 +1549,7 @@ public class ProjectSummaryScreen extends GuiBase {
                 if (hideNoMissing) {
                     if (row.totalCount - getPlayerItemCount(row) <= 0) continue;
                 }
-//#if MC >= 12101
-                // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID），直接读输入框实时文本
-//#else
-                //$$ // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
-//#endif
+                // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
                 if (searchActive) {
                     String query = searchField != null ? searchField.getValue() : searchText;
                     if (!query.isEmpty()) {
@@ -1688,11 +1611,7 @@ public class ProjectSummaryScreen extends GuiBase {
         return have;
     }
 
-//#if MC >= 12101
     /** 玩家背包中与目标堆叠「物品+组件」完全一致的数量（含潜影盒内部） */
-//#else
-    //$$ /** 玩家背包中与目标堆叠「物品+NBT 数据」完全一致（忽略数量）的数量（含潜影盒内部） */
-//#endif
     private int getExactPlayerCount(ItemStack target) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return 0;
@@ -2103,9 +2022,7 @@ public class ProjectSummaryScreen extends GuiBase {
             }
         }
 
-//#if MC >= 12101
         // 在按钮上方绘制悬停高亮（覆盖整行包括按钮区域）
-//#endif
         if (hoveredRow >= 0 && hoveredRow < displayRows.size()) {
             MergedRow hovered = displayRows.get(hoveredRow);
             int hoverY = LIST_TOP;
@@ -2307,9 +2224,7 @@ public class ProjectSummaryScreen extends GuiBase {
             //$$ ctx.drawString(this.font, String.valueOf(missCount), colMissX, rowY + 5, missColor);
 //#endif
 
-//#if MC >= 12101
             // 展开/折叠图标（居中于移除按钮中轴, 无按钮背景）
-//#endif
             if (row.sources.size() > 1) {
 //#if MC >= 12101
                 int removeCenterX = this.width - 12 - 25; // 移除按钮宽50, 中轴
@@ -2406,11 +2321,7 @@ public class ProjectSummaryScreen extends GuiBase {
                     String subText =
                             " - " + subLabel + " " + src.count + "  (" + src.listName + ")";
                     int textEndX = subNameX + 18 + this.font.width(subText);
-//#if MC >= 12101
                     // 如果被替换，显示原物品图标和名称（精确物品不参与按物品替换）
-//#else
-//$$
-//#endif
                     if (!src.exact && src.item != src.originalItem) {
                         int origIconX = textEndX + 4;
 //#if MC >= 12001 && MC < 260102
@@ -2462,9 +2373,6 @@ public class ProjectSummaryScreen extends GuiBase {
                         //$$ ctx.drawString(this.font, origText, origIconX + 18, subY + 5, 0xCCAAAAAA);
                     //$$ }
                     //$$ ctx.drawString(this.font, subText, subNameX + 18, subY + 5, 0xCCCCCCCC);
-//#endif
-//#if MC >= 12101
-
 //#endif
                     if (mouseX >= subNameX
                             && mouseX <= listRight
@@ -2535,9 +2443,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#elseif MC >= 260102
         //$$ drawTextureIcon(ctx, SEARCH_ICON, searchIconX, HEADER_Y + 1, 14, 14);
 //#endif
-//#if MC >= 12101
         // 搜索框打开时不绘制"物品"表头文字（搜索框覆盖该区域，避免与输入文字重叠冲突）
-//#endif
         if (!searchActive) {
 //#if MC >= 12001 && MC < 260102
             drawContext.drawString(
@@ -2688,9 +2594,6 @@ public class ProjectSummaryScreen extends GuiBase {
             //$$ drawTooltipBox(ctx, formatCountTooltip(val), mouseX, mouseY);
 //#endif
         }
-//#if MC < 12101 || MC >= 12110
-
-//#endif
         // 精确物品图标悬停：物品悬浮提示（在名称提示之前绘制，名称提示叠于其上）
         if (hoveredExactStack != null) {
 //#if MC >= 12106 && MC < 260102
@@ -2734,11 +2637,7 @@ public class ProjectSummaryScreen extends GuiBase {
             totalContentHeight += displayRows.get(i).getRowHeight();
         }
         int trackHeight = maxRenderY - LIST_TOP;
-//#if MC >= 12101
         // 只有总内容超出可见区域时才显示滚动条
-//#else
-//$$
-//#endif
         if (totalContentHeight > trackHeight) {
             int scrollInfoY = listBottom + 5;
             String scrollInfo =
@@ -2758,16 +2657,10 @@ public class ProjectSummaryScreen extends GuiBase {
                     //$$ scrollInfoY,
                     //$$ 0xFFFFFFFF);
 //#endif
-//#if MC < 12104
-//$$
-//#endif
 //#if MC < 12101
             //$$ //  this.width - 6;
 //#elseif MC >= 260102
             //$$ ctx.drawCenteredString(this.font, scrollInfo, this.width / 2, scrollInfoY, 0xFFFFFFFF);
-//#endif
-//#if MC != 12101
-
 //#endif
 //#if MC >= 12101
             // 滚动条（像素级计算，适配可变行高）
@@ -2844,9 +2737,6 @@ public class ProjectSummaryScreen extends GuiBase {
             ignoreJustClicked = false;
             return true;
         }
-//#if MC < 12110
-//$$
-//#endif
 //#if MC >= 12110
         if (isDrag) return false;
 //#elseif MC < 12101
@@ -3063,9 +2953,6 @@ public class ProjectSummaryScreen extends GuiBase {
             initGui();
             return true;
         }
-//#if MC >= 260102
-//$$
-//#endif
         return false;
     }
 
@@ -3134,20 +3021,13 @@ public class ProjectSummaryScreen extends GuiBase {
             if (draggedSubParentIdx < display.size()) {
                 MergedRow parent = display.get(draggedSubParentIdx);
                 if (parent.expanded && Math.abs(mouseY - dragStartY) > 5) {
-//#if MC < 12101
-//$$
-//#endif
                     int targetSubIdx = 0;
                     int subY = getRowY(draggedSubParentIdx) + ROW_HEIGHT;
                     for (int j = 0; j < parent.sources.size(); j++) {
                         if (parent.isSourceIgnored(parent.sources.get(j))) continue;
                         if (mouseY >= subY && mouseY < subY + ROW_HEIGHT) {
                             if (targetSubIdx != draggedSubIndex) {
-//#if MC >= 12101
                                 // 将可见索引映射到实际 sources 列表索引
-//#else
-//$$
-//#endif
                                 int actualFrom = -1, actualTo = -1;
                                 int visCount = 0;
                                 for (int k = 0; k < parent.sources.size(); k++) {
@@ -3340,11 +3220,7 @@ public class ProjectSummaryScreen extends GuiBase {
                 initGui();
                 return true;
             }
-//#if MC < 260102
-            Minecraft.getInstance().setScreen(parent);
-//#else
-            //$$ Minecraft.getInstance().setScreenAndShow(parent);
-//#endif
+            ScreenCompat.open(parent);
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {

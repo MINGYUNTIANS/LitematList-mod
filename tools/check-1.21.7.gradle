@@ -1,0 +1,13 @@
+gradle.beforeProject { p ->
+    if (p.path == ':1.21.6') {
+        p.ext.minecraft_version = '1.21.7'
+        p.ext.fabric_api_version = '0.128.2+1.21.7'
+        p.layout.buildDirectory.set(p.rootProject.file('build/check-1.21.7'))
+    }
+}
+gradle.projectsEvaluated {
+    def p = rootProject.project(':1.21.6')
+    assert p.minecraft_version == '1.21.7'
+    assert p.configurations.minecraft.allDependencies.any { it.version == '1.21.7' }
+    println("Patch compatibility run on Minecraft " + p.minecraft_version + " with Fabric API " + p.fabric_api_version)
+}
