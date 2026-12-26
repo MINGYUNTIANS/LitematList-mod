@@ -1,0 +1,70 @@
+name: Build and release
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUILD_RELEASE: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: version
+        if: env.BUILD_RELEASE == 'true'
+        run: |
+          tag="v$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')"
+          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+([+-][A-Za-z0-9.-]+)?$ ]]
+          [[ "$GITHUB_REF_NAME" == "$tag" ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - run: bash gradlew --no-daemon buildAndGather
+      - name: Verify distribution JARs
+        run: |
+          if [[ "$BUILD_RELEASE" == true ]]; then
+            python3 tools/verify_build.py --release
+          else
+            python3 tools/verify_build.py
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: litematlist
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: needs.build.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release-${{ needs.build.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: litematlist
+          path: jars
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" == "$GITHUB_SHA" ]]
+          gh release create "$TAG" --verify-tag --generate-notes jars/*.jar

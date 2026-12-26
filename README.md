@@ -64,64 +64,33 @@
 - `26.1-26.1.2`
 - `26.4-26.4.1`
 
+
+## PlayerControl++ 联动
+
+在根列表的「设置」中将材料上传至 PlayerControl++，也可选择手动列表或整个项目。该选择按世界保存，可从上传区域撤出。TweakerMore 和 HUD 有各自独立于 PlayerControl++ 的清单来源。仅上传到 HUD 不会启用 PlayerControl++ 备货。
+
+`LitematListAPI.getMaterialList()` 返回成品需求，保留精确物品的组件。来源改量、替换、忽略和项目改量均在导出前处理。PlayerControl++ 使用总需求自行计算备货与原料树，其按基础物品归并库存的行为仍由该模组决定。
+
+PlayerControl++ 2.2 的 1.21.6 节点借用 1.21.8 版 LitematList 编译。本仓库没有 1.21.6 或 1.21.7 的运行构建。26.4 尚无对应的 PlayerControl++ 2.2 成品用于联动验证。
+
 ## 工程结构
 
-```
-src/main/java                         统一核心源码（core = 1.21.10）
-versions/<版本>/src/main/java         版本级源码覆盖（26.x 使用）
-versions/26common/src/main/java       26.x 公共源码（26.1.2 / 26.2 / 26.3 / 26.4 共用）
-versions/<版本>/src/main/resources    版本级资源覆盖（lang、accesswidener、fabric.mod.json）
-versions/mainProject                  核心版本名（1.21.10）
-settings.json                         参与构建的版本列表
-build.gradle                          预处理器版本节点链 + 产物汇总 / 部署任务
-common.gradle                         各版本共用的构建逻辑
-```
+- 主节点为 `versions/mainProject` 指定的 1.21.10。所有版本共用 `src/main/java` 和 `src/test/java`，分支用 `//#if MC ...` 和 `//$$` 表达。仅维护源文件，构建生成的 `versions/*/build/preprocessed/` 不入库。
+- 1.17.1 至 1.21.11 使用 Loom 的 `officialMojangMappings()`，发布包转换为 intermediary。26.x 使用未混淆的游戏类名。版本列表、预处理链和依赖分别在 `settings.json`、`build.gradle` 和 `versions/<mc>/gradle.properties`。
+- `material` 和 `material/upload` 负责文件格式、数量与上传汇总，`recipe`、`schematic` 和 `preview` 负责配方、原理图与预览。保留根包中的 `LitematicReader.MaterialEntry`、`RawMaterialTreeAnalyzer`、`RecipeTreeNode` 和 `gui.RawMaterialScreen` 的联动入口。
+- `client`、`compat`、`integration` 和 `mixin` 管理客户端刷新、版本差异及模组接口。界面位于 `gui`，HUD 和备货分别位于 `hud` 与 `stocking`。
 
-- **1.17.1 ~ 1.21.11**：共用 `src/main/java`。版本差异用预处理器指令表达：
-  - `//#if MC == 12110` / `//#elseif` / `//#endif` 声明条件；
-  - 非核心版本的备选行加 `//$$` 前缀，核心版本的代码保持正常缩进。
-  - 核心版本（1.21.10）的源码本身必须能直接编译，因此非核心分支必须全部带 `//$$`。
-- **26.x**：Minecraft 26 起为未混淆版本，类名与 Yarn 完全不同（`Minecraft` / `Level` / `ResourceLocation`），源码放在 `versions/26common`，由 26.1.2 / 26.2 / 26.3 / 26.4 子项目共同引用。
-  - 26common 中的文件用 `//#if MC == 260102` / `//#elseif MC == 260200` / `//#else` 保存多份整文件副本（如 HUD 为 260102 + else 两份，`LitematListMod` 为三份）。
-  - 26.2 中被移除的类用空 `.java` 文件占位。
-- 每个版本的 `gradle.properties` 定义该版本使用的 Minecraft / Yarn / loader / 依赖版本。
+## 构建与发布
 
-## 构建
-
-需要 JDK 25（26.x 使用 `--release 25`，低版本在同一 JDK 上以 `--release 8/16/17/21` 编译）：
+使用 JDK 25。Windows 示例命令如下。
 
 ```bat
-set JAVA_HOME=D:\Java\java25
+gradlew.bat :1.21.10:build
 gradlew.bat buildAndGather
-```
-
-发布构建（版本号使用正式命名并触发实例部署）：
-
-```bat
 set BUILD_RELEASE=true
 gradlew.bat buildAndGather
 ```
 
-单版本构建：
+各版本的 `check` 和 `build` 会运行 `materialRegression`。汇总目录为 `build/libs/`，默认产物带 `-SNAPSHOT`。仅显式执行 `deployToInstances` 时才向 PCL 实例复制并替换模组。
 
-```bat
-gradlew.bat :1.21.10:build
-```
-
-产物：`build/libs/litematlist-v1.7.10-mc<版本或区间>.jar`，以及各子项目的 `versions/<版本>/build/libs/`。
-
-`buildAndGather` 完成后会执行 `deployToInstances`，按 `build.gradle` 中的映射把对应 jar 复制到本机 PCL 实例的 `mods` 目录；目标实例正在运行、jar 被占用时该步骤会失败，关闭游戏后重跑即可。
-
-## 修改指南
-
-- **公共逻辑**：直接改 `src/main/java`，所有 Yarn 版本同步生效。
-- **仅某一版本**：在共用代码中用 `//#if MC == <版本号>` 包裹；需要整文件替换时，把文件放进 `versions/<版本>/src/main/java/...`（核心版本 1.21.10 除外）。
-- **26.x**：改 `versions/26common/src/main/java/...`，注意文件内多份副本需要同步修改；若 26.2 / 26.3 / 26.4 与上游行为相同，可只在对应 `//#if` 分支中保留差异。
-- **新增 MC 版本**：在 `settings.json` 与 `build.gradle` 中增加版本节点，创建 `versions/<版本>/gradle.properties`；若与相邻版本差异大，按 26.x 的方式放覆盖源码。
-
-## 备注
-
-- `masa.dy.fi` / `sakura-ryoko` 仓库可能偶发不可达，Gradle 会优先使用本地缓存。
-- 1.19.4 / 1.20.1 的少量中文注释在独立版本中原本就是乱码，合并时原样保留，不影响功能。
-- 1.17.1 ~ 1.20.1 的 MaLib 不支持 translationPrefix，配置项名称 / 说明以显式字符串传入，因此这些版本的部分配置项不读取语言文件。
-- 多版本结构参考自 fabric-mod-template（模板脚手架部分遵循其原许可证），本次合并后的模组代码遵循 MIT。
+GitHub Actions 在分支推送和 PR 上构建、测试并保存全部 JAR。发布前先更新 `gradle.properties` 的 `mod_version`，测试通过后再推送指向该提交的 `v<mod_version>` 标签。工作流核对版本和产物数量后自动创建 GitHub Release 并附上 JAR。标签不匹配会停止发布。

@@ -75,13 +75,13 @@ A material list assistant built specifically for players
 | L + C | Open the main material list interface |
 | V + C | Open the mod configuration interface |
 
-## Building
+## PlayerControl++ and builds
 
-```bash
-./gradlew build
-```
+Use the list settings to upload a finished material list to PlayerControl++. This selection is saved per world and is independent of the TweakerMore and HUD selection. Minecraft 1.21.6 and 1.21.7 have no supported build.
 
-The build output is located in `build/libs/`.
+Use JDK 25 and run `bash gradlew buildAndGather` or `gradlew.bat buildAndGather`. The build runs the regression suites and collects 12 JARs in `build/libs/`. Set `BUILD_RELEASE=true` for release filenames. Local instance deployment is a separate task.
+
+Branch pushes and pull requests build artifacts. Pushing a `v<mod_version>` tag matching `gradle.properties` publishes the tested JARs to GitHub Releases.
 
 ## License
 
