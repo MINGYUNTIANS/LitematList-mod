@@ -40,12 +40,12 @@ import net.minecraft.client.gui.components.EditBox;
 //#if MC >= 12110
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
 import net.minecraft.client.renderer.RenderPipelines;
 //#elseif MC >= 260200
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 //#endif
@@ -115,7 +115,7 @@ public class MultiBlockPickerScreen extends GuiBase {
 //#else
     //$$ private static final Identifier SEARCH_ICON =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/search.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/search.png");
@@ -240,7 +240,7 @@ public class MultiBlockPickerScreen extends GuiBase {
                 filteredItems.add(item);
             }
         }
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
         // 按创造模式物品栏顺序排序（注册ID顺序）
 //#elseif MC < 12001
     //$$ }
@@ -299,7 +299,7 @@ public class MultiBlockPickerScreen extends GuiBase {
         //$$ GuiComponent.blit(
                 //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -368,7 +368,7 @@ public class MultiBlockPickerScreen extends GuiBase {
 //#elseif MC >= 260200
                 //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                         this.font,
 //#elseif MC == 260102
                 //$$ this.drawString(
@@ -377,11 +377,11 @@ public class MultiBlockPickerScreen extends GuiBase {
                         I18n.tr("litematlist.search.placeholder"),
                         fieldX + 4,
                         searchY + 2,
-//#if MC == 11701 || MC == 11904 || MC == 260102
+//#if MC < 12001 || MC == 260102
                         //$$ 0x80FFFFFF);
             //$$ } else {
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                         0x80FFFFFF,
                         false);
             } else {
@@ -399,7 +399,7 @@ public class MultiBlockPickerScreen extends GuiBase {
             if (searchField.isFocused() && System.currentTimeMillis() % 1000 < 500) {
                 int cp = searchField.getCursorPosition();
                 String before = txt.substring(0, Math.min(cp, txt.length()));
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
                 int cx = fieldX + 4 + this.font.width(before);
 //#endif
 //#if MC < 12001
@@ -488,14 +488,14 @@ public class MultiBlockPickerScreen extends GuiBase {
                                 + " ("
                                 + (itemId != null ? itemId.toString() : "?")
                                 + ")";
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 drawContext.setTooltipForNextFrame(
                         this.font, Component.literal(tooltip), mouseX, mouseY);
 //#elseif MC == 11701
                 //$$ this.renderTooltip(matrices, new TextComponent(tooltip), mouseX, mouseY);
 //#elseif MC == 11904
                 //$$ this.renderTooltip(matrices, Component.literal(tooltip), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                 //$$ drawContext.renderTooltip(this.font, Component.literal(tooltip), mouseX, mouseY);
 //#elseif MC == 260102
                 //$$ ctx.getGuiGraphics()
@@ -525,7 +525,7 @@ public class MultiBlockPickerScreen extends GuiBase {
 //#elseif MC >= 260200
         //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                 this.font,
 //#elseif MC == 260102
         //$$ this.drawStringWithShadow(
@@ -611,7 +611,7 @@ public class MultiBlockPickerScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 

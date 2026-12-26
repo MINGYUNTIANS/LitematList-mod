@@ -29,10 +29,10 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 //#if MC >= 12110
 import net.minecraft.client.input.KeyEvent;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 import net.minecraft.world.item.ItemStack;
@@ -352,7 +352,7 @@ public class MaterialAmountInputScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
         clearFieldFocusIfOutside(click.x(), click.y());
         return super.mouseClicked(click, doubleClick);
@@ -390,7 +390,7 @@ public class MaterialAmountInputScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent input) {
         if (input.key() == 256) {
 //#elseif MC < 12110
@@ -412,7 +412,7 @@ public class MaterialAmountInputScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (input.key() == 257 || input.key() == 335) {
 //#elseif MC < 12110
         //$$ if (keyCode == 257 || keyCode == 335) {
@@ -422,7 +422,7 @@ public class MaterialAmountInputScreen extends GuiBase {
             return true;
         }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(input);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

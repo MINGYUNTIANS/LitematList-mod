@@ -56,7 +56,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 12110
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC >= 260102
@@ -1156,7 +1156,7 @@ public class MaterialListScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 
@@ -1254,7 +1254,7 @@ public class MaterialListScreen extends GuiBase {
 //#if MC < 12110
     //$$ public boolean mouseDragged(
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         int mouseY = (int) click.y();
         int button = click.button();
@@ -1331,7 +1331,7 @@ public class MaterialListScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -1368,7 +1368,7 @@ public class MaterialListScreen extends GuiBase {
             isDragging = false;
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
 //#elseif MC < 12101
         //$$ return super.mouseReleased(mouseX, mouseY, mouseButton);
@@ -1689,11 +1689,11 @@ public class MaterialListScreen extends GuiBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(I18n.tr("litematlist.tooltip.author_signature")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -1799,7 +1799,7 @@ public class MaterialListScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -1867,7 +1867,7 @@ public class MaterialListScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -1911,7 +1911,7 @@ public class MaterialListScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -2089,9 +2089,9 @@ public class MaterialListScreen extends GuiBase {
 //#elseif MC == 12001
             //$$ drawContext.renderTooltip(this.font, tooltipLines, mouseX, mouseY);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setComponentTooltipForNextFrame(this.font, tooltipLines, mouseX, mouseY);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ drawContext.renderComponentTooltip(this.font, tooltipLines, mouseX, mouseY);
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -2242,7 +2242,7 @@ public class MaterialListScreen extends GuiBase {
     //$$ private void drawPinTooltip(GuiContext ctx, int mouseX, int mouseY) {
 //#endif
         List<LoadedEntry> display = getDisplayEntries();
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12110
         int row = getRowAtY(mouseY);
 //#else
         //$$ int row = getRowAtY((int) mouseY);
@@ -2307,9 +2307,9 @@ public class MaterialListScreen extends GuiBase {
 //$$
     //$$ private void drawCenteredText(PoseStack matrices, String text, int centerX, int y, int color) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         drawContext.setTooltipForNextFrame(this.font, Component.literal(tip), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ drawContext.renderTooltip(this.font, Component.literal(tip), mouseX, mouseY);
 //#endif
 //#if MC >= 12001 && MC < 260102

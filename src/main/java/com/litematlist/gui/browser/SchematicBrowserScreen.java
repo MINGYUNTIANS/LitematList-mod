@@ -26,7 +26,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC < 12110
 //$$
 //#endif
-//#if MC < 12108
+//#if MC < 12106
 //$$ import java.io.File;
 //#elseif MC >= 260102
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -70,7 +70,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
         super(10, 20);
         this.parent = parent;
         this.title = I18n.tr("litematlist.title.schematic_browser");
-//#if MC >= 12108
+//#if MC >= 12106
         this.fileSelection = new BrowserFileSelection(this::getListWidget, getDefaultDirectory());
 //#else
         //$$ this.fileSelection =
@@ -84,7 +84,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
     }
 
     @Override
-//#if MC >= 12108
+//#if MC >= 12106
     public Path getDefaultDirectory() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("schematics");
 //#else
@@ -104,7 +104,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
         this.deleteWidth = this.renameWidth;
         int totalWidth = this.renameWidth * 4 + buttonGap * 3;
         int startX = Math.max(8, (this.width - totalWidth) / 2);
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260300 || MC == 260400
+//#if MC < 260102 || MC >= 260300
         this.renameX = startX + this.renameWidth + buttonGap;
 //#else
         //$$ int renameX = startX + this.renameWidth + buttonGap;
@@ -126,7 +126,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
         // 「重命名」：未选中文件时显示为灰色（仍可点击，点击时再校验选区）
         this.renameLabel = I18n.tr("litematlist.button.rename");
         this.renameBtn =
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260300 || MC == 260400
+//#if MC < 260102 || MC >= 260300
                 new ButtonGeneric(
                         this.renameX, buttonY, this.renameWidth, 20, "§8" + this.renameLabel);
 //#else
@@ -170,7 +170,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
     private void renameSelected() {
         DirectoryEntry entry = getSelectedFileEntry();
         if (entry == null) return;
-//#if MC >= 12108
+//#if MC >= 12106
         Path oldPath = entry.getFullPath();
 //#else
         //$$ Path oldPath = entry.getFullPath().toPath();
@@ -249,7 +249,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean doubleClick) {
         if (this.fileSelection.onMouseClicked(click.x(), click.y(), click.button())) {
 //#elseif MC < 12110
@@ -266,7 +266,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.input() == 0
                 && isDeleteButtonHovered((int) click.x(), (int) click.y())
 //#elseif MC < 12110
@@ -284,7 +284,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
             this.fileSelection.beginDelete();
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.input() == 0
                 && isRenameButtonHovered((int) click.x(), (int) click.y())
 //#elseif MC < 12110
@@ -302,7 +302,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
             renameSelected();
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.onMouseClicked(click, doubleClick);
 //#elseif MC < 12110
         //$$ return super.onMouseClicked(mouseX, mouseY, mouseButton);
@@ -343,7 +343,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
                 }
             }
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ File pathFile = entry.getFullPath();
             //$$ MaterialListScreen.addEntry(name, pathFile.toPath());
 //#elseif MC >= 260102
@@ -352,7 +352,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
                 //$$ name = name.substring(0, name.length() - ".litematic".length());
             //$$ }
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             Path path = entry.getFullPath();
             MaterialListScreen.addEntry(name, path);
 //#endif
@@ -364,7 +364,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (this.fileSelection.onKeyPressed(keyInput.key())) {
 //#elseif MC < 12110
@@ -386,7 +386,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
         //$$ if (keyCode == 256) {
@@ -397,7 +397,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             // 优先让文件浏览器处理：搜索框开启时 ESC 先关闭搜索，而非退出本界面
             WidgetSchematicBrowser widget = getListWidget();
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (widget != null && widget.onKeyTyped(keyInput)) {
 //#elseif MC < 12110
             //$$ if (widget != null && widget.onKeyTyped(keyCode, scanCode, modifiers)) {
@@ -414,7 +414,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -439,7 +439,7 @@ public class SchematicBrowserScreen extends GuiSchematicBrowserBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
     }
 

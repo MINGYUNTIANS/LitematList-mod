@@ -3,7 +3,7 @@ package com.litematlist.config;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import com.litematlist.recipe.RecipeBookUtils;
 //#endif
 //#if MC < 260200
@@ -15,14 +15,14 @@ import com.litematlist.util.I18n;
 //#elseif MC >= 260200
 //$$
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import fi.dy.masa.malilib.util.game.RecipeBookUtils;
 
 //#endif
 //#if MC >= 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC < 12111
@@ -329,7 +329,7 @@ public class RawMaterialConfig {
 //#if MC >= 12001
                     // 19种盔甲纹饰模板
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Items.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE,
                     Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE,
                     Items.WILD_ARMOR_TRIM_SMITHING_TEMPLATE,
@@ -342,13 +342,13 @@ public class RawMaterialConfig {
                     Items.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE,
                     Items.HOST_ARMOR_TRIM_SMITHING_TEMPLATE,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE,
 //#endif
 //#if MC >= 12001
                     Items.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Items.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE,
                     Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE,
                     Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE,
@@ -359,7 +359,7 @@ public class RawMaterialConfig {
                     Items.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE,
                     Items.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE);
 //#endif
 
@@ -382,7 +382,7 @@ public class RawMaterialConfig {
         Set<Item> loaded = new LinkedHashSet<>();
 
         for (JsonElement element : section.getAsJsonArray("whitelist")) {
-//#if MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 12101 && MC != 12111
             Item item =
 //#elseif MC == 11701
             //$$ Item item = Registry.ITEM.get(ResourceLocation.tryParse(element.getAsString()));

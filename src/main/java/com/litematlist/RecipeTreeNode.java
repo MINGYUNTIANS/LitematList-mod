@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 //#elseif MC == 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC < 12111

@@ -42,7 +42,7 @@ public final class ChestCacheSettings {
         if (!Files.exists(path)) return;
         try (Reader reader =
                 new InputStreamReader(new FileInputStream(path.toFile()), StandardCharsets.UTF_8)) {
-//#if MC >= 11904
+//#if MC != 11701
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
 //#else
             //$$ JsonObject root = new JsonParser().parse(reader).getAsJsonObject();

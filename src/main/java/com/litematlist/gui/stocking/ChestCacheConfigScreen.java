@@ -26,7 +26,7 @@ import net.minecraft.client.input.KeyEvent;
 //#elseif MC == 11701
 //$$ import net.minecraft.network.chat.TextComponent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 
@@ -57,7 +57,7 @@ public class ChestCacheConfigScreen extends GuiBase {
         this.fieldX = this.width / 2 - this.fieldW / 2;
         this.fieldY = this.height / 2 - 10;
 
-//#if MC >= 11904
+//#if MC != 11701
         this.hoursField = new EditBox(this.font, fieldX, fieldY, fieldW, fieldH, Component.empty());
 //#else
         //$$ this.hoursField =
@@ -123,7 +123,7 @@ public class ChestCacheConfigScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -151,7 +151,7 @@ public class ChestCacheConfigScreen extends GuiBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -240,11 +240,11 @@ public class ChestCacheConfigScreen extends GuiBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(I18n.tr("litematlist.tooltip.cache_lifetime_range")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#elseif MC >= 260102
             //$$ ctx.renderTooltip(
@@ -252,7 +252,7 @@ public class ChestCacheConfigScreen extends GuiBase {
 //#if MC >= 12001
                     this.font,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Component.literal(I18n.tr("litematlist.tooltip.cache_lifetime_range")),
 //#endif
                     mouseX,

@@ -16,7 +16,7 @@ import com.litematlist.stocking.StockingManager;
 import com.litematlist.util.I18n;
 import com.litematlist.util.PinyinSearch;
 import com.litematlist.util.TextWidthUtils;
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import com.mojang.blaze3d.platform.InputConstants;
 //#elseif MC < 12001
 //$$ import com.mojang.blaze3d.systems.RenderSystem;
@@ -58,12 +58,12 @@ import net.minecraft.client.input.MouseButtonEvent;
 //#elseif MC == 12104
 //$$ import net.minecraft.client.renderer.RenderType;
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
 import net.minecraft.client.renderer.RenderPipelines;
 //#elseif MC == 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 //#endif
@@ -84,7 +84,7 @@ import net.minecraft.resources.ResourceLocation;
 //#elseif MC >= 12111
 //$$ import net.minecraft.resources.Identifier;
 //#endif
-//#if MC < 260400
+//#if MC != 260400
 import net.minecraft.util.Mth;
 //#endif
 //#if MC < 12001
@@ -187,7 +187,7 @@ public class RawMaterialScreen extends GuiBase {
 //#else
     //$$ private static final Identifier SEARCH_ICON =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/search.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/search.png");
@@ -201,7 +201,7 @@ public class RawMaterialScreen extends GuiBase {
     private static final int SEARCH_NAV_BTN_SIZE = 16;
 //#if MC >= 12101 && MC < 260102
     private static final int DRAG_THRESHOLD = 16; // 位移超过 4px（平方距离）判定为拖动
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 260102
+//#elseif MC < 12101 || MC == 260102
     //$$ private static final int DRAG_THRESHOLD = 16;
 //#endif
 //#if MC < 260102
@@ -235,7 +235,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier ZOOM_IN_ICON =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/zoom/zoom_in.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/zoom/zoom_in.png");
@@ -243,7 +243,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier ZOOM_OUT_ICON =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/zoom/zoom_out.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/zoom/zoom_out.png");
@@ -320,7 +320,7 @@ public class RawMaterialScreen extends GuiBase {
     private double scrollX = 0;
     private double scrollY = 0;
     private double maxScrollX = 0;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
     // 树状图水平滚动下限：缩放状态开启且树整体小于视口时为负数（允许整体平移、两侧不出屏），其余状态为 0
 //#elseif MC == 260102
     //$$ // 树状图水平滚动下限：缩放状态开启且树整体小于视口时为负数（允许整体平移），其余状态为 0
@@ -340,7 +340,7 @@ public class RawMaterialScreen extends GuiBase {
         boolean collapsed = false;
         List<NodeLayout> children = new ArrayList<>();
         String parentItemId = null;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
         String grandparentItemId = null;
 
         String getGrandparentItemId() {
@@ -382,7 +382,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier EXPAND_NORMAL =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/expand/expand_normal.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/expand/expand_normal.png");
@@ -390,10 +390,10 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier EXPAND_HOVERED =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath(
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
                     "litematlist", "textures/gui/expand/expand_hovered.png");
 //#endif
 //#if MC < 12111
@@ -411,10 +411,10 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier COLLAPSE_NORMAL =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath(
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
                     "litematlist", "textures/gui/expand/collapse_normal.png");
 //#endif
 //#if MC < 12111
@@ -432,10 +432,10 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier COLLAPSE_HOVERED =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath(
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
                     "litematlist", "textures/gui/expand/collapse_hovered.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/expand/collapse_hovered.png");
@@ -454,7 +454,7 @@ public class RawMaterialScreen extends GuiBase {
 //#else
     //$$ private static final Identifier GEAR_ICON =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/gear.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/gear.png");
@@ -499,7 +499,7 @@ public class RawMaterialScreen extends GuiBase {
 //#else
     //$$ private static final Identifier DEPTH_NORMAL =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/depth/depth_normal.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/depth/depth_normal.png");
@@ -507,7 +507,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier DEPTH_HOVERED =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/depth/depth_hovered.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/depth/depth_hovered.png");
@@ -515,7 +515,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12111
     //$$ private static final Identifier DEPTH_LOCKED =
 //#endif
-//#if MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260200
             //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/depth/depth_locked.png");
 //#elseif MC == 260102
             //$$ Identifier.parse("litematlist:textures/gui/depth/depth_locked.png");
@@ -639,7 +639,7 @@ public class RawMaterialScreen extends GuiBase {
 
         if (depthField == null) {
             this.depthField =
-//#if MC >= 11904
+//#if MC != 11701
                     new EditBox(this.font, fieldX + 3, depthCtrlY + 1, 24, 14, Component.empty());
 //#else
                     //$$ new EditBox(
@@ -655,7 +655,7 @@ public class RawMaterialScreen extends GuiBase {
             this.addWidget(this.depthField);
         } else {
             this.depthField.setX(fieldX + 3);
-//#if MC >= 11904
+//#if MC != 11701
             this.depthField.setY(depthCtrlY + 1);
 //#else
             //$$ this.depthField.y = depthCtrlY + 1;
@@ -666,7 +666,7 @@ public class RawMaterialScreen extends GuiBase {
 
         if (searchField == null) {
             this.searchField =
-//#if MC >= 11904
+//#if MC != 11701
                     new EditBox(this.font, 0, 0, SEARCH_FIELD_W, SEARCH_FIELD_H, Component.empty());
 //#else
                     //$$ new EditBox(
@@ -683,7 +683,7 @@ public class RawMaterialScreen extends GuiBase {
         }
         computeSearchLayout();
         this.searchField.setX(searchFieldX);
-//#if MC >= 11904
+//#if MC != 11701
         this.searchField.setY(searchFieldY);
 //#else
         //$$ this.searchField.y = searchFieldY;
@@ -692,7 +692,7 @@ public class RawMaterialScreen extends GuiBase {
         this.searchField.setVisible(this.searchVisible);
 //#endif
         if (!this.searchVisible) {
-//#if MC >= 11904
+//#if MC != 11701
             this.searchField.setFocused(false);
 //#else
             //$$ this.setFocused(null);
@@ -892,7 +892,7 @@ public class RawMaterialScreen extends GuiBase {
             double savedSX = this.scrollX;
             double savedSY = this.scrollY;
             loadOrAnalyze();
-//#if MC < 260400
+//#if MC != 260400
             this.scrollX = Mth.clamp(savedSX, this.minScrollX, this.maxScrollX);
 //#endif
 //#if MC < 260200
@@ -1078,7 +1078,7 @@ public class RawMaterialScreen extends GuiBase {
             initialLoad = false;
         } else {
 
-//#if MC < 260400
+//#if MC != 260400
             this.scrollX = Mth.clamp(savedScrollX, minScrollX, maxScrollX);
             this.scrollY = Mth.clamp(savedScrollY, 0, maxScrollY);
 //#else
@@ -1121,7 +1121,7 @@ public class RawMaterialScreen extends GuiBase {
         computeLayout();
         analyzing = false;
         if (analysisRestoreScroll) {
-//#if MC < 260400
+//#if MC != 260400
             this.scrollX = Mth.clamp(analysisSavedScrollX, minScrollX, maxScrollX);
             this.scrollY = Mth.clamp(analysisSavedScrollY, 0, maxScrollY);
 //#else
@@ -1207,7 +1207,7 @@ public class RawMaterialScreen extends GuiBase {
                         computeNodeLayout(
                                 node.subMaterials.get(i), depth + 1, currentPath, collapsed);
                 cl.parentItemId = node.itemId;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
                 cl.grandparentItemId = layout.parentItemId;
 //#endif
                 childLayouts.add(cl);
@@ -1763,7 +1763,7 @@ public class RawMaterialScreen extends GuiBase {
                         && mouseY >= searchIconY
                         && mouseY < searchIconY + SEARCH_ICON_SIZE;
         if (searchIconHovered) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
             drawContext.fill(
 //#elseif MC < 12001
             //$$ GuiComponent.fill(
@@ -1787,7 +1787,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12001 && MC < 260102
         drawContext.blit(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -1890,24 +1890,24 @@ public class RawMaterialScreen extends GuiBase {
                 //$$ matrices.pushPose();
                 //$$ matrices.translate(0.0D, (double) zsOffsetY, 0.0D);
                 //$$ matrices.scale(zs, zs, 1.0F);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                 //$$ drawContext.pose().pushPose();
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                 drawContext.pose().pushMatrix();
                 drawContext.pose().translate(0.0F, zsOffsetY);
                 drawContext.pose().scale(zs, zs);
 //#elseif MC == 12001
                 //$$ drawContext.pose().translate(0.0D, (double) zsOffsetY, 0.0D);
                 //$$ drawContext.pose().scale(zs, zs, 1.0F);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                 //$$ drawContext.pose().translate(0.0F, zsOffsetY, 0.0f);
                 //$$ drawContext.pose().scale(zs, zs, 1.0f);
 //#endif
             }
 
             for (NodeLayout root : rootLayouts) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                 renderConnectors(drawContext, root, wMouseX, wMouseY);
 //#elseif MC < 12001
                 //$$ renderConnectors(matrices, root, wMouseX, wMouseY);
@@ -1917,7 +1917,7 @@ public class RawMaterialScreen extends GuiBase {
             }
 
             for (NodeLayout root : rootLayouts) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                 renderNodeTree(drawContext, root, wMouseX, wMouseY, treeAreaBottom);
 //#elseif MC < 12001
                 //$$ renderNodeTree(matrices, root, wMouseX, wMouseY, treeAreaBottom);
@@ -1927,7 +1927,7 @@ public class RawMaterialScreen extends GuiBase {
             }
 
             if (zoomed) {
-//#if MC >= 12108
+//#if MC >= 12106
                 drawContext.pose().popMatrix();
 //#elseif MC < 12001
                 //$$ matrices.popPose();
@@ -1951,11 +1951,11 @@ public class RawMaterialScreen extends GuiBase {
                     //$$ this.renderTooltip(
                             //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                             //$$ new TextComponent(I18n.tr("litematlist.recipe.alt_available")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                     //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -1969,7 +1969,7 @@ public class RawMaterialScreen extends GuiBase {
                             //$$ drawContext,
                             //$$ I18n.tr("litematlist.recipe.alt_available"),
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
                             mouseX,
                             mouseY);
 //#else
@@ -2000,12 +2000,12 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC < 260200
                 }
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 drawContext.setComponentTooltipForNextFrame(
                         this.font, tooltipLines, mouseX, mouseY);
 //#elseif MC < 12001
                 //$$ this.renderComponentTooltip(matrices, tooltipLines, mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                 //$$ drawContext.renderComponentTooltip(this.font, tooltipLines, mouseX, mouseY);
 //#elseif MC == 260102
                 //$$ ctx.getGuiGraphics()
@@ -2095,7 +2095,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12001 && MC < 260102
         drawContext.blit(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -2119,13 +2119,13 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
 
         if (this.searchVisible) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
 
 //#elseif MC < 12001
             //$$ GuiComponent.fill(
                     //$$ matrices,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
             drawContext.fill(
 //#elseif MC == 260102
 //$$
@@ -2136,7 +2136,7 @@ public class RawMaterialScreen extends GuiBase {
                     searchFieldX + SEARCH_FIELD_W + 2,
                     searchFieldY + SEARCH_FIELD_H + 1,
                     0xFFFFFFFF);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
             drawContext.fill(
 //#elseif MC < 12001
             //$$ GuiComponent.fill(
@@ -2154,7 +2154,7 @@ public class RawMaterialScreen extends GuiBase {
                 String shown = txt;
                 int availW = SEARCH_FIELD_W - 8;
                 if (this.font.width(txt) > availW) {
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 260102
+//#if MC < 12101 || MC == 260102
                     //$$ shown =
 //#endif
 //#if MC < 12101
@@ -2162,7 +2162,7 @@ public class RawMaterialScreen extends GuiBase {
                                     //$$ + "\u2026";
                 //$$ }
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
                     shown = this.font.plainSubstrByWidth(txt, availW - this.font.width("…")) + "…";
                 }
 //#elseif MC < 12001
@@ -2173,7 +2173,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC >= 260200
                 //$$ drawContext.text(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                         this.font, shown, searchFieldX + 3, searchFieldY + 3, 0xFFFFFFFF, false);
 //#elseif MC == 260102
                             //$$ this.font
@@ -2189,7 +2189,7 @@ public class RawMaterialScreen extends GuiBase {
                     int cp = Math.min(searchField.getCursorPosition(), txt.length());
                     String bc = txt.substring(0, cp);
                     int cx = searchFieldX + 3 + this.font.width(bc);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                     drawContext.fill(
 //#elseif MC < 12001
                     //$$ GuiComponent.fill(
@@ -2248,7 +2248,7 @@ public class RawMaterialScreen extends GuiBase {
                 } else {
                     searchBtnY = searchNavY;
                 }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
                 drawSearchNavButton(drawContext, searchUpBtnX, searchBtnY, "↑", mouseX, mouseY);
                 drawSearchNavButton(drawContext, searchDownBtnX, searchBtnY, "↓", mouseX, mouseY);
 //#elseif MC < 12001
@@ -2267,7 +2267,7 @@ public class RawMaterialScreen extends GuiBase {
         }
 
         if (this.treeZoomEnabled) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
             drawZoomBar(drawContext, mouseX, mouseY);
 //#elseif MC < 12001
             //$$ drawZoomBar(matrices, mouseX, mouseY);
@@ -2306,11 +2306,11 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
                 this.width - hintW - 10,
                 this.height - 18,
-//#if MC == 11701 || MC == 11904 || MC == 260102
+//#if MC < 12001 || MC == 260102
                 //$$ 0x60FFFFFF);
 //$$
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                 0x60FFFFFF,
                 false);
 
@@ -2996,7 +2996,7 @@ public class RawMaterialScreen extends GuiBase {
         if (this.treeZoomEnabled) {
             // 缩放状态开启：树可在屏幕内整体平移，但左右两侧均不能被拖出屏幕。
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260102
             // 内容世界范围 [0, totalTreeWidth]，渲染时在此基础上再加 TREE_LEFT_MARGIN。
 //#endif
 //#if MC >= 12101
@@ -3030,7 +3030,7 @@ public class RawMaterialScreen extends GuiBase {
         float zs = currentZoomScale();
         if (zs != 1.0F) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             ctx.pose().pushMatrix();
             ctx.pose().translate(0.0F, -CONTROLS_BOTTOM * (1.0F - zs) / zs);
             ctx.pose().scale(1.0F / zs, 1.0F / zs);
@@ -3038,7 +3038,7 @@ public class RawMaterialScreen extends GuiBase {
             ctx.pose().popMatrix();
         } else {
             ctx.setTooltipForNextFrame(this.font, text, frameScreenMouseX, frameScreenMouseY);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ ctx.pose().pushPose();
             //$$ ctx.pose().translate(0.0F, -CONTROLS_BOTTOM * (1.0F - zs) / zs, 0.0f);
             //$$ ctx.pose().scale(1.0F / zs, 1.0F / zs, 1.0f);
@@ -3121,7 +3121,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
         ctx.blit(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -3166,7 +3166,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
         ctx.blit(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -3544,7 +3544,7 @@ public class RawMaterialScreen extends GuiBase {
             //$$ GuiComponent.blit(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                     //$$ RenderType::guiTextured,
@@ -3590,7 +3590,7 @@ public class RawMaterialScreen extends GuiBase {
             //$$ GuiComponent.blit(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                     //$$ RenderType::guiTextured,
@@ -3920,7 +3920,7 @@ public class RawMaterialScreen extends GuiBase {
     //$$ public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
         //$$ if (super.mouseClicked(mouseX, mouseY, mouseButton)) return true;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
         int mouseX = (int) click.x();
@@ -3951,14 +3951,14 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC < 12101
         //$$ int worldMouseX = zoomScaleNow != 1.0F ? (int) (mouseX / zoomScaleNow) : (int) mouseX;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12110
         int worldMouseY =
 //#else
         //$$ double worldMouseX = zoomScaleNow != 1.0F ? (mouseX / zoomScaleNow) : mouseX;
         //$$ double worldMouseY =
 //#endif
                 zoomScaleNow != 1.0F
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12110
                         ? (int) ((mouseY - CONTROLS_BOTTOM * (1.0F - zoomScaleNow)) / zoomScaleNow)
 //#endif
 //#if MC < 12101
@@ -4018,7 +4018,7 @@ public class RawMaterialScreen extends GuiBase {
             } else {
 
                 scrollY =
-//#if MC < 260400
+//#if MC != 260400
                         Mth.clamp(
 //#else
                         //$$ clampValue(
@@ -4062,7 +4062,7 @@ public class RawMaterialScreen extends GuiBase {
                 && mouseX < depthIconX + DEPTH_ICON_SIZE
                 && mouseY >= depthCtrlY
                 && mouseY < depthCtrlY + DEPTH_ICON_SIZE) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (click.button() == 0) {
 //#elseif MC < 12110
             //$$ if (mouseButton == 0) {
@@ -4084,7 +4084,7 @@ public class RawMaterialScreen extends GuiBase {
                     MaterialDataStore.savePersistence();
                     reanalyze();
                 }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             } else if (click.button() == 1) {
 //#elseif MC < 12110
             //$$ } else if (mouseButton == 1) {
@@ -4115,7 +4115,7 @@ public class RawMaterialScreen extends GuiBase {
                 && mouseY >= depthCtrlY
                 && mouseY < depthCtrlY + 18) {
             if (depthField != null) {
-//#if MC >= 11904
+//#if MC != 11701
                 depthField.setFocused(true);
             }
             if (searchField != null && searchVisible) searchField.setFocused(false);
@@ -4128,7 +4128,7 @@ public class RawMaterialScreen extends GuiBase {
         }
 
         if (this.treeZoomEnabled
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                 && click.button() == 0
 //#elseif MC < 12110
                 //$$ && mouseButton == 0
@@ -4172,7 +4172,7 @@ public class RawMaterialScreen extends GuiBase {
         // 防止后续 mouseReleased 误把"点击输入框/导航按钮"当成"点击放大镜"而收起搜索界面
 //#endif
         boolean onSearchIcon =
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                 click.button() == 0
 //#elseif MC < 12110
                 //$$ mouseButton == 0
@@ -4192,7 +4192,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12101
         // 放大镜按下：先记录按下状态（区分"点击切换显示"与"长按拖动位置"，判定在 mouseDragged / mouseReleased）
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.button() == 0
 //#elseif MC < 12110
         //$$ if (mouseButton == 0
@@ -4206,7 +4206,7 @@ public class RawMaterialScreen extends GuiBase {
                 && mouseY >= searchIconY
                 && mouseY < searchIconY + SEARCH_ICON_SIZE) {
             searchDragPending = true;
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             searchDragMouseDownX = click.x();
             searchDragMouseDownY = click.y();
 //#elseif MC < 12110
@@ -4218,14 +4218,14 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
             searchDragStartIconX = searchIconX;
             searchDragStartIconY = searchIconY;
-//#if MC >= 11904
+//#if MC != 11701
             if (depthField != null) depthField.setFocused(false);
 //#else
             //$$ if (depthField != null) this.setFocused(null);
 //#endif
             return true;
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12110
 
 //#endif
         if (searchVisible) {
@@ -4237,7 +4237,7 @@ public class RawMaterialScreen extends GuiBase {
                     && mouseY >= searchFieldY - 1
                     && mouseY < searchFieldY + SEARCH_FIELD_H + 1) {
                 if (searchField != null) {
-//#if MC >= 11904
+//#if MC != 11701
                     searchField.setFocused(true);
                 }
                 if (depthField != null) depthField.setFocused(false);
@@ -4251,7 +4251,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12101
             // 匹配导航按钮（↑=上一个匹配项，↓=下一个匹配项）
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (click.button() == 0
 //#elseif MC < 12110
             //$$ if (mouseButton == 0
@@ -4276,7 +4276,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701
                     //$$ if (searchField != null) this.setFocused(searchField);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     if (searchField != null) searchField.setFocused(true);
 //#endif
                     return true;
@@ -4293,7 +4293,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701
                     //$$ if (searchField != null) this.setFocused(searchField);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     if (searchField != null) searchField.setFocused(true);
 //#endif
                     return true;
@@ -4301,7 +4301,7 @@ public class RawMaterialScreen extends GuiBase {
             }
         }
 
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.button() == 0) {
 //#elseif MC < 12110
         //$$ if (mouseButton == 0) {
@@ -4325,7 +4325,7 @@ public class RawMaterialScreen extends GuiBase {
                                     node.recipeVariantCount);
 
                     reanalyze();
-//#if MC < 260400
+//#if MC != 260400
                     this.scrollX = Mth.clamp(savedSX, this.minScrollX, this.maxScrollX);
 //#else
                     //$$ this.scrollX = clampValue(savedSX, this.minScrollX, this.maxScrollX);
@@ -4426,7 +4426,7 @@ public class RawMaterialScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
 //#elseif MC < 12110
     //$$ public boolean mouseDragged(
@@ -4446,14 +4446,14 @@ public class RawMaterialScreen extends GuiBase {
                                     ((double) treeAreaHeight
                                             / (totalTreeHeight + treeAreaHeight)
                                             * treeAreaHeight));
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             double delta = (click.y() - vScrollbarDragStartY) / (trackH - thumbH) * maxScrollY;
 //#elseif MC < 12110
             //$$ double delta = (mouseY - vScrollbarDragStartY) / (trackH - thumbH) * maxScrollY;
 //#else
             //$$ double delta = (event.y() - vScrollbarDragStartY) / (trackH - thumbH) * maxScrollY;
 //#endif
-//#if MC < 260400
+//#if MC != 260400
             scrollY = Mth.clamp(vScrollStartValue + delta, 0, maxScrollY);
 //#else
             //$$ scrollY = clampValue(vScrollStartValue + delta, 0, maxScrollY);
@@ -4467,7 +4467,7 @@ public class RawMaterialScreen extends GuiBase {
                             SCROLLBAR_MIN_THUMB,
                             (int) ((double) this.width / (totalTreeWidth + this.width) * trackW));
             double delta =
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                     (click.x() - hScrollbarDragStartX)
 //#elseif MC < 12110
                     //$$ (mouseX - hScrollbarDragStartX) / (trackW - thumbW) * (maxScrollX - minScrollX);
@@ -4478,7 +4478,7 @@ public class RawMaterialScreen extends GuiBase {
                             / (trackW - thumbW)
                             * (maxScrollX - minScrollX);
 //#endif
-//#if MC < 260400
+//#if MC != 260400
             scrollX = Mth.clamp(hScrollStartValue + delta, minScrollX, maxScrollX);
 //#else
             //$$ scrollX = clampValue(hScrollStartValue + delta, minScrollX, maxScrollX);
@@ -4487,7 +4487,7 @@ public class RawMaterialScreen extends GuiBase {
         }
         if (isDraggingTree) {
             float zs = currentZoomScale();
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             double wx = zs != 1.0F ? click.x() / zs : click.x();
             double wy = zs != 1.0F ? (click.y() - CONTROLS_BOTTOM * (1.0F - zs)) / zs : click.y();
 //#elseif MC < 12110
@@ -4497,7 +4497,7 @@ public class RawMaterialScreen extends GuiBase {
             //$$ double wx = zs != 1.0F ? event.x() / zs : event.x();
             //$$ double wy = zs != 1.0F ? (event.y() - CONTROLS_BOTTOM * (1.0F - zs)) / zs : event.y();
 //#endif
-//#if MC < 260400
+//#if MC != 260400
             scrollX = Mth.clamp(dragScrollStartX - ((int) wx - dragStartX), minScrollX, maxScrollX);
             scrollY = Mth.clamp(dragScrollStartY - ((int) wy - dragStartY), 0, maxScrollY);
 //#else
@@ -4511,7 +4511,7 @@ public class RawMaterialScreen extends GuiBase {
         // 长按放大镜拖动：位移超过阈值进入拖动，实时更新控件位置
 //#endif
         if (searchDragPending && !searchDragging) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             double dx = click.x() - searchDragMouseDownX;
             double dy = click.y() - searchDragMouseDownY;
 //#elseif MC < 12110
@@ -4524,7 +4524,7 @@ public class RawMaterialScreen extends GuiBase {
             if (dx * dx + dy * dy > DRAG_THRESHOLD) {
                 searchDragging = true;
                 if (searchField != null) {
-//#if MC >= 11904
+//#if MC != 11701
                     searchField.setFocused(false);
 //#else
                     //$$ this.setFocused(null);
@@ -4533,7 +4533,7 @@ public class RawMaterialScreen extends GuiBase {
             }
         }
         if (searchDragging) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             searchIconX = searchDragStartIconX + (int) (click.x() - searchDragMouseDownX);
             searchIconY = searchDragStartIconY + (int) (click.y() - searchDragMouseDownY);
 //#elseif MC < 12110
@@ -4546,7 +4546,7 @@ public class RawMaterialScreen extends GuiBase {
             clampSearchPosition();
             if (searchField != null) {
                 searchField.setX(searchFieldX);
-//#if MC >= 11904
+//#if MC != 11701
                 searchField.setY(searchFieldY);
 //#else
                 //$$ searchField.y = searchFieldY;
@@ -4554,7 +4554,7 @@ public class RawMaterialScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -4596,7 +4596,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC < 260102
                         searchField.setVisible(true);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                         searchField.setFocused(true);
 //#else
                         //$$ this.setFocused(searchField);
@@ -4611,7 +4611,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC == 11701
                         //$$ this.setFocused(null);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                         searchField.setFocused(false);
 //#endif
 //#if MC < 260102
@@ -4630,7 +4630,7 @@ public class RawMaterialScreen extends GuiBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
 //#elseif MC < 12101
     //$$ public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
@@ -4678,7 +4678,7 @@ public class RawMaterialScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -4697,7 +4697,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC < 260102
                 searchField.setVisible(false);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                 searchField.setFocused(false);
 //#else
                 //$$ this.setFocused(null);
@@ -4705,7 +4705,7 @@ public class RawMaterialScreen extends GuiBase {
                 return true;
             }
             if (depthField != null && depthField.isFocused()) {
-//#if MC >= 11904
+//#if MC != 11701
                 depthField.setFocused(false);
 //#else
                 //$$ this.setFocused(null);
@@ -4721,7 +4721,7 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (keyInput.key() == 257 || keyInput.key() == 335) { // Enter or NumPad Enter
 //#elseif MC < 12110
         //$$ if (keyCode == 257 || keyCode == 335) { // Enter or NumPad Enter
@@ -4740,7 +4740,7 @@ public class RawMaterialScreen extends GuiBase {
                 return true;
             }
             if (depthField != null && depthField.isFocused()) {
-//#if MC >= 11904
+//#if MC != 11701
                 depthField.setFocused(false);
 //#else
                 //$$ this.setFocused(null);
@@ -4750,7 +4750,7 @@ public class RawMaterialScreen extends GuiBase {
             }
         }
         if (depthField != null && depthField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (depthField.keyPressed(keyInput)) {
 //#elseif MC < 12110
             //$$ if (depthField.keyPressed(keyCode, scanCode, modifiers)) {
@@ -4771,7 +4771,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC < 12110
             //$$ if (keyCode == GLFW.GLFW_KEY_V
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (keyInput.key() == InputConstants.KEY_V
                     && InputConstants.isKeyDown(
                             Minecraft.getInstance().getWindow(), InputConstants.KEY_LCONTROL)) {
@@ -4787,7 +4787,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC >= 260300
             //$$ if (event.isPaste()) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
                 String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                 if (clip != null && !clip.isEmpty()) {
                     StringBuilder sb = new StringBuilder();
@@ -4808,10 +4808,10 @@ public class RawMaterialScreen extends GuiBase {
                         searchField.moveCursorTo(pos + insert.length(), false);
 //#elseif MC < 12101
                         //$$ searchField.moveCursorTo(pos + insert.length());
-//#elseif MC == 260102 || MC == 260300 || MC == 260400
+//#elseif MC == 260102 || MC >= 260300
                         //$$ searchField.setCursorPosition(pos + insert.length());
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
                     }
                 }
                 return true;
@@ -4819,7 +4819,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC < 260200
             }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.keyPressed(keyInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.keyPressed(keyCode, scanCode, modifiers)) {
@@ -4863,7 +4863,7 @@ public class RawMaterialScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -4886,7 +4886,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
             // Ctrl 组合字符（如 Ctrl+V 产生的'v'）不写入搜索框，避免与快捷键处理重复
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if ((charInput.modifiers() & 0x2) != 0) {
 //#elseif MC < 12110
             //$$ if ((modifiers & 0x2) != 0) {
@@ -4901,7 +4901,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
             // 与【查看材料列表】【原材料配置】界面一致：优先由组件自身处理字符
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.charTyped(charInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.charTyped(chr, modifiers)) {
@@ -4915,7 +4915,7 @@ public class RawMaterialScreen extends GuiBase {
 //#else
             //$$ int cp = (int) chr;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             int cp = charInput.codepoint();
 //#elseif MC >= 12101 && MC < 12110
             //$$ int cp = chr;
@@ -4948,7 +4948,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC < 12101
 //$$
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (Character.isDigit(charInput.codepoint())) {
                 if (depthField.charTyped(charInput)) {
 //#elseif MC < 12110
@@ -4962,7 +4962,7 @@ public class RawMaterialScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.charTyped(charInput);
 //#elseif MC < 12110
         //$$ return super.charTyped(chr, modifiers);
@@ -4975,7 +4975,7 @@ public class RawMaterialScreen extends GuiBase {
         if (depthField == null) return;
         try {
             int val = Integer.parseInt(depthField.getValue().trim());
-//#if MC < 260400
+//#if MC != 260400
             val = Mth.clamp(val, MIN_DEPTH, MAX_DEPTH);
 //#else
             //$$ val = clampValue(val, MIN_DEPTH, MAX_DEPTH);
@@ -5034,9 +5034,9 @@ public class RawMaterialScreen extends GuiBase {
                                         style ->
                                                 style.withClickEvent(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                 new ClickEvent.OpenFile(
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                                 //$$ new ClickEvent(
                                                                         //$$ ClickEvent.Action.OPEN_FILE,
 //#endif
@@ -5351,9 +5351,9 @@ public class RawMaterialScreen extends GuiBase {
                                     style ->
                                             style.withClickEvent(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                             new ClickEvent.OpenFile(
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                             //$$ new ClickEvent(
                                                                     //$$ ClickEvent.Action.OPEN_FILE,
 //#endif
@@ -5424,7 +5424,7 @@ public class RawMaterialScreen extends GuiBase {
                         new BlockPickerScreen(
                                 this,
                                 selectedItem -> {
-//#if MC >= 11904
+//#if MC != 11701
                                     String newId =
                                             BuiltInRegistries.ITEM.getKey(selectedItem).toString();
 //#else
@@ -5498,7 +5498,7 @@ public class RawMaterialScreen extends GuiBase {
                                     loadOrAnalyze();
 
                                     this.scrollX =
-//#if MC < 260400
+//#if MC != 260400
                                             Mth.clamp(
 //#else
                                             //$$ clampValue(
@@ -5558,7 +5558,7 @@ public class RawMaterialScreen extends GuiBase {
                     //$$ collected.addAll(tag.getValues());
                 //$$ }
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         var registry =
                 Minecraft.getInstance().level != null
                         ? Minecraft.getInstance().level.registryAccess()
@@ -5570,7 +5570,7 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC >= 11904 && MC < 12104
             //$$ var itemTags = registry.registry(Registries.ITEM);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
             if (itemTags.isPresent()) {
                 var tagRegistry = itemTags.get();
                 tagRegistry
@@ -5582,10 +5582,10 @@ public class RawMaterialScreen extends GuiBase {
 //#elseif MC >= 260200
                         //$$ .listTags()
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                         .forEach(
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 12101
                                 tag -> {
 //#endif
 //#if MC >= 11904 && MC < 12101
@@ -5686,7 +5686,7 @@ public class RawMaterialScreen extends GuiBase {
             addItemById(collected, "minecraft:vine");
 //#endif
         }
-//#if MC >= 12108
+//#if MC >= 12106
         // 鸡蛋（1.21.5+ 共 3 种，用于蛋糕配方，互相通配）
         if (itemId.equals("minecraft:egg")
                 || itemId.equals("minecraft:brown_egg")
@@ -5696,18 +5696,18 @@ public class RawMaterialScreen extends GuiBase {
             addItemById(collected, "minecraft:blue_egg");
         }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12110
         //$$ // 收纳袋（无色 + 16色），确保17色家族完整（标签查找可能遗漏部分变种）
         //$$ if (itemId.equals("minecraft:bundle") || itemId.endsWith("_bundle")) {
 //#endif
 //#if MC == 11701
             //$$ for (Item item : Registry.ITEM) {
                 //$$ String id = Registry.ITEM.getKey(item).toString();
-//#elseif MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC != 11701 && MC != 12110
             //$$ for (Item item : BuiltInRegistries.ITEM) {
                 //$$ String id = BuiltInRegistries.ITEM.getKey(item).toString();
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12110
                 //$$ if (id.equals("minecraft:bundle") || id.endsWith("_bundle")) {
                     //$$ collected.add(item);
                 //$$ }
@@ -5775,7 +5775,7 @@ public class RawMaterialScreen extends GuiBase {
 //#if MC >= 260102
         //$$ else if (RawMaterialTreeAnalyzer.isLogFamily(itemId)) typeSuffix = "log_family";
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         else if (itemId.equals("minecraft:egg")
                 || itemId.equals("minecraft:brown_egg")
                 || itemId.equals("minecraft:blue_egg")) typeSuffix = "egg_family";
@@ -5790,7 +5790,7 @@ public class RawMaterialScreen extends GuiBase {
 //#endif
         Set<Item> filtered = new LinkedHashSet<>();
         for (Item item : items) {
-//#if MC >= 11904
+//#if MC != 11701
             String id = BuiltInRegistries.ITEM.getKey(item).toString();
 //#else
             //$$ String id = Registry.ITEM.getKey(item).toString();
@@ -5814,14 +5814,14 @@ public class RawMaterialScreen extends GuiBase {
             //$$ } else if (typeSuffix.equals("log_family") && RawMaterialTreeAnalyzer.isLogFamily(id)) {
                 //$$ filtered.add(item);
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             } else if (typeSuffix.equals("egg_family")
                     && (id.equals("minecraft:egg")
                             || id.equals("minecraft:brown_egg")
                             || id.equals("minecraft:blue_egg"))) {
                 // 鸡蛋家族：仅 1.21.5+ 的 3 种鸡蛋互相替换（避免混入海龟蛋、龙蛋等）
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 12111 || MC >= 260200
                 filtered.add(item);
 //#endif
 //#if MC < 260102
@@ -5838,7 +5838,7 @@ public class RawMaterialScreen extends GuiBase {
                 // 收纳袋家族：无色 bundle + 16色 *_bundle（与羊毛同为染色通配，避免混入其他可染色物品）
                 filtered.add(item);
             } else if (typeSuffix.startsWith("_") && id.endsWith(typeSuffix)) {
-//#if MC >= 11904
+//#if MC != 11701
                 // 半砖特殊处理：只保留木板半砖（对应木板存在的才是木板半砖）
 //#endif
                 if (typeSuffix.equals("_slab")) {
@@ -5921,7 +5921,7 @@ public class RawMaterialScreen extends GuiBase {
         //$$ for (CreativeModeTab group : CreativeModeTabs.allTabs()) {
 //#endif
             int itemIndex = 0;
-//#if MC >= 11904
+//#if MC != 11701
             for (ItemStack stack : group.getDisplayItems()) {
                 String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
 //#else

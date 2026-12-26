@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 //#elseif MC >= 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC < 12111
@@ -129,7 +129,7 @@ public final class SyncmaticaBridge {
         String variantSuffix = "";
         if (item == null && variant != null && !variant.isEmpty() && variant.length() <= 64) {
             // variant 非空时尝试 <itemId>_<variant> 组合（如氧化变体）
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12101 && MC != 12111
             item =
 //#elseif MC == 11701
             //$$ item = Registry.ITEM.get(ResourceLocation.tryParse(itemIdStr + "_" + variant));

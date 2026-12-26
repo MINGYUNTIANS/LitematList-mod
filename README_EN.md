@@ -1,7 +1,6 @@
 # LitematList MOD
 
 A material list assistant built specifically for players
-(The code is in other branches)
 
 ## Features
 
@@ -47,9 +46,9 @@ A material list assistant built specifically for players
 
 **Hide No Missing Materials**: Hide the items with missing quantity of 0 in the list.
 
-**原理图预览**：安装 SchematicPreview 模组后，可在主界面直接预览原理图 3D 全貌。
+**原理图预览**：内置全屏 3D 预览。
 
-**SchematicPreview**: After installing the schematic preview module, you can directly preview the 3D panorama of schematic diagram in the main interface.
+**Schematic preview** is built in and supports full-screen 3D rendering.
 
 **共享原理图读取**：可同步「共享原理图增强」(Syncmatica Revolution) 的已认领材料。
 
@@ -65,7 +64,6 @@ A material list assistant built specifically for players
 - Fabric API
 - [MaLiLib](https://github.com/sakura-ryoko/malilib) (Sakura-Ryoko fork)
 - [Litematica](https://github.com/sakura-ryoko/litematica)
-- (Optional) [SchematicPreview](https://github.com/sakura-ryoko/schematicpreview) — 3D schematic preview
 - (Optional) [Mod Menu](https://github.com/TerraformersMC/ModMenu) — mod menu integration
 
 ## Key Bindings
@@ -73,13 +71,13 @@ A material list assistant built specifically for players
 | Key Binding | Function |
 |-------------|----------|
 | L + C | Open the main material list interface |
-| V + C | Open the mod configuration interface |
+| L + V | Open the mod configuration interface |
 
 ## PlayerControl++ and builds
 
-Use the list settings to upload a finished material list to PlayerControl++. This selection is saved per world and is independent of the TweakerMore and HUD selection. Minecraft 1.21.6 and 1.21.7 have no supported build.
+Use the list settings to upload a finished material list to PlayerControl++. This selection is saved per world and is independent of the TweakerMore and HUD selection. Minecraft 1.21.6 and 1.21.7 share a single distribution JAR. Use the separate 1.21.8 JAR for that version.
 
-Use JDK 25 and run `bash gradlew buildAndGather` or `gradlew.bat buildAndGather`. The build runs the regression suites and collects 12 JARs in `build/libs/`. Set `BUILD_RELEASE=true` for release filenames. Local instance deployment is a separate task.
+Use JDK 25 and run `bash gradlew buildAndGather` or `gradlew.bat buildAndGather`. The build runs the regression suites and collects 13 JARs in `build/libs/`. Set `BUILD_RELEASE=true` for release filenames. Local instance deployment is a separate task.
 
 Branch pushes and pull requests build artifacts. Pushing a `v<mod_version>` tag matching `gradle.properties` publishes the tested JARs to GitHub Releases.
 

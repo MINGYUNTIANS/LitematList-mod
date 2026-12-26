@@ -1,6 +1,6 @@
 package com.litematlist.compat;
 
-//#if MC >= 11904
+//#if MC != 11701
 import static net.minecraft.core.registries.BuiltInRegistries.ITEM;
 //#else
 //$$ import static net.minecraft.core.Registry.ITEM;

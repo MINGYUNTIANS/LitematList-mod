@@ -1,4 +1,4 @@
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ package com.litematlist.recipe;
 //$$
 //$$ import net.minecraft.client.Minecraft;
@@ -11,7 +11,7 @@
 //$$ import net.minecraft.util.context.ContextMap;
 //$$ import net.minecraft.world.flag.FeatureFlagSet;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import net.minecraft.world.item.ItemStack;
 //#endif
 //#if MC == 12101
@@ -36,7 +36,7 @@
 //$$ import net.minecraft.world.item.crafting.display.SmithingRecipeDisplay;
 //$$ import net.minecraft.world.item.crafting.display.StonecutterRecipeDisplay;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import net.minecraft.world.level.Level;
 //$$
 //$$ import org.apache.commons.lang3.tuple.Pair;
@@ -46,14 +46,14 @@
 //#if MC == 12101
 //$$ import java.util.Arrays;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import java.util.LinkedHashSet;
 //$$ import java.util.List;
 //#endif
 //#if MC == 12101
 //$$ import java.util.Optional;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import java.util.Set;
 //$$
 //#endif
@@ -72,7 +72,7 @@
  //$$ * ClientRecipeBook#getOrderedResults() 实现（参考旧版 RecipeHelper 的做法）。
  //$$ */
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ public class RecipeBookUtils {
 //$$
 //#endif
@@ -81,7 +81,7 @@
 //#elseif MC == 12104
     //$$ /** 配方类型（与 malilib 0.25.7 的 Type 枚举一致） */
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
     //$$ public enum Type {
         //$$ FURNACE,
         //$$ SHAPED,
@@ -119,7 +119,7 @@
 //$$
     //$$ private static ContextMap map;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
     //$$ private static Level cachedWorld;
     //$$ private static final int refreshTime = 300;
     //$$ private static long lastRefresh = -1L;
@@ -140,7 +140,7 @@
      //$$ */
     //$$ public static ContextMap getMap(Minecraft mc) {
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
         //$$ if (mc.level == null) return null;
 //$$
         //$$ if (map == null
@@ -152,7 +152,7 @@
 //#elseif MC == 12104
             //$$ map = SlotDisplayContext.fromLevel(mc.level);
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
             //$$ cachedWorld = mc.level;
             //$$ lastRefresh = System.currentTimeMillis();
         //$$ }
@@ -186,7 +186,7 @@
      //$$ */
     //$$ public static List<Pair<RecipeDisplayId, RecipeDisplayEntry>> getDisplayEntryFromRecipeBook(
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
             //$$ ItemStack result, List<Type> types) {
         //$$ Minecraft mc = Minecraft.getInstance();
 //$$
@@ -211,7 +211,7 @@
         //$$ // 同一 NetworkRecipeId 可能出现在多个结果集合中，去重
         //$$ Set<RecipeDisplayId> seen = new LinkedHashSet<>();
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$
         //$$ for (RecipeCollection collection : mc.player.getRecipeBook().getCollections()) {
 //#endif
@@ -220,7 +220,7 @@
 //#elseif MC == 12104
             //$$ for (RecipeDisplayEntry entry : collection.getRecipes()) {
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                 //$$ if (!seen.add(entry.id())) continue;
 //$$
 //#endif
@@ -269,7 +269,7 @@
                             //$$ return list;
                         //$$ }
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                     //$$ }
                 //$$ }
             //$$ }

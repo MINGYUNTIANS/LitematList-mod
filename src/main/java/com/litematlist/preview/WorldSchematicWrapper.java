@@ -1,10 +1,10 @@
 package com.litematlist.preview;
 
 import com.google.common.base.Suppliers;
-//#if MC >= 11904
+//#if MC != 11701
 import com.google.common.collect.ImmutableMap;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import com.litematlist.LitematListMod;
 //#endif
 import com.litematlist.schematic.LitematicaBridge.LayerFilter;
@@ -30,7 +30,7 @@ import net.minecraft.core.BlockPos;
 //#if MC < 260102
 import net.minecraft.core.Direction;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.Holder;
 //#else
 //$$ import net.minecraft.core.RegistryAccess;
@@ -43,13 +43,13 @@ import net.minecraft.core.Vec3i;
 //#if MC >= 12110
 import net.minecraft.core.particles.ExplosionParticleInfo;
 //#endif
-//#if MC == 11701 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 11701 || MC >= 12104
 import net.minecraft.core.particles.ParticleOptions;
 //#endif
 //#if MC >= 12104
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.Registries;
 //#endif
 //#if MC >= 12104
@@ -62,7 +62,7 @@ import net.minecraft.resources.ResourceLocation;
 //#endif
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.util.ProblemReporter;
 //#elseif MC == 11701
 //$$ import net.minecraft.tags.TagContainer;
@@ -90,7 +90,7 @@ import net.minecraft.world.entity.boss.EnderDragonPart;
 //$$ import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 //#endif
 import net.minecraft.world.entity.player.Player;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 //#endif
@@ -117,7 +117,7 @@ import net.minecraft.world.level.LightLayer;
 //$$ import net.minecraft.world.level.TickList;
 //#endif
 import net.minecraft.world.level.biome.Biome;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.world.level.biome.Biomes;
 //#endif
 import net.minecraft.world.level.block.Block;
@@ -127,13 +127,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.FuelValues;
 //#endif
 import net.minecraft.world.level.block.state.BlockState;
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkAccess;
 //#endif
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.DataLayer;
-//#if MC < 12108
+//#if MC < 12106
 //$$ import net.minecraft.world.level.chunk.LevelChunk;
 //#endif
 //#if MC >= 12001
@@ -143,11 +143,11 @@ import net.minecraft.world.level.chunk.LightChunkGetter;
 //#if MC >= 12110
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 //#endif
 import net.minecraft.world.level.entity.LevelEntityGetter;
@@ -163,20 +163,20 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 //#if MC >= 12110
 import net.minecraft.world.level.storage.LevelData;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.world.level.storage.TagValueInput;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.world.phys.Vec3;
 //#endif
 import net.minecraft.world.scores.Scoreboard;
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.world.ticks.BlackholeTickAccess;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.world.ticks.LevelTickAccess;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.world.ticks.TickContainerAccess;
 //#endif
 
@@ -188,7 +188,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-//#if MC >= 12108
+//#if MC >= 12106
 import java.util.function.BooleanSupplier;
 //#endif
 import java.util.function.Supplier;
@@ -215,7 +215,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
 //#endif
 
     private final LevelLightEngine lightingProvider = new FakeLightingProvider(this);
-//#if MC >= 12108
+//#if MC >= 12106
     private final FakeChunkManager fakeChunkManager = new FakeChunkManager();
     private final WorldBorder worldBorder = new WorldBorder();
 //#endif
@@ -235,7 +235,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         super(
                 new ClientLevel.ClientLevelData(Difficulty.PEACEFUL, false, true),
                 Level.OVERWORLD,
-//#if MC >= 11904
+//#if MC != 11701
                 mc.level.registryAccess(),
                 mc.level
                         .registryAccess()
@@ -253,7 +253,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                 //$$ mc::getProfiler,
 //#endif
                 true,
-//#if MC < 260400
+//#if MC != 260400
                 false,
 //#endif
 //#if MC >= 11904 && MC < 260400
@@ -262,7 +262,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                 //$$ 0L);
         //$$ biome = mc.level.getBiomeManager().getBiome(new BlockPos(0, 0, 0));
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                 0);
 //#endif
 //#if MC >= 12110
@@ -318,7 +318,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         this.areasOrigin = areasOrigin;
         size = areasEnd.subtract(areasOrigin);
         blocksData = new BlockState[size.getX() * size.getY() * size.getZ()];
-//#if MC >= 11904
+//#if MC != 11701
         ImmutableMap.Builder<BlockPos, Supplier<BlockEntity>> blockEntitiesBuilder =
                 ImmutableMap.builder();
 //#else
@@ -327,7 +327,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         areaPoses.forEach(
                 (region, areaPos) -> {
                     BlockPos shift = areaPos.subtract(areasOrigin);
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                     schematic
                             .getBlockEntityMapForRegion(region)
 //#else
@@ -346,7 +346,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                     //$$ rawBlockEntityMap(region)
 //#endif
                             .forEach(
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                                     (relPos, nbtCompound) -> {
 //#else
                                     //$$ (relPos, nbtData) -> {
@@ -355,7 +355,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                                         if (isFilteredOut(pos)) {
                                             return; // 层级过滤：范围外的方块实体不参与渲染，避免被切掉层出现悬空实体
                                         }
-//#if MC >= 11904
+//#if MC != 11701
                                         blockEntitiesBuilder.put(
 //#else
                                         //$$ beMap.put(
@@ -392,7 +392,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                                                         }));
                                     });
                 });
-//#if MC >= 11904
+//#if MC != 11701
         blockEntities = blockEntitiesBuilder.buildKeepingLast();
 //#else
         //$$ blockEntities = beMap;
@@ -430,7 +430,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     private static BlockEntity silentCreateTileFromNbt(
             BlockPos pos, BlockState state, CompoundTag nbt, HolderLookup.Provider registries) {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         String string = nbt.getStringOr("id", "");
 //#elseif MC == 12104
         //$$ String string = nbt.getString("id");
@@ -457,7 +457,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                     .map(
                             (blockEntity) -> {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                                 try (ProblemReporter.ScopedCollector logging =
                                         new ProblemReporter.ScopedCollector(
                                                 blockEntity.problemPath(), LitematListMod.LOGGER)) {
@@ -474,7 +474,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
                                 }
                             })
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                     .orElse(null);
 //#elseif MC == 12104
                     //$$ .orElseGet(
@@ -576,9 +576,9 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     //$$ public Biome getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ) {
         //$$ return biome;
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         return this.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
-//#elseif MC >= 11904 && MC < 12108
+//#elseif MC >= 11904 && MC < 12106
         //$$ return null;
 //#endif
 //#if MC < 260102
@@ -648,14 +648,14 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     //$$ @Override
     //$$ public int getFreeMapId() {
         //$$ return 0;
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
     //$$ public void setMapData(MapId id, MapItemSavedData state) {}
 //$$
     //$$ @Override
     //$$ public MapId getFreeMapId() {
         //$$ return null;
 //#endif
-//#if MC < 12108
+//#if MC < 12106
     //$$ }
 //$$
     //$$ @Override
@@ -674,7 +674,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     //$$ public RecipeManager getRecipeManager() {
 //#endif
         return null;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12104
     }
 
     @Override
@@ -756,7 +756,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         return x < 0 || x >= size.getX() || y < 0 || y >= size.getY() || z < 0 || z >= size.getZ();
     }
 
-//#if MC >= 11904
+//#if MC != 11701
     /**
      * 层级过滤：把渲染空间坐标（file - areasOrigin）加上 areasOrigin 换算为原理图文件坐标后，
      * 判断该坐标是否在「同步投影渲染层」过滤区间之外。
@@ -781,10 +781,10 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
             //$$ case 2 -> k = renderPos.getZ() + areasOrigin.getZ();
             //$$ default -> k = renderPos.getY() + areasOrigin.getY();
 //#endif
-//#if MC == 11701 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11904
         }
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         int k =
                 switch (layerFilter.axis()) {
                     case 0 -> renderPos.getX() + areasOrigin.getX();
@@ -805,12 +805,12 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     }
 
     @Override
-//#if MC >= 11904
+//#if MC != 11701
     public void playSeededSound(
 //#else
     //$$ public void playSound(
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             @Nullable Entity source,
 //#else
             //$$ @Nullable Player source,
@@ -818,14 +818,14 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
             double x,
             double y,
             double z,
-//#if MC >= 11904
+//#if MC != 11701
             Holder<SoundEvent> sound,
 //#else
             //$$ SoundEvent sound,
 //#endif
             SoundSource category,
             float volume,
-//#if MC >= 11904
+//#if MC != 11701
             float pitch,
             long seed) {}
 
@@ -837,20 +837,20 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     //$$ @Override
     //$$ public void playSound(
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             @Nullable Entity source,
 //#else
             //$$ @Nullable Player source,
 //#endif
             Entity entity,
-//#if MC >= 11904
+//#if MC != 11701
             Holder<SoundEvent> sound,
 //#else
             //$$ SoundEvent sound,
 //#endif
             SoundSource category,
             float volume,
-//#if MC >= 11904
+//#if MC != 11701
             float pitch,
             long seed) {}
 //#else
@@ -940,7 +940,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     //$$ public void addParticle(
             //$$ ParticleOptions parameters,
 //#endif
-//#if MC == 11701 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 11701 || MC >= 12104
             double x,
             double y,
             double z,
@@ -1018,7 +1018,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     @Override
     public LevelTickAccess<Block> getBlockTicks() {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         return BlackholeTickAccess.emptyLevelList();
 //#elseif MC == 12104
         //$$ return null;
@@ -1029,7 +1029,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     @Override
     public LevelTickAccess<Fluid> getFluidTicks() {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         return BlackholeTickAccess.emptyLevelList();
 //#elseif MC == 12104
         //$$ return null;
@@ -1040,7 +1040,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
     @Override
     public ChunkSource getChunkSource() {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         return fakeChunkManager;
     }
 
@@ -1066,7 +1066,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         return List.of();
     }
 
-//#if MC >= 12108
+//#if MC >= 12106
     @Override
     public WorldBorder getWorldBorder() {
         return worldBorder;
@@ -1134,7 +1134,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
         @Override
         public LayerLightEventListener getLayerListener(LightLayer lightType) {
             return FULL_BRIGHT_VIEW;
-//#if MC >= 12108
+//#if MC >= 12106
         }
     }
 
@@ -1185,10 +1185,10 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter {
 //#endif
 //#if MC >= 12110
                     palettesFactory,
-//#elseif MC == 12108
+//#elseif MC >= 12106 && MC < 12110
                     //$$ WorldSchematicWrapper.this.registryAccess().lookupOrThrow(Registries.BIOME),
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                     0,
                     null,
                     null);

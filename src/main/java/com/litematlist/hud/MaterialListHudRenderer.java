@@ -285,7 +285,7 @@ public class MaterialListHudRenderer {
             mergedTotals.merge(item, m.totalCount(), MaterialAmounts::add);
             mergedNames.putIfAbsent(item, getCachedName(item, m));
         }
-//#if MC == 12101 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12110 || MC >= 260102
 
 //#endif
         List<HudItem> allItems = new ArrayList<>();
@@ -759,7 +759,7 @@ public class MaterialListHudRenderer {
         return sb.append(')').toString();
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 260102
+//#if MC < 12001 || MC == 260102
     //$$ /**
      //$$ * 按颜色分段绘制 HUD 数量：
      //$$ * 主数量保持红/绿，"(x盒,y组)"后缀中括号与逗号为白色、盒数为 #9542C1、组数为 #FFCA3A。
@@ -772,7 +772,7 @@ public class MaterialListHudRenderer {
      */
 //#elseif MC < 12001
     //$$ private static void drawHudCount(PoseStack matrices, Font tr, int count, int leftX, int y) {
-//#elseif MC == 12001 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12001 || MC >= 260200
     //$$ /**
      //$$ * 按颜色分段绘制 HUD 数量（整列左对齐，绿"0"与红色数字同起点）：
      //$$ * 主数量保持红/绿，"(x盒,y组)"后缀中括号与逗号为白色、盒数为 #9542C1、组数为 #FFCA3A。
@@ -834,7 +834,7 @@ public class MaterialListHudRenderer {
         if (showBox) {
             cx =
                     appendColored(
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                             context,
 //#elseif MC < 12001
                             //$$ matrices,
@@ -868,7 +868,7 @@ public class MaterialListHudRenderer {
         if (showGroup) {
             cx =
                     appendColored(
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102
                             context,
 //#elseif MC < 12001
                             //$$ matrices,
@@ -1639,11 +1639,11 @@ public class MaterialListHudRenderer {
         //$$ tr.draw(matrices, text, 0, 0, color);
         //$$ matrices.popPose();
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         context.pose().pushMatrix();
         context.pose().translate((float) x, (float) y);
         context.pose().scale(fontScale, fontScale);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ context.pose().pushPose();
         //$$ context.pose().translate((float) x, (float) y, 0.0f);
         //$$ context.pose().scale(fontScale, fontScale, 1.0f);
@@ -1651,9 +1651,9 @@ public class MaterialListHudRenderer {
 //#if MC >= 12001 && MC < 260102
         context.drawString(tr, text, 0, 0, color, false);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         context.pose().popMatrix();
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ context.pose().popPose();
 //#endif
 //#if MC < 260102
@@ -1702,11 +1702,11 @@ public class MaterialListHudRenderer {
         //$$ drawHudCount(matrices, tr, count, 0, 0);
         //$$ matrices.popPose();
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         context.pose().pushMatrix();
         context.pose().translate((float) leftX, (float) y);
         context.pose().scale(fontScale, fontScale);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ context.pose().pushPose();
         //$$ context.pose().translate((float) leftX, (float) y, 0.0f);
         //$$ context.pose().scale(fontScale, fontScale, 1.0f);
@@ -1714,9 +1714,9 @@ public class MaterialListHudRenderer {
 //#if MC >= 12001 && MC < 260102
         drawHudCount(context, tr, count, 0, 0);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         context.pose().popMatrix();
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ context.pose().popPose();
 //#elseif MC == 260102
             //$$ drawHudCount(ctx, font, count, leftX, y);
@@ -1765,11 +1765,11 @@ public class MaterialListHudRenderer {
         //$$ Minecraft.getInstance().getItemRenderer().renderAndDecorateFakeItem(matrices, stack, 0, 0);
         //$$ matrices.popPose();
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         context.pose().pushMatrix();
         context.pose().translate((float) x, (float) y);
         context.pose().scale(scale, scale);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ context.pose().pushPose();
         //$$ context.pose().translate((float) x, (float) y, 0.0f);
         //$$ context.pose().scale(scale, scale, 1.0f);
@@ -1777,9 +1777,9 @@ public class MaterialListHudRenderer {
 //#if MC >= 12001 && MC < 260102
         context.renderItem(stack, 0, 0);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         context.pose().popMatrix();
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ context.pose().popPose();
 //#elseif MC >= 260102
             //$$ GuiGraphicsExtractor gfx, ItemStack stack, int x, int y, float scale) {

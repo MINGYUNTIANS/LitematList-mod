@@ -8,7 +8,7 @@ import com.litematlist.gui.PathStorage;
 import com.litematlist.util.I18n;
 
 import net.minecraft.client.Minecraft;
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +41,7 @@ public class FillToolController {
         NONE,
         CONFIRM_FILL,
         CONFIRM_REPLACE,
-//#if MC < 260400
+//#if MC != 260400
         CONFIRM_SAVE,
 //#endif
         NO_SELECTION,
@@ -385,13 +385,13 @@ public class FillToolController {
                     I18n.tr("litematlist.preview.fill.confirm_replace", secondaryName, primaryName);
         } else if (this.modal == Modal.NO_SELECTION) {
             message = tr("litematlist.preview.fill.no_selection");
-//#if MC < 260400
+//#if MC != 260400
         } else if (this.modal == Modal.NO_BLOCKS) {
 //#else
         //$$ } else {
 //#endif
             message = tr("litematlist.preview.fill.no_blocks");
-//#if MC < 260400
+//#if MC != 260400
         } else {
             message = tr("litematlist.preview.fill.save_prompt");
 //#endif
@@ -411,7 +411,7 @@ public class FillToolController {
             drawButton(overlay, okX, okY, okWidth, 18, ok, okHovered);
             return;
         }
-//#if MC < 260400
+//#if MC != 260400
         boolean confirmStyle =
                 this.modal == Modal.CONFIRM_FILL || this.modal == Modal.CONFIRM_REPLACE;
         String no =
@@ -465,7 +465,7 @@ public class FillToolController {
     }
 
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click) {
         return onMouseClickedAt(click.x(), click.y(), click.button());
 //#endif
@@ -735,7 +735,7 @@ public class FillToolController {
         int panelHeight = 86;
         int left = (screenWidth - panelWidth) / 2;
         int top = (screenHeight - panelHeight) / 2;
-//#if MC < 260400
+//#if MC != 260400
         String no =
                 tr(
                         this.modal == Modal.CONFIRM_FILL || this.modal == Modal.CONFIRM_REPLACE
@@ -765,12 +765,12 @@ public class FillToolController {
             }
             return;
         }
-//#if MC < 260400
+//#if MC != 260400
         boolean confirmStyle =
                 this.modal == Modal.CONFIRM_FILL || this.modal == Modal.CONFIRM_REPLACE;
 //#endif
         if (isInside(mouseX, mouseY, startX, buttonY, noWidth, 18)) {
-//#if MC < 260400
+//#if MC != 260400
             if (confirmStyle) {
                 this.modal = Modal.NONE;
             } else {
@@ -812,7 +812,7 @@ public class FillToolController {
                     }
                 }
                 this.modal = Modal.NONE;
-//#if MC < 260400
+//#if MC != 260400
             } else {
                 saveAndClose(true);
 //#endif

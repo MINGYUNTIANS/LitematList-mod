@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.litematlist.LitematicReader;
 import com.mojang.brigadier.StringReader;
 
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.client.Minecraft;
 //#endif
 //#if MC >= 260102
@@ -17,7 +17,7 @@ import net.minecraft.commands.arguments.item.ItemParser;
 //#elseif MC >= 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC >= 11904 && MC < 12101
@@ -275,7 +275,7 @@ public class MaterialListImporter {
      //$$ */
 //#endif
     private static ItemStack parseExactItemStack(String exactId) {
-//#if MC >= 11904
+//#if MC != 11701
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.level == null) return null;
 //#endif
@@ -320,7 +320,7 @@ public class MaterialListImporter {
     private static void ensureItemCache() {
         if (itemByNameCache != null) return;
         itemByNameCache = new HashMap<>();
-//#if MC >= 11904
+//#if MC != 11701
         for (Item item : BuiltInRegistries.ITEM) {
 //#else
         //$$ for (Item item : Registry.ITEM) {

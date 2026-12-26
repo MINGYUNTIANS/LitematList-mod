@@ -619,7 +619,7 @@ public class ProjectScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 
@@ -699,7 +699,7 @@ public class ProjectScreen extends GuiBase {
 //#if MC < 12110
     //$$ public boolean mouseDragged(
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         int mouseY = (int) click.y();
         int button = click.button();
@@ -749,7 +749,7 @@ public class ProjectScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -779,7 +779,7 @@ public class ProjectScreen extends GuiBase {
             isDragging = false;
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
 //#elseif MC < 12101
         //$$ return super.mouseReleased(mouseX, mouseY, mouseButton);
@@ -818,7 +818,7 @@ public class ProjectScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -840,7 +840,7 @@ public class ProjectScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

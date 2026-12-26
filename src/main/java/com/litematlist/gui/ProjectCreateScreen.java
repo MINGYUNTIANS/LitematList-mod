@@ -54,7 +54,7 @@ public class ProjectCreateScreen extends GuiBase {
         int fieldX = this.width / 2 - fieldWidth / 2;
         int fieldY = this.height / 2 - 20;
 
-//#if MC >= 11904
+//#if MC != 11701
         this.textField = new EditBox(this.font, fieldX, fieldY, fieldWidth, 20, Component.empty());
 //#else
         //$$ this.textField =
@@ -104,13 +104,13 @@ public class ProjectCreateScreen extends GuiBase {
                 || "treetable".equalsIgnoreCase(name)) {
             Minecraft client = Minecraft.getInstance();
             if (client.player != null) {
-//#if MC >= 11904
+//#if MC != 11701
                 Component msg1 = Component.literal("§cMINGYUNTIANS阻止了你创建此文件夹");
 //#else
                 //$$ Component msg1 = new TextComponent("§cMINGYUNTIANS阻止了你创建此文件夹");
 //#endif
                 Component link =
-//#if MC >= 11904
+//#if MC != 11701
                         Component.literal(" §b§u点击进入我的空间")
 //#else
                         //$$ new TextComponent(" §b§u点击进入我的空间")
@@ -120,11 +120,11 @@ public class ProjectCreateScreen extends GuiBase {
                                         style ->
                                                 style.withClickEvent(
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                                                                 //$$ new ClickEvent(
                                                                         //$$ ClickEvent.Action.OPEN_URL,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                 new ClickEvent.OpenUrl(
 //#elseif MC < 12101
                                                                         //$$ "https://space.bilibili.com/388648945"))
@@ -132,9 +132,9 @@ public class ProjectCreateScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
                                                                         URI.create(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                                 "https://space.bilibili.com/388648945")))
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                                                                                         //$$ "https://space.bilibili.com/388648945")
                                                                                 //$$ .toString()))
 //#endif
@@ -245,7 +245,7 @@ public class ProjectCreateScreen extends GuiBase {
         }
 
         if (this.textField != null) {
-//#if MC >= 11904
+//#if MC != 11701
             int x1 = this.textField.getX() - 2;
             int y1 = this.textField.getY() - 2;
             int x2 = this.textField.getX() + this.textField.getWidth() + 2;
@@ -289,7 +289,7 @@ public class ProjectCreateScreen extends GuiBase {
             //$$ ctx.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0x4D000000);
             //$$ ctx.fill(
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     this.textField.getX(),
                     this.textField.getY(),
                     this.textField.getX() + this.textField.getWidth(),
@@ -298,7 +298,7 @@ public class ProjectCreateScreen extends GuiBase {
                     0x4D333333);
 
             String text = this.textField.getValue();
-//#if MC >= 11904
+//#if MC != 11701
             int textX = this.textField.getX() + 4;
             int textY = this.textField.getY() + (this.textField.getHeight() - 8) / 2;
 //#else
@@ -326,13 +326,13 @@ public class ProjectCreateScreen extends GuiBase {
                 //$$ ctx.fill(
 //#endif
                         cursorX,
-//#if MC >= 11904
+//#if MC != 11701
                         this.textField.getY() + 2,
 //#else
                         //$$ this.textField.y + 2,
 //#endif
                         cursorX + 1,
-//#if MC >= 11904
+//#if MC != 11701
                         this.textField.getY() + this.textField.getHeight() - 2,
 //#else
                         //$$ this.textField.y + this.textField.getHeight() - 2,
@@ -346,7 +346,7 @@ public class ProjectCreateScreen extends GuiBase {
     public void removed() {
         super.removed();
         if (this.textField != null) {
-//#if MC >= 11904
+//#if MC != 11701
             this.textField.setFocused(false);
 //#else
             //$$ this.setFocused(null);

@@ -95,7 +95,7 @@ public class RenameScreen extends GuiBase {
         int fieldY = this.height / 2 - 10;
         this.previewText = this.currentName;
 
-//#if MC >= 11904
+//#if MC != 11701
         this.textField = new EditBox(this.font, fieldX, fieldY, fieldWidth, 20, Component.empty());
 //#else
         //$$ this.textField =
@@ -184,13 +184,13 @@ public class RenameScreen extends GuiBase {
                 if (cur.isProject) {
                     Minecraft client = Minecraft.getInstance();
                     if (client.player != null) {
-//#if MC >= 11904
+//#if MC != 11701
                         Component msg1 = Component.literal("§cMINGYUNTIANS阻止了你创建此文件夹");
 //#else
                         //$$ Component msg1 = new TextComponent("§cMINGYUNTIANS阻止了你创建此文件夹");
 //#endif
                         Component link =
-//#if MC >= 11904
+//#if MC != 11701
                                 Component.literal(" §b§u点击进入我的空间")
 //#else
                                 //$$ new TextComponent(" §b§u点击进入我的空间")
@@ -200,12 +200,12 @@ public class RenameScreen extends GuiBase {
                                                 style ->
                                                         style.withClickEvent(
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                                                                         //$$ new ClickEvent(
                                                                                 //$$ ClickEvent.Action
                                                                                         //$$ .OPEN_URL,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                         new ClickEvent.OpenUrl(
 //#elseif MC < 12101
                                                                                 //$$ "https://space.bilibili.com/388648945"))
@@ -213,9 +213,9 @@ public class RenameScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
                                                                                 URI.create(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                                         "https://space.bilibili.com/388648945")))
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                                                                                                 //$$ "https://space.bilibili.com/388648945")
                                                                                         //$$ .toString()))
 //#endif
@@ -254,7 +254,7 @@ public class RenameScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -286,7 +286,7 @@ public class RenameScreen extends GuiBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -355,7 +355,7 @@ public class RenameScreen extends GuiBase {
             //$$ int previewX = this.textField.x;
             //$$ int previewY = this.textField.y - 8 - previewLines.size() * 10;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
             int previewY = this.textField.getY() - 8 - previewLines.size() * 10;
 //#endif
             for (String line : previewLines) {
@@ -442,7 +442,7 @@ public class RenameScreen extends GuiBase {
     public void removed() {
         super.removed();
         if (this.textField != null) {
-//#if MC >= 11904
+//#if MC != 11701
             this.textField.setFocused(false);
 //#else
             //$$ this.setFocused(null);

@@ -37,7 +37,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC >= 260102
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 
@@ -131,7 +131,7 @@ public class GuiConfigs extends GuiConfigsBase {
 //#endif
 
         // 作者署名 —— 放在标题 "LitematList 配置" 后面
-//#if MC >= 11904
+//#if MC != 11701
         String title = Component.translatable("litematlist.gui.title.configs").getString();
 //#else
         //$$ String title = new TranslatableComponent("litematlist.gui.title.configs").getString();
@@ -155,11 +155,11 @@ public class GuiConfigs extends GuiConfigsBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(I18n.tr("litematlist.tooltip.author_signature")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -225,11 +225,11 @@ public class GuiConfigs extends GuiConfigsBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(I18n.tr("litematlist.tooltip.no_tweakermore")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -350,7 +350,7 @@ public class GuiConfigs extends GuiConfigsBase {
         }
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
     /**
      * 配置列表部件：为特定配置行的名称标签使用自定义颜色
      * （「是否计算建筑材料」橙色；统计页的雪傀儡/铁傀儡/凋零/铜傀儡浅蓝色），
@@ -367,7 +367,7 @@ public class GuiConfigs extends GuiConfigsBase {
         /** maLib 配置行标签的默认颜色（白色），返回该值表示不做特殊着色 */
         private static final int DEFAULT_LABEL_COLOR = 0xFFFFFFFF;
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
         public ToggleColoredListWidget(
 //#else
         //$$ public PinyinSearchListWidget(
@@ -386,7 +386,7 @@ public class GuiConfigs extends GuiConfigsBase {
         @Override
         protected WidgetConfigOption createListEntryWidget(
                 int x, int y, int listIndex, boolean isOdd, ConfigOptionWrapper wrapper) {
-//#if MC >= 11904
+//#if MC != 11701
             if (labelColorFor(wrapper.getConfig()) != DEFAULT_LABEL_COLOR) {
                 return new ColoredNameConfigOption(
                         x,
@@ -440,7 +440,7 @@ public class GuiConfigs extends GuiConfigsBase {
 
         @Override
         protected List<String> getEntryStringsForFilter(ConfigOptionWrapper wrapper) {
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
             // 在 maLib 默认候选（内部名/显示名）基础上，
             // 追加显示名与注释的小写文本及拼音全拼/首拼，支持拼音全拼、首拼与模糊搜索
 //#endif
@@ -512,7 +512,7 @@ public class GuiConfigs extends GuiConfigsBase {
                     y,
                     width,
                     height,
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                     ToggleColoredListWidget.labelColorFor(this.wrapper.getConfig()),
 //#else
                     //$$ PinyinSearchListWidget.labelColorFor(this.wrapper.getConfig()),

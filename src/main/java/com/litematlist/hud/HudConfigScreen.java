@@ -24,7 +24,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.client.gui.components.events.GuiEventListener;
 //#else
 //$$ import net.minecraft.network.chat.TextComponent;
@@ -33,7 +33,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 
@@ -86,7 +86,7 @@ public class HudConfigScreen extends GuiBase {
 
         // 页面切换时清除上一页创建的原版输入框并重置焦点，
         // 避免残留输入框抢占点击/键盘输入导致光标不显示
-//#if MC >= 11904
+//#if MC != 11701
         this.setFocused((GuiEventListener) null);
 //#else
         //$$ if (fontSizeField != null) fontSizeField.setFocus(false);
@@ -112,7 +112,7 @@ public class HudConfigScreen extends GuiBase {
         this.addLabel(
                 leftX, y, 200, 14, 0xFFFFFFFF, I18n.tr("litematlist.hud.font_size") + " (1-32):");
         y += 16;
-//#if MC >= 11904
+//#if MC != 11701
         fontSizeField = new EditBox(this.font, leftX, y, fieldW, fieldH, Component.empty());
 //#else
         //$$ fontSizeField = new EditBox(this.font, leftX, y, fieldW, fieldH, new TextComponent(""));
@@ -141,7 +141,7 @@ public class HudConfigScreen extends GuiBase {
         this.addLabel(
                 leftX, y, 200, 14, 0xFFFFFFFF, I18n.tr("litematlist.hud.bg_alpha") + " (0-100):");
         y += 16;
-//#if MC >= 11904
+//#if MC != 11701
         bgAlphaField = new EditBox(this.font, leftX, y, fieldW, fieldH, Component.empty());
 //#else
         //$$ bgAlphaField = new EditBox(this.font, leftX, y, fieldW, fieldH, new TextComponent(""));
@@ -170,7 +170,7 @@ public class HudConfigScreen extends GuiBase {
         this.addLabel(
                 leftX, y, 200, 14, 0xFFFFFFFF, I18n.tr("litematlist.hud.max_lines") + " (1-20):");
         y += 16;
-//#if MC >= 11904
+//#if MC != 11701
         maxLinesField = new EditBox(this.font, leftX, y, fieldW, fieldH, Component.empty());
 //#else
         //$$ maxLinesField = new EditBox(this.font, leftX, y, fieldW, fieldH, new TextComponent(""));
@@ -203,7 +203,7 @@ public class HudConfigScreen extends GuiBase {
         formatLabelH = 14;
         this.addLabel(leftX, y, 240, 14, 0xFFFFFFFF, formatLabelText);
         y += 16;
-//#if MC >= 11904
+//#if MC != 11701
         formatField = new EditBox(this.font, leftX, y, 190, 20, Component.empty());
 //#else
         //$$ formatField = new EditBox(this.font, leftX, y, 190, 20, new TextComponent(""));
@@ -837,7 +837,7 @@ public class HudConfigScreen extends GuiBase {
                 bottomAlignLabel
                         ? Math.max(0, (int) ((totalH - 4) / textScale) - lines.length * 10)
                         : 0;
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         drawContext.pose().pushMatrix();
         drawContext.pose().translate((float) (tempHudX + 2), (float) (tempHudY + 2));
         drawContext.pose().scale(textScale, textScale);
@@ -845,7 +845,7 @@ public class HudConfigScreen extends GuiBase {
         //$$ matrices.pushPose();
         //$$ matrices.translate((float) (tempHudX + 2), (float) (tempHudY + 2), 0.0f);
         //$$ matrices.scale(textScale, textScale, 1.0f);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ drawContext.pose().pushPose();
         //$$ drawContext.pose().translate((float) (tempHudX + 2), (float) (tempHudY + 2), 0.0f);
         //$$ drawContext.pose().scale(textScale, textScale, 1.0f);
@@ -868,15 +868,15 @@ public class HudConfigScreen extends GuiBase {
         //$$ }
         //$$ matrices.popPose();
 //#endif
-//#if MC >= 12001 && MC < 12108
+//#if MC >= 12001 && MC < 12106
         //$$ drawContext.pose().popPose();
 //#endif
-//#if MC < 12108
+//#if MC < 12106
     //$$ }
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         drawContext.pose().popMatrix();
     }
 
@@ -885,7 +885,7 @@ public class HudConfigScreen extends GuiBase {
     //$$ public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
         //$$ if (page == 1 && mouseButton == 0) {
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (page == 1 && click.button() == 0) {
 //#elseif MC >= 12101 && MC < 12110
@@ -910,7 +910,7 @@ public class HudConfigScreen extends GuiBase {
 //#endif
             int totalW = getPreviewBoxWidth();
             int totalH = getPreviewBoxHeight();
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             double mouseX = click.x();
             double mouseY = click.y();
 //#elseif MC < 12101
@@ -931,7 +931,7 @@ public class HudConfigScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         boolean handled = super.mouseClicked(click, doubled);
 //#elseif MC < 12101
         //$$ boolean handled = super.mouseClicked(mouseX, mouseY, mouseButton);
@@ -941,7 +941,7 @@ public class HudConfigScreen extends GuiBase {
 //#if MC < 260102
         if (page == 0) {
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             focusTextFieldAt(click.x(), click.y());
 //#elseif MC < 12110
             //$$ focusTextFieldAt(mouseX, mouseY);
@@ -956,7 +956,7 @@ public class HudConfigScreen extends GuiBase {
 //#if MC < 12110
     //$$ public boolean mouseDragged(
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
 //#elseif MC < 12101
             //$$ double mouseX, double mouseY, int mouseButton, double deltaX, double deltaY) {
@@ -970,7 +970,7 @@ public class HudConfigScreen extends GuiBase {
     //$$ public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 //#endif
         if (dragging) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             double mouseX = click.x();
             double mouseY = click.y();
 //#elseif MC < 12101
@@ -987,7 +987,7 @@ public class HudConfigScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -1021,7 +1021,7 @@ public class HudConfigScreen extends GuiBase {
 //#elseif MC >= 12101 && MC < 12110
         //$$ return super.mouseReleased(mouseX, mouseY, button);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
     }
 
@@ -1055,7 +1055,7 @@ public class HudConfigScreen extends GuiBase {
             goBack();
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);
@@ -1216,11 +1216,11 @@ public class HudConfigScreen extends GuiBase {
 //#else
         //$$ // 同时设置父界面的焦点，键盘/字符事件才会路由到该输入框
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         this.setFocused((GuiEventListener) hit);
 //#endif
         for (EditBox field : fields) {
-//#if MC >= 11904
+//#if MC != 11701
             if (field != null) field.setFocused(field == hit);
 //#else
             //$$ if (field != null) field.setFocus(field == hit);

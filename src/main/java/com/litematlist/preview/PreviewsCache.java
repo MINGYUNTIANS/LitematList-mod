@@ -19,13 +19,13 @@ import net.minecraft.client.Minecraft;
 //#if MC < 12111
 
 //#endif
-//#if MC < 12108
+//#if MC < 12106
 //$$ import java.io.File;
 //#elseif MC >= 12111
 //$$ import net.minecraft.util.Util;
 //$$
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import java.nio.file.Path;
 //#endif
 import java.util.HashMap;
@@ -37,14 +37,14 @@ import java.util.concurrent.CompletableFuture;
  */
 public class PreviewsCache implements AutoCloseable {
 
-//#if MC >= 12108
+//#if MC >= 12106
     private final Map<Path, CompletableFuture<LitematicaSchematic>> schematics = new HashMap<>();
 //#else
     //$$ private final Map<File, CompletableFuture<LitematicaSchematic>> schematics = new HashMap<>();
 //#endif
     private boolean closed = false;
 
-//#if MC >= 12108
+//#if MC >= 12106
     public CompletableFuture<LitematicaSchematic> getSchematic(Path file) {
 //#else
     //$$ public CompletableFuture<LitematicaSchematic> getSchematic(File file) {
@@ -64,46 +64,46 @@ public class PreviewsCache implements AutoCloseable {
         }
         return schematics.computeIfAbsent(
                 file,
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
                 f ->
                         CompletableFuture.supplyAsync(
                                 () ->
                                         LitematicaSchematic.createFromFile(
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12101 && MC != 12104 && MC != 260200
                                                 f.getParent(),
                                                 f.getFileName().toString(),
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                 //$$ f.getParentFile(),
                                                 //$$ f.getName(),
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
                                                 FileType.fromFile(f)),
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 260200
                                 Util.nonCriticalIoPool()));
 //#elseif MC < 12101
                                 //$$ Util.backgroundExecutor()));
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260300 || MC == 260400
+//#if MC < 260102 || MC >= 260300
     }
 
 //#endif
 //#if MC < 260102
     /** .schematic 需要客户端线程执行 DataFixer 转换，转换后直接包装成预览用原理图 */
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
     private CompletableFuture<LitematicaSchematic> loadSchematicaAsync(Path file) {
-//#elseif MC < 12108
+//#elseif MC < 12106
     //$$ private CompletableFuture<LitematicaSchematic> loadSchematicaAsync(File file) {
 //#endif
 //#if MC < 260102
         CompletableFuture<LitematicaSchematic> future = new CompletableFuture<>();
         Minecraft.getInstance()
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 .execute(() -> future.complete(SchematicaSupport.createPreviewSchematic(file)));
-//#elseif MC < 12108
+//#elseif MC < 12106
                 //$$ .execute(
                         //$$ () ->
                                 //$$ future.complete(
@@ -145,7 +145,7 @@ public class PreviewsCache implements AutoCloseable {
         //$$ if (!closed && Minecraft.getInstance().gui.screen() == null) {
 //#endif
             close();
-//#if MC >= 12108
+//#if MC >= 12106
         }
     }
 

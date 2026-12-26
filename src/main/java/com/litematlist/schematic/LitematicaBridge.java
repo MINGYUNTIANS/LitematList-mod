@@ -52,7 +52,7 @@ public class LitematicaBridge {
 
             for (SchematicPlacement placement : placements) {
                 String name = placement.getName();
-//#if MC >= 12108
+//#if MC >= 12106
                 Path filePath = placement.getSchematicFile();
 //#else
                 //$$ File schematicFile = placement.getSchematicFile();
@@ -148,23 +148,23 @@ public class LitematicaBridge {
             Path target = filePath.toAbsolutePath().normalize();
             for (SchematicPlacement placement :
                     DataManager.getSchematicPlacementManager().getAllSchematicsPlacements()) {
-//#if MC >= 12108
+//#if MC >= 12106
                 Path placementFile = placement.getSchematicFile();
 //#elseif MC < 12101
                 //$$ File schematicFile = placement.getSchematicFile();
                 //$$ Path placementFile = schematicFile != null ? schematicFile.toPath() : null;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12106
                 if (placementFile == null
                         || placementFile.toAbsolutePath().normalize().equals(target) == false) {
 //#else
                 //$$ File placementFileRaw = placement.getSchematicFile();
                 //$$ if (placementFileRaw == null) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12104 || MC >= 260200
                     //$$ continue;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                 //$$ }
                 //$$ Path placementFile = placementFileRaw.toPath();
                 //$$ if (placementFile.toAbsolutePath().normalize().equals(target) == false) {

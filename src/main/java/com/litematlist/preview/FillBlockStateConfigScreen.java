@@ -30,7 +30,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 //#endif
 import net.minecraft.core.BlockPos;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#else
 //$$ import net.minecraft.core.Registry;
@@ -140,7 +140,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
         }
         writePreviewSchematic();
         if (this.previewCache != null && this.previewFile != null) {
-//#if MC >= 12108
+//#if MC >= 12106
             this.previewCache.evict(this.previewFile);
 //#else
             //$$ // 旧版本缓存以 File 为键且没有 evict，直接重建缓存以强制重新读取
@@ -149,7 +149,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
 //#endif
             this.previewWidget = new SchematicPreviewWidget(this.previewCache, true, null);
             this.previewWidget.setCompactPreview(true);
-//#if MC >= 12108
+//#if MC >= 12106
             this.previewWidget.setSchematic(this.previewFile);
 //#else
             //$$ this.previewWidget.setSchematic(this.previewFile.toFile());
@@ -180,7 +180,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
             container.set(0, 0, 0, this.state);
             schematic.getMetadata().setName("fill_preview");
             schematic.writeToFile(
-//#if MC >= 12108
+//#if MC >= 12106
                     this.previewFile.getParent(), this.previewFile.getFileName().toString(), true);
 //#else
                     //$$ this.previewFile.getParent().toFile(),
@@ -230,7 +230,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
         //$$ PreviewOverlay overlay = new PreviewOverlay(ctx);
 //$$
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         String blockId = BuiltInRegistries.BLOCK.getKey(this.state.getBlock()).toString();
 //#endif
         overlay.text(blockId, this.contentLeft, this.contentTop, 0xFFFFFFFF, false);
@@ -404,7 +404,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean doubleClick) {
         int mouseX = (int) click.x();
         int mouseY = (int) click.y();
@@ -438,7 +438,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
 //#if MC >= 12110
 
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         // 预览区域：拖拽旋转 / 滚轮缩放
 //#endif
         if (this.previewWidget != null
@@ -454,7 +454,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
                 //$$ && my < this.previewTop + PREVIEW_HEIGHT) {
             //$$ this.previewWidget.compactMouseClicked(mx, my, mouseButton);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             this.previewWidget.compactMouseClicked(click, doubleClick);
 //#elseif MC >= 12101 && MC < 12110
             //$$ this.previewWidget.compactMouseClicked(mouseX, mouseY, mouseButton);
@@ -468,7 +468,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
 //#elseif MC >= 12101 && MC < 12110
         //$$ return handleGuiClick(mouseX, mouseY, mouseButton);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 
         return handleGuiClick(mouseX, mouseY, click.button());
     }
@@ -489,7 +489,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
     //$$ public boolean mouseReleased(MouseButtonEvent event) {
 //#endif
         if (this.previewWidget != null) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             this.previewWidget.compactMouseReleased(click);
         }
         return super.mouseReleased(click);
@@ -614,7 +614,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent input) {
         if (input.key() == 256) {
 //#elseif MC < 12110
@@ -633,7 +633,7 @@ public class FillBlockStateConfigScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(input);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

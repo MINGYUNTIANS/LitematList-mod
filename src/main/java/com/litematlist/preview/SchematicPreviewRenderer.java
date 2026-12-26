@@ -8,7 +8,7 @@ import com.litematlist.schematic.LitematicaBridge.LayerFilter;
 //$$ import com.mojang.blaze3d.IndexType;
 //$$ import com.mojang.blaze3d.PrimitiveTopology;
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 //#endif
@@ -17,7 +17,7 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 //$$ import com.mojang.blaze3d.buffers.Std140SizeCalculator;
 //#endif
 import com.mojang.blaze3d.pipeline.RenderTarget;
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
 import com.mojang.blaze3d.systems.RenderPass;
 //#endif
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -33,7 +33,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 //#if MC >= 12111 && MC < 260300
 //$$ import com.mojang.blaze3d.textures.GpuTextureView;
 //#endif
-//#if MC < 260400
+//#if MC != 260400
 import com.mojang.blaze3d.vertex.BufferBuilder;
 //#endif
 //#if MC >= 12101
@@ -41,13 +41,13 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 //#endif
 import com.mojang.blaze3d.vertex.PoseStack;
-//#if MC < 12108
+//#if MC < 12106
 //$$ import com.mojang.blaze3d.vertex.VertexBuffer;
 //#endif
 //#if MC < 12101
 //$$ import com.mojang.blaze3d.vertex.VertexConsumer;
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
 import com.mojang.blaze3d.vertex.VertexFormat;
 //#elseif MC == 11701
 //$$ import com.mojang.math.Vector3f;
@@ -89,7 +89,7 @@ import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 //$$
 //#endif
 import net.minecraft.client.Minecraft;
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
 import net.minecraft.client.renderer.DynamicUniforms;
 //#elseif MC == 12104
 //$$ import net.minecraft.client.renderer.CompiledShaderProgram;
@@ -100,10 +100,10 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 //#if MC < 12110
 //$$ import net.minecraft.client.renderer.LightTexture;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12111
+//#if MC < 12106 || MC == 12111
 //$$ import net.minecraft.client.renderer.MultiBufferSource;
 //#endif
-//#if MC < 12108
+//#if MC < 12106
 //$$ import net.minecraft.client.renderer.RenderType;
 //#endif
 //#if MC < 12104
@@ -114,7 +114,7 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 //#if MC == 260400
 //$$ import net.minecraft.client.renderer.RenderPassLayouts;
 //#endif
-//#if MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC == 12111 || MC == 260102 || MC >= 260300
 import net.minecraft.client.renderer.SubmitNodeStorage;
 //#endif
 //#if MC < 260102
@@ -128,20 +128,20 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 //#if MC >= 12110
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 //#endif
 //#if MC >= 12111
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 //$$ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
 import net.minecraft.client.renderer.chunk.SectionBuffers;
 //#endif
-//#if MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC == 12111 || MC == 260102 || MC >= 260300
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.renderer.state.CameraRenderState;
 //#endif
 //#if MC < 260102
@@ -171,19 +171,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 //#endif
 import net.minecraft.world.level.material.FluidState;
-//#if MC == 12108 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12106 || MC == 12108 || MC >= 260102
 //$$ import net.minecraft.world.phys.Vec3;
 //#endif
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.Nullable;
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
 import org.joml.Matrix4f;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import org.joml.Vector3f;
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
 import org.joml.Vector4f;
 //#endif
 //#if MC < 260200
@@ -197,7 +197,7 @@ import org.joml.Vector4f;
 //#endif
 import java.util.ArrayList;
 import java.util.Comparator;
-//#if MC >= 12108
+//#if MC >= 12106
 import java.util.EnumMap;
 //#endif
 import java.util.HashMap;
@@ -215,10 +215,10 @@ import java.util.Objects;
 //#elseif MC >= 260200 && MC < 260400
 //$$ import java.util.Optional;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import java.util.OptionalDouble;
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
 import java.util.OptionalInt;
 //#endif
 import java.util.concurrent.CompletableFuture;
@@ -232,16 +232,16 @@ import java.util.concurrent.CompletableFuture;
 //#endif
 public class SchematicPreviewRenderer implements AutoCloseable {
 
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
     private static final ChunkSectionLayer[] BLOCK_RENDER_LAYER_ORDER =
             new ChunkSectionLayer[] {
                 ChunkSectionLayer.SOLID,
                 ChunkSectionLayer.CUTOUT,
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                 ChunkSectionLayer.CUTOUT_MIPPED,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 ChunkSectionLayer.TRANSLUCENT,
                 ChunkSectionLayer.TRIPWIRE
             };
@@ -265,14 +265,14 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 12110 && MC < 260200
     private final SubmitNodeStorage orderedRenderCommandQueue;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
     private final CustomVertexConsumerProvider customVertexConsumerProvider;
 //#elseif MC == 12111
     //$$ private final MultiBufferSource.BufferSource immediate;
 //#elseif MC >= 260300
     //$$ private final SubmitNodeStorage submitNodeStorage;
 //#endif
-//#if MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC == 12111 || MC == 260102 || MC >= 260300
     private final FeatureRenderDispatcher renderDispatcher;
 //#endif
     private final List<ChunkEntry> chunks = new ArrayList<>();
@@ -290,7 +290,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     private boolean updated;
     private boolean canceled;
     private RenderTarget target;
-//#if MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 260102 || MC >= 260300
     //$$ private GpuSampler textureSampler;
 //#elseif MC == 260200
     //$$ private GpuBufferSlice dummyFog;
@@ -318,7 +318,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC < 12110
         //$$ blockEntityRenderDispatcher = mc.getBlockEntityRenderDispatcher();
 //#endif
-//#if MC < 12108
+//#if MC < 12106
     //$$ }
 //$$
 //#endif
@@ -334,7 +334,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 12110 && MC < 260200
         orderedRenderCommandQueue = new SubmitNodeStorage();
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
         customVertexConsumerProvider =
                 new CustomVertexConsumerProvider(mc.renderBuffers().bufferSource());
 //#elseif MC == 12111
@@ -345,7 +345,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                 new FeatureRenderDispatcher(
                         orderedRenderCommandQueue,
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                         blockRenderManager,
 //#elseif MC == 260102
                         //$$ modelManager,
@@ -360,13 +360,13 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                         new DummyOutlineVertexConsumerProvider(),
                         new DummyVertexConsumerProvider(),
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                         mc.font);
 //#elseif MC == 260102
                         //$$ mc.font,
                         //$$ new GameRenderState());
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
     }
 
 //#endif
@@ -430,7 +430,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                                     //$$ };
 //$$
 //#endif
-//#if MC < 260400
+//#if MC != 260400
                                             for (int y = 0; y < height; y++) {
                                                 for (int z = chunkStartZ; z < chunkEndZ; z++) {
                                                     for (int x = chunkStartX; x < chunkEndX; x++) {
@@ -549,7 +549,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                                                             //$$ z & 0xF);
 //$$
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260400
+//#if MC < 260102 || MC == 260400
                                                             if (renderFluid) {
 //#endif
 //#if MC >= 11904 && MC < 12101
@@ -557,9 +557,9 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                                                 //$$ // section-relative Y, so compensate
                                                                 //$$ // the section origin
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                 ChunkSectionLayer layer =
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                                 //$$ RenderType layer =
 //#endif
 //#if MC < 260102
@@ -609,13 +609,13 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#elseif MC < 12101
                                                                 //$$ builder.setYOffset(0.0);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260400
+//#if MC < 260102 || MC == 260400
                                                             }
                                                             if (renderBlock) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                 ChunkSectionLayer layer =
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                                 //$$ RenderType layer =
 //#endif
 //#if MC < 260102
@@ -632,11 +632,11 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                                                                 blockRenderManager
                                                                                         .getBlockModel(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                                                                                 state)
                                                                                         .collectParts(
                                                                                                 random),
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                                                                 //$$ state),
 //#endif
 //#if MC < 260102
@@ -646,7 +646,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                                                                 builder,
                                                                                 true,
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                                                                                 //$$ random,
                                                                                 //$$ state.getSeed(
                                                                                         //$$ worldPos),
@@ -763,7 +763,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     //$$ public void prepareRender(float x, float y, float z, RenderTarget target) {
 //#endif
         this.target = target;
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         pos.set(cameraRenderState.pos.x, cameraRenderState.pos.y, cameraRenderState.pos.z);
 //#elseif MC < 12110
         //$$ pos.set(x, y, z);
@@ -778,7 +778,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                         //$$ (float) cameraRenderState.pos.z);
 //#endif
         if (updated) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             lastPos.set(cameraRenderState.pos.x, cameraRenderState.pos.y, cameraRenderState.pos.z);
             ChunkPos chunkPos =
 //#elseif MC < 12110
@@ -811,7 +811,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     }
 
 //#endif
-//#if MC < 12108
+//#if MC < 12106
     //$$ public void renderLayer(RenderType layer) {
         //$$ layer.setupRenderState();
 //#endif
@@ -883,7 +883,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#endif
 //#if MC < 12101
         //$$ VertexBuffer.unbind();
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
         //$$ chunks.forEach(
                 //$$ chunkEntry -> {
                     //$$ if (!chunkEntry.future.isDone()) {
@@ -912,7 +912,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#elseif MC == 12104
                     //$$ CompiledShaderProgram shader = RenderSystem.getShader();
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                     //$$ shader.apply();
 //#endif
 //#if MC == 12101
@@ -922,7 +922,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                     //$$ if (shader.MODEL_OFFSET != null) {
                         //$$ shader.MODEL_OFFSET.set(
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                                 //$$ chunkEntry.pos.getMinBlockX() - pos.x,
                                 //$$ -pos.y,
                                 //$$ chunkEntry.pos.getMinBlockZ() - pos.z);
@@ -932,7 +932,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#elseif MC == 12104
                         //$$ shader.MODEL_OFFSET.upload();
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                     //$$ }
                     //$$ buffer.bind();
                     //$$ target.bindWrite(true);
@@ -951,13 +951,13 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                         //$$ shader.MODEL_OFFSET.set(0.0F, 0.0F, 0.0F);
                         //$$ shader.MODEL_OFFSET.upload();
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                     //$$ }
                 //$$ });
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
     public void renderBlocks() {
-//#elseif MC < 12108
+//#elseif MC < 12106
         //$$ layer.clearRenderState();
 //#elseif MC == 12111
     //$$ /**
@@ -981,23 +981,23 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     //$$ private ChunkSectionsToRender prepareChunks(GpuTextureView blockAtlas) {
         //$$ Iterator<ChunkEntry> chunkIterator = chunks.iterator();
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111 || MC == 260300
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260300
         EnumMap<ChunkSectionLayer, List<RenderPass.Draw<GpuBufferSlice[]>>> drawsPerLayer =
                 new EnumMap<>(ChunkSectionLayer.class);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         int maxIndicesRequired = 0;
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
         List<DynamicUniforms.Transform> dynamicTransforms = new ArrayList<>();
 
         VertexSorting vertexSorter = VertexSorting.byDistance(pos.x, pos.y, pos.z);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         for (ChunkSectionLayer layer : BLOCK_RENDER_LAYER_ORDER) {
             drawsPerLayer.put(layer, new ArrayList<>());
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
 
             for (ChunkEntry chunk : chunks) {
                 if (chunk.future.isDone()) {
@@ -1414,14 +1414,14 @@ public class SchematicPreviewRenderer implements AutoCloseable {
             //$$ return;
         //$$ }
 //#endif
-//#if MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 260102 || MC >= 260300
         //$$ if (textureSampler == null) {
 //#endif
 //#if MC == 260400
             //$$ // maxLod = 0：禁用 mipmap。树叶等 cutout 贴图在低 mip 级别会因透明像素
             //$$ // 参与平均而整体变暗，预览镜头通常离方块很远，必须避免这种距离暗化。
 //#endif
-//#if MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 260102 || MC >= 260300
             //$$ textureSampler =
 //#elseif MC == 260200
         //$$ if (dummyFog == null) {
@@ -1430,7 +1430,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 260102
                     //$$ RenderSystem.getDevice()
 //#endif
-//#if MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 260102 || MC >= 260300
                             //$$ .createSampler(
                                     //$$ AddressMode.CLAMP_TO_EDGE,
                                     //$$ AddressMode.CLAMP_TO_EDGE,
@@ -1501,7 +1501,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC == 12111
             //$$ ChunkSectionsToRender sections, ChunkSectionLayerGroup group) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         RenderSystem.AutoStorageIndexBuffer shapeIndexBuffer =
 //#elseif MC >= 260102 && MC < 260300
             //$$ ChunkSectionsToRender chunks, ChunkSectionLayerGroup group) {
@@ -1509,10 +1509,10 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC == 260102
         //$$ RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer =
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
                 RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
         GpuBuffer gpuBuffer =
                 maxIndicesRequired == 0 ? null : shapeIndexBuffer.getBuffer(maxIndicesRequired);
         VertexFormat.IndexType indexType = maxIndicesRequired == 0 ? null : shapeIndexBuffer.type();
@@ -1555,18 +1555,18 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#elseif MC == 260200
         //$$ GpuSampler blockSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
 
 //#elseif MC >= 260300
             //$$ ChunkSectionsToRender chunks, GpuTextureView blockAtlas, ChunkSectionLayerGroup group) {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         try (RenderPass renderPass =
                 RenderSystem.getDevice()
                         .createCommandEncoder()
                         .createRenderPass(
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                                 () -> "SchematicPreview",
 //#elseif MC >= 12111
                                 //$$ () -> "SchematicPreview " + group.label(),
@@ -1574,15 +1574,15 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC == 260400
                                 //$$ RenderPassLayouts.COLOR_DEPTH,
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                                 target.getColorTextureView(),
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
                                 OptionalInt.empty(),
 //#elseif MC >= 260200 && MC < 260400
                                 //$$ Optional.empty(),
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                                 target.getDepthTextureView(),
                                 OptionalDouble.empty())) {
 //#elseif MC == 260400
@@ -1590,18 +1590,18 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                     //$$ target.hasDepth() ? target.getDepthTextureView() : null
                                 //$$ })) {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             RenderSystem.bindDefaultUniforms(renderPass);
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
             renderPass.bindSampler(
 //#elseif MC == 12111
             //$$ renderPass.bindTexture(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     "Sampler2",
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                     Minecraft.getInstance().gameRenderer.lightTexture().getTextureView());
 
             for (ChunkSectionLayer layer : BLOCK_RENDER_LAYER_ORDER) {
@@ -1622,7 +1622,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC == 12111
                 //$$ List<RenderPass.Draw<GpuBufferSlice[]>> draws = sections.drawsPerLayer().get(layer);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 if (!draws.isEmpty()) {
                     if (layer == ChunkSectionLayer.TRANSLUCENT) {
                         draws = draws.reversed();
@@ -1630,7 +1630,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 
                     renderPass.setPipeline(layer.pipeline());
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                     renderPass.bindSampler("Sampler0", layer.textureView());
 //#elseif MC == 12111
                     //$$ renderPass.bindTexture(
@@ -1656,21 +1656,21 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                     //$$ List<RenderPass.Draw<GpuBufferSlice[]>> drawList =
                             //$$ layer == ChunkSectionLayer.TRANSLUCENT ? draws.reversed() : draws;
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
                     renderPass.drawMultipleIndexed(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                             draws,
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                             gpuBuffer,
 //#elseif MC == 12111
                             //$$ indexBuffer,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                             indexType,
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                             List.of("DynamicTransforms"),
                             dynamicTransformsGpuBuffers);
                 }
@@ -1711,7 +1711,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-//#if MC >= 12108
+//#if MC >= 12106
     public void renderBlockEntities(PoseStack stack, float tickDelta) {
 //#else
     //$$ public void renderBlockEntities(
@@ -1722,22 +1722,22 @@ public class SchematicPreviewRenderer implements AutoCloseable {
             return;
         }
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
         customVertexConsumerProvider.setFramebuffer(target);
 //#elseif MC < 12101
         //$$ target.bindWrite(true);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
         //$$ CustomVertexConsumerProvider customVertexConsumers =
                 //$$ new CustomVertexConsumerProvider(vertexConsumers, target);
 //#endif
-//#if MC == 12108
+//#if MC >= 12106 && MC < 12110
         //$$ Vec3 cameraPos = new Vec3(pos);
 //#elseif MC >= 260300
         //$$ if (target == null || getBuiltChunksCount() != chunks.size()) {
             //$$ return;
         //$$ }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
         world.getBlockEntities()
                 .forEach(
                         (pos, blockEntitySupplier) -> {
@@ -1745,19 +1745,19 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                             if (blockEntity != null) {
                                 BlockEntityRenderer renderer =
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC >= 260102
                                         blockEntityRenderManager.getRenderer(blockEntity);
 //#elseif MC < 12110
                                         //$$ blockEntityRenderDispatcher.getRenderer(blockEntity);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                                 if (renderer != null) {
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC >= 260102
                                     BlockEntityRenderState renderState =
                                             renderer.createRenderState();
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                                     stack.pushPose();
                                     stack.translate(
 //#endif
@@ -1774,39 +1774,39 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                                             //$$ pos.getY() - this.pos.y,
                                             //$$ pos.getZ() - this.pos.z);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                                     try {
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC >= 260102
                                         renderer.extractRenderState(
 //#elseif MC < 12110
                                         //$$ renderer.render(
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                                                 blockEntity,
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC >= 260102
                                                 renderState,
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                                                 tickDelta,
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC >= 260102
                                                 cameraRenderState.pos,
                                                 null);
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC == 260102 || MC >= 260300
                                         renderer.submit(
                                                 renderState,
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 12111 && MC != 260200
                                                 stack,
 //#endif
 //#if MC < 12101
                                                 //$$ vertexConsumers,
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                                                 //$$ customVertexConsumers,
-//#elseif MC == 12108
+//#elseif MC >= 12106 && MC < 12110
                                                 //$$ customVertexConsumerProvider,
 //#endif
 //#if MC < 12110
@@ -1814,18 +1814,18 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#endif
 //#if MC == 12110 || MC == 260102
                                                 orderedRenderCommandQueue,
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                 //$$ OverlayTexture.NO_OVERLAY);
-//#elseif MC == 12108
+//#elseif MC >= 12106 && MC < 12110
                                                 //$$ OverlayTexture.NO_OVERLAY,
                                                 //$$ cameraPos);
 //#elseif MC >= 260300
                                                 //$$ submitNodeStorage,
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC == 260102 || MC >= 260300
                                                 cameraRenderState);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12111
                                     } catch (Exception e) {
                                         LitematListMod.LOGGER.debug(
                                                 "Exception while rendering preview block entity",
@@ -1840,10 +1840,10 @@ public class SchematicPreviewRenderer implements AutoCloseable {
         renderDispatcher.renderAllFeatures();
 //#elseif MC < 12101
         //$$ vertexConsumers.endBatch();
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
         //$$ customVertexConsumers.endBatch();
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
         customVertexConsumerProvider.endBatch();
 //#elseif MC == 12111
         //$$ // 方块实体走原版实体顶点缓冲管线：用 outputColorTextureOverride 把所有即时绘制重定向到预览帧缓冲
@@ -1921,7 +1921,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
             //$$ RenderSystem.bindDefaultUniforms(renderPass);
             //$$ FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
 //#endif
-//#if MC == 12111 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC >= 260300
         //$$ }
 //#endif
     }
@@ -1940,7 +1940,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     public boolean isBuildingTerrain() {
         return !chunks.isEmpty()
                 && chunks.stream().map(ChunkEntry::future).noneMatch(CompletableFuture::isDone);
-//#if MC < 12108
+//#if MC < 12106
     //$$ }
 //$$
     //$$ public boolean isBuildDone() {
@@ -1970,7 +1970,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 12110 && MC < 260200
         renderDispatcher.close();
 //#endif
-//#if MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 260102 || MC >= 260300
         //$$ if (textureSampler != null) {
             //$$ textureSampler.close();
             //$$ textureSampler = null;
@@ -2026,19 +2026,19 @@ public class SchematicPreviewRenderer implements AutoCloseable {
     private record BuiltChunk(
 //#if MC < 12101
             //$$ Map<RenderType, PreviewBufferBuilder> builderCache,
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ Map<RenderType, BufferBuilder> builderCache,
             //$$ Map<RenderType, ByteBufferBuilder> allocatorCache,
             //$$ Map<RenderType, MeshData> builtBuffers,
             //$$ Map<RenderType, MeshData.SortState> sortStates,
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
             Map<ChunkSectionLayer, BufferBuilder> builderCache,
             Map<ChunkSectionLayer, ByteBufferBuilder> allocatorCache,
             Map<ChunkSectionLayer, MeshData> builtBuffers,
             Map<ChunkSectionLayer, MeshData.SortState> sortStates,
             Map<ChunkSectionLayer, SectionBuffers> buffers)
-//#elseif MC < 12108
+//#elseif MC < 12106
             //$$ Map<RenderType, VertexBuffer> buffers)
 //#else
             //$$ Map<SectionLayerKey, SectionBufferBuilder> builderCache,
@@ -2069,35 +2069,35 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#endif
         }
 
-//#if MC < 12108
+//#if MC < 12106
         //$$ private boolean uploadBufferIfNot(RenderType layer) {
             //$$ VertexBuffer buffer = buffers.get(layer);
             //$$ if (buffer != null) {
                 //$$ return false;
             //$$ }
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
         private void uploadBuffer(ChunkSectionLayer layer, VertexSorting vertexSorter) {
 //#elseif MC < 12101
             //$$ PreviewBufferBuilder builder = builderCache.get(layer);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             SectionBuffers buffers = this.buffers.get(layer);
             if (buffers != null) {
 //#elseif MC >= 260102 && MC < 260400
             //$$ if (buffers.containsKey(layer)) {
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                 return;
             }
 //#endif
 //#if MC >= 12101 && MC < 260400
             BufferBuilder builder = builderCache.get(layer);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 260102 || MC == 260200 || MC == 260300
+//#if MC < 12106 || MC == 260102 || MC == 260200 || MC == 260300
             //$$ if (builder == null) {
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                 //$$ return false;
             //$$ }
 //#endif
@@ -2116,10 +2116,10 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 11904 && MC < 12101
             //$$ }
             //$$ BufferBuilder.RenderedBuffer built;
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ MeshData built;
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ try {
 //#endif
 //#if MC == 11701
@@ -2130,17 +2130,17 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                 //$$ VertexBuffer.unbind();
 //#elseif MC >= 11904 && MC < 12101
                 //$$ built = builder.endOrDiscardIfEmpty();
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                 //$$ built = builder.build();
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             if (builder == null || !builder.building) {
-//#elseif MC < 12108
+//#elseif MC < 12106
             //$$ } catch (Exception e) {
                 //$$ return false;
             //$$ }
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                 return;
             }
             MeshData built = builder.build();
@@ -2148,11 +2148,11 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 11904 && MC < 260400
             if (built == null) {
 //#endif
-//#if MC >= 11904 && MC < 12108
+//#if MC >= 11904 && MC < 12106
                 //$$ return false;
             //$$ }
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                 return;
             }
 //#elseif MC == 11904
@@ -2162,17 +2162,17 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 12101 && MC < 260400
             builtBuffers.put(layer, built);
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
             if (layer == ChunkSectionLayer.TRANSLUCENT) {
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ if (layer == RenderType.translucent()) {
 //#endif
 //#if MC >= 12101 && MC < 260400
                 MeshData.SortState sortState =
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                         built.sortQuads(allocatorCache.get(layer), vertexSorter);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                         //$$ built.sortQuads(
                                 //$$ allocatorCache.get(layer), VertexSorting.DISTANCE_TO_ORIGIN);
 //#endif
@@ -2187,20 +2187,20 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#elseif MC == 12104
             //$$ buffer = new VertexBuffer(BufferUsage.STATIC_WRITE);
 //#endif
-//#if MC >= 11904 && MC < 12108
+//#if MC >= 11904 && MC < 12106
             //$$ buffer.bind();
             //$$ buffer.upload(built);
 //#endif
 //#if MC >= 11904 && MC < 12101
             //$$ VertexBuffer.unbind();
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ buffers.put(layer, buffer);
             //$$ return true;
         //$$ }
 //$$
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
             GpuBuffer vertexBuffer =
                     RenderSystem.getDevice()
                             .createBuffer(
@@ -2217,29 +2217,29 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                             : null;
 //#elseif MC < 12101
         //$$ private PreviewBufferBuilder getBuilderByLayer(RenderType layer) {
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
         //$$ private void resortTransparent(RenderType layer, VertexSorting vertexSorter) {
             //$$ MeshData.SortState sortState = sortStates().get(layer);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             buffers =
 //#elseif MC >= 260102 && MC < 260400
             //$$ buffers.put(
                     //$$ layer,
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                     new SectionBuffers(
                             vertexBuffer,
                             indexBuffer,
                             built.drawState().indexCount(),
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                             built.drawState().indexType());
             this.buffers.put(layer, buffers);
 //#elseif MC >= 260102 && MC < 260400
                             //$$ built.drawState().indexType()));
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
         }
 
         private void resortTransparent(ChunkSectionLayer layer, VertexSorting vertexSorter) {
@@ -2248,7 +2248,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 12101 && MC < 260102
             if (sortState != null) {
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                 //$$ VertexBuffer buffer = buffers().get(layer);
                 //$$ if (buffer != null) {
                     //$$ ByteBufferBuilder allocator = getAllocatorByLayer(layer);
@@ -2316,7 +2316,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC == 12101 || MC == 12104 || MC == 260400
                     //$$ if (result != null) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 SectionBuffers buffers = this.buffers.get(layer);
                 if (buffers != null) {
                     GpuBuffer indexBuffer = buffers.getIndexBuffer();
@@ -2331,7 +2331,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                             }
                         }
                     }
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                         //$$ buffer.bind();
                         //$$ buffer.uploadIndexBuffer(result);
                     //$$ }
@@ -2359,7 +2359,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                             //$$ .writeToBuffer(
                                     //$$ sectionBuffers.indexBuffer().slice(), result.byteBuffer());
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                 }
             }
         }
@@ -2379,10 +2379,10 @@ public class SchematicPreviewRenderer implements AutoCloseable {
             //$$ SectionLayerKey key = new SectionLayerKey(sectionY, layer);
 //#endif
             return builderCache.computeIfAbsent(
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300
+//#if MC != 12101 && MC != 12104 && MC != 260400
                     layer,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     l ->
 //#elseif MC < 12101
                     //$$ l -> {
@@ -2390,7 +2390,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
                         //$$ builder.begin(l.mode(), l.format());
                         //$$ return builder;
                     //$$ });
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                     //$$ layer, l -> new BufferBuilder(getAllocatorByLayer(l), l.mode(), l.format()));
         //$$ }
 //$$
@@ -2403,10 +2403,10 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 260102
                     //$$ ignored ->
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                             new BufferBuilder(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                     getAllocatorByLayer(l),
                                     l.pipeline().getVertexFormatMode(),
                                     l.pipeline().getVertexFormat()));
@@ -2424,12 +2424,12 @@ public class SchematicPreviewRenderer implements AutoCloseable {
 //#if MC >= 260200 && MC < 260400
                                     //$$ layer.vertexFormat()));
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
         }
 
         private ByteBufferBuilder getAllocatorByLayer(ChunkSectionLayer layer) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             return allocatorCache.computeIfAbsent(layer, l -> new ByteBufferBuilder(1536));
 //#elseif MC >= 260102 && MC < 260400
             //$$ return allocatorCache.computeIfAbsent(layer, ignored -> new ByteBufferBuilder(1536));
@@ -2449,7 +2449,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
             allocatorCache.values().forEach(ByteBufferBuilder::close);
             builtBuffers.values().forEach(MeshData::close);
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ buffers.values().forEach(VertexBuffer::close);
 //#endif
 //#if MC < 12101
@@ -2467,7 +2467,7 @@ public class SchematicPreviewRenderer implements AutoCloseable {
      //$$ * places everything at absolute schematic Y. This subclass adds the missing Y offset.
      //$$ */
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             buffers.values().forEach(SectionBuffers::close);
 //#elseif MC < 12101
     //$$ private static class PreviewBufferBuilder extends BufferBuilder {

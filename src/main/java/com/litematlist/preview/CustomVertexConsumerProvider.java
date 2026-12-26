@@ -1,38 +1,38 @@
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 package com.litematlist.preview;
 
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.pipeline.RenderTarget;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.systems.RenderPass;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.systems.RenderSystem;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.textures.GpuTextureView;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.vertex.BufferBuilder;
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import com.mojang.blaze3d.vertex.BufferUploader;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.vertex.VertexFormat;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 
 import net.minecraft.client.renderer.MultiBufferSource;
 //#endif
@@ -48,46 +48,46 @@ import net.minecraft.client.renderer.RenderType;
 //#if MC == 12110 || MC == 260102
 import org.joml.Vector3f;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import org.joml.Vector4f;
 
 //#endif
 //#if MC == 260102
 //$$ import java.util.Map;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 //#endif
 //#if MC == 260102
 //$$ import java.util.function.Consumer;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
 public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource {
 
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
     private RenderTarget framebuffer;
 
     protected CustomVertexConsumerProvider(MultiBufferSource.BufferSource delegate) {
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
     //$$ private final RenderTarget framebuffer;
 //$$
     //$$ protected CustomVertexConsumerProvider(
             //$$ MultiBufferSource.BufferSource delegate, RenderTarget framebuffer) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
         super(delegate.sharedBuffer, delegate.fixedBuffers);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
     }
 
     public void setFramebuffer(RenderTarget framebuffer) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
         this.framebuffer = framebuffer;
     }
 
@@ -96,7 +96,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 //#if MC == 12101 || MC == 12104 || MC == 12110
     protected void endBatch(RenderType layer, BufferBuilder builder) {
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
         //$$ MeshData builtBuffer = builder.build();
         //$$ if (builtBuffer != null) {
 //#elseif MC == 260102
@@ -129,7 +129,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
             layer.setupRenderState();
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
             //$$ framebuffer.bindWrite(true);
             //$$ BufferUploader.drawWithShader(builtBuffer);
 //#elseif MC == 260102
@@ -330,7 +330,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
 
         if (layer.equals(lastSharedType)) {
-//#elseif MC == 12108
+//#elseif MC >= 12106 && MC < 12110
     //$$ protected void endBatch(RenderType renderLayer, BufferBuilder builder) {
         //$$ if (framebuffer == null) {
             //$$ return;
@@ -423,10 +423,10 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             //$$ } catch (Throwable var20) {
                 //$$ if (meshData != null) {
 //#endif
-//#if MC == 12108 || MC == 260102
+//#if MC == 12106 || MC == 12108 || MC == 260102
                     //$$ try {
 //#endif
-//#if MC == 12108
+//#if MC >= 12106 && MC < 12110
                         //$$ buffer.close();
                     //$$ } catch (Throwable var14) {
                         //$$ var17.addSuppressed(var14);
@@ -465,7 +465,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 //$$
         //$$ if (renderType.equals(lastSharedType)) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC == 260102
             lastSharedType = null;
         }
     }

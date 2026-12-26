@@ -33,7 +33,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 //#endif
@@ -85,7 +85,7 @@ public class BlockPickerScreen extends GuiBase {
 
     private static List<Item> buildBlockList(Set<Item> allowedItems) {
         List<Item> list = new ArrayList<>();
-//#if MC >= 11904
+//#if MC != 11701
         for (Item item : BuiltInRegistries.ITEM) {
 //#else
         //$$ for (Item item : Registry.ITEM) {
@@ -113,7 +113,7 @@ public class BlockPickerScreen extends GuiBase {
     public void initGui() {
         super.initGui();
 
-//#if MC >= 11904
+//#if MC != 11701
         this.searchField = new EditBox(this.font, 12, 24, this.width - 24, 20, Component.empty());
 //#else
         //$$ this.searchField = new EditBox(this.font, 12, 24, this.width - 24, 20, TextComponent.EMPTY);
@@ -149,7 +149,7 @@ public class BlockPickerScreen extends GuiBase {
         if (text.isEmpty()) {
             this.filteredBlocks = new ArrayList<>(allBlocks);
         } else {
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
             // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
 //#endif
             this.filteredBlocks =
@@ -168,7 +168,7 @@ public class BlockPickerScreen extends GuiBase {
 //#elseif MC >= 260102
                                                     //$$ item.getName(new ItemStack(item)).getString(),
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                                                     BuiltInRegistries.ITEM.getKey(item).toString()))
 //#endif
                             .collect(Collectors.toList());
@@ -334,7 +334,7 @@ public class BlockPickerScreen extends GuiBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(this.font, item.getName(), mouseX, mouseY);
 //#elseif MC < 12101
     //$$ public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
@@ -350,7 +350,7 @@ public class BlockPickerScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 
@@ -434,7 +434,7 @@ public class BlockPickerScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
 
         if (keyInput.key() == 256) {
@@ -460,7 +460,7 @@ public class BlockPickerScreen extends GuiBase {
             return true;
         }
         if (this.searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             return this.searchField.keyPressed(keyInput);
         }
         return super.keyPressed(keyInput);
@@ -486,7 +486,7 @@ public class BlockPickerScreen extends GuiBase {
     //$$ public boolean charTyped(CharacterEvent event) {
 //#endif
         if (this.searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             return this.searchField.charTyped(charInput);
         }
         return super.charTyped(charInput);

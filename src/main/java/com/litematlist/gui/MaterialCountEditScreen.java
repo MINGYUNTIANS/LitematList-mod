@@ -20,7 +20,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.client.gui.components.events.GuiEventListener;
 //#else
 //$$ import net.minecraft.network.chat.TextComponent;
@@ -28,10 +28,10 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 //#if MC >= 12110
 import net.minecraft.client.input.KeyEvent;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 
@@ -155,7 +155,7 @@ public class MaterialCountEditScreen extends GuiBase {
     }
 
     private EditBox createField(int x, int y, int width, String value) {
-//#if MC >= 11904
+//#if MC != 11701
         EditBox field = new EditBox(this.font, x, y, width, FIELD_HEIGHT, Component.empty());
 //#else
         //$$ EditBox field = new EditBox(this.font, x, y, width, FIELD_HEIGHT, new TextComponent(""));
@@ -335,7 +335,7 @@ public class MaterialCountEditScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
         clearFieldFocusIfOutside(click.x(), click.y());
         return super.mouseClicked(click, doubleClick);
@@ -391,7 +391,7 @@ public class MaterialCountEditScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent input) {
         if (input.key() == 256) {
 //#elseif MC < 12110
@@ -454,7 +454,7 @@ public class MaterialCountEditScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(input);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

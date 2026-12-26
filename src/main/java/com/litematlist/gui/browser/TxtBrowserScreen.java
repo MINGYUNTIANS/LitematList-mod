@@ -39,7 +39,7 @@ import fi.dy.masa.malilib.gui.widgets.WidgetDirectoryEntry;
 //#endif
 import fi.dy.masa.malilib.gui.widgets.WidgetFileBrowserBase.DirectoryEntry;
 import fi.dy.masa.malilib.gui.widgets.WidgetFileBrowserBase.DirectoryEntryType;
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
 import fi.dy.masa.malilib.gui.widgets.WidgetFileBrowserBase.FileFilter;
 //#endif
 //#if MC >= 12111
@@ -69,14 +69,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC < 12111
 import net.minecraft.resources.ResourceLocation;
 
 //#endif
-//#if MC < 12108
+//#if MC < 12106
 //$$ import java.io.File;
 //$$ import java.io.FileFilter;
 //#elseif MC >= 260102
@@ -93,7 +93,7 @@ import net.minecraft.resources.ResourceLocation;
 //#if MC >= 12111
 //$$
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import java.io.IOException;
 //#endif
 import java.nio.file.Files;
@@ -141,7 +141,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
         this.parent = parent;
         this.title = I18n.tr("litematlist.title.import_txt");
-//#if MC >= 12108
+//#if MC >= 12106
         this.fileSelection = new BrowserFileSelection(this::getListWidget, getDefaultDirectory());
 //#else
         //$$ this.fileSelection =
@@ -155,7 +155,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
     }
 
     @Override
-//#if MC >= 12108
+//#if MC >= 12106
     public Path getDefaultDirectory() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("litematlist");
 //#else
@@ -178,7 +178,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             }
 
             @Override
-//#if MC >= 12108
+//#if MC >= 12106
             protected Path getRootDirectory() {
 //#else
             //$$ protected File getRootDirectory() {
@@ -258,7 +258,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
         }
 
         @Override
-//#if MC >= 12108
+//#if MC >= 12106
         public IGuiIcon getIconForFile(Path file) {
             String name = file.getFileName().toString().toLowerCase();
 //#else
@@ -438,7 +438,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             //$$ buffer.addVertex(x, y, zLevel).setUv(0.0F, 0.0F);
             //$$ BufferUploader.drawWithShader(buffer.buildOrThrow());
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                 GuiGraphics drawContext,
 //#elseif MC == 12111
                 //$$ GuiContext drawContext,
@@ -449,7 +449,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
                 float zLevel,
                 boolean enabled,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 boolean selected) {
 //#elseif MC == 12104
                 //$$ boolean selected,
@@ -458,7 +458,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //#if MC >= 12104 && MC < 260102
             drawContext.blit(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     RenderPipelines.GUI_TEXTURED,
                     texture,
                     x,
@@ -481,7 +481,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             new FileFilter() {
                 @Override
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                 //$$ public boolean accept(File entry) {
                     //$$ if (entry.isDirectory()) {
 //#elseif MC >= 260102 && MC < 260400
@@ -523,22 +523,22 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             //$$ new WidgetFileBrowserBase.FileFilter() {
                 //$$ @Override
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                 public boolean accept(Path entry) throws IOException {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     if (Files.isDirectory(entry)) {
 //#endif
 //#if MC < 260102
                         return false; // 目录由基类的 DIRECTORY_FILTER 处理，避免重复
                     }
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                     //$$ String name = entry.getName().toLowerCase();
 //#elseif MC >= 260102
                     //$$ if (Files.isDirectory(entry)) return false;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                     String name = entry.getFileName().toString().toLowerCase();
 //#endif
                     return name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".csv");
@@ -627,7 +627,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
     private void renameSelected() {
         DirectoryEntry entry = getSelectedFileEntry();
         if (entry == null) return;
-//#if MC >= 12108
+//#if MC >= 12106
         Path oldPath = entry.getFullPath();
 //#else
         //$$ Path oldPath = entry.getFullPath().toPath();
@@ -708,7 +708,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean doubleClick) {
         if (this.fileSelection.onMouseClicked(click.x(), click.y(), click.button())) {
 //#elseif MC < 12110
@@ -725,7 +725,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.input() == 0
                 && isDeleteButtonHovered((int) click.x(), (int) click.y())
 //#elseif MC < 12110
@@ -743,7 +743,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             this.fileSelection.beginDelete();
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.input() == 0
                 && isRenameButtonHovered((int) click.x(), (int) click.y())
 //#elseif MC < 12110
@@ -761,7 +761,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             renameSelected();
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.onMouseClicked(click, doubleClick);
     }
 
@@ -790,7 +790,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
         //$$ if (keyCode == 256) {
@@ -818,7 +818,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             // 优先让文件浏览器处理：搜索框开启时 ESC 先关闭搜索，而非退出本界面
             WidgetSchematicBrowser widget = getListWidget();
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (widget != null && widget.onKeyTyped(keyInput)) {
 //#elseif MC < 12110
             //$$ if (widget != null && widget.onKeyTyped(keyCode, scanCode, modifiers)) {
@@ -835,7 +835,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -860,7 +860,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
     }
 
@@ -991,7 +991,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             if (lowerName.endsWith(".txt")
                     || lowerName.endsWith(".json")
                     || lowerName.endsWith(".csv")) {
-//#if MC >= 12108
+//#if MC >= 12106
                 Path path = entry.getFullPath();
 //#else
                 //$$ File pathFile = entry.getFullPath();
@@ -1036,7 +1036,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
                             I18n.tr("litematlist.preview.total") + ": " + previewInfo.totalItems(),
                             x,
                             y + 13,
-//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 260102
                             //$$ color);
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -1057,7 +1057,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
                                     + previewInfo.totalMissing(),
                             x,
                             y + 26,
-//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 260102
                             //$$ color);
                 //$$ } else {
 //#endif
@@ -1163,7 +1163,7 @@ public class TxtBrowserScreen extends GuiSchematicBrowserBase {
             return;
         }
 
-//#if MC >= 12108
+//#if MC >= 12106
         Path path = entry.getFullPath();
 //#else
         //$$ File pathFile = entry.getFullPath();

@@ -279,7 +279,7 @@ public class MaterialConfigScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
 //#elseif MC < 12110
     //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -287,7 +287,7 @@ public class MaterialConfigScreen extends GuiBase {
     //$$ public boolean keyPressed(KeyEvent event) {
 //#endif
         if (this.listening) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             int key = keyInput.key();
 //#elseif MC < 12110
             //$$ int key = keyCode;
@@ -308,7 +308,7 @@ public class MaterialConfigScreen extends GuiBase {
             this.heldKeys.add(key);
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
         //$$ if (keyCode == 256) {
@@ -325,7 +325,7 @@ public class MaterialConfigScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -345,7 +345,7 @@ public class MaterialConfigScreen extends GuiBase {
     //$$ public boolean keyReleased(KeyEvent event) {
 //#endif
         if (this.listening) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             this.heldKeys.remove(Integer.valueOf(keyInput.key()));
 //#elseif MC < 12110
             //$$ this.heldKeys.remove(Integer.valueOf(keyCode));
@@ -363,7 +363,7 @@ public class MaterialConfigScreen extends GuiBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyReleased(keyInput);
 //#elseif MC < 12001
     //$$ public void render(PoseStack matrices, int mouseX, int mouseY, float partialTicks) {

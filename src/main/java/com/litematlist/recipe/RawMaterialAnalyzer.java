@@ -5,12 +5,12 @@ import com.litematlist.config.RawMaterialConfig;
 import com.litematlist.gui.MaterialDataStore.RawMaterialEntry;
 import com.litematlist.material.MaterialAmounts;
 
-//#if MC >= 12108
+//#if MC >= 12106
 import fi.dy.masa.malilib.util.game.RecipeBookUtils;
 
 //#endif
 import net.minecraft.client.Minecraft;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.Holder;
 //#else
 //$$ import net.minecraft.core.Registry;
@@ -18,7 +18,7 @@ import net.minecraft.core.Holder;
 //#if MC == 12101
 //$$ import net.minecraft.core.HolderLookup;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC < 12111
@@ -134,7 +134,7 @@ public class RawMaterialAnalyzer {
             if (entry.isExact()) continue;
             int count = entry.totalCount();
             depth = 0;
-//#if MC >= 11904
+//#if MC != 11701
             traceItem(item.builtInRegistryHolder(), count, null, "(顶层) " + entry.blockName());
 //#else
             //$$ traceItem(getEntry(item), count, null, "(顶层) " + entry.blockName());
@@ -160,7 +160,7 @@ public class RawMaterialAnalyzer {
 //#elseif MC == 11701
     //$$ private void traceItem(Item item, int count, Item prevItem, String sourceDesc) {
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
     private void traceItem(Holder<Item> item, int count, Holder<Item> prevItem, String sourceDesc) {
 //#endif
         if (count <= 0) return;
@@ -169,7 +169,7 @@ public class RawMaterialAnalyzer {
             return;
         }
 
-//#if MC >= 11904
+//#if MC != 11701
         Item mcItem = item.value();
 //#else
         //$$ Item mcItem = item;
@@ -195,7 +195,7 @@ public class RawMaterialAnalyzer {
 //#elseif MC == 12101
         //$$ HolderLookup.Provider map = RecipeBookUtils.getMap(client);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         String itemIdStr = BuiltInRegistries.ITEM.getKey(mcItem).toString();
 //#endif
 
@@ -324,7 +324,7 @@ public class RawMaterialAnalyzer {
 //#elseif MC >= 11904 && MC < 12101
                     //$$ new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(itemIdStr)));
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12101 && MC != 12111
                     new ItemStack(
 //#elseif MC < 12101
             //$$ List<RecipeHelper.RecipeLookupResult> lookup =
@@ -431,7 +431,7 @@ public class RawMaterialAnalyzer {
             List<Ingredient> ingredients,
             int resultCount,
             int total,
-//#if MC >= 11904
+//#if MC != 11701
             Holder<Item> inputItem,
 //#else
             //$$ Item inputItem,
@@ -485,7 +485,7 @@ public class RawMaterialAnalyzer {
                 };
         String desc = sourceDesc + " →[" + typeName + "]→ " + itemId.getPath();
 
-//#if MC >= 11904
+//#if MC != 11701
         Map<Holder<Item>, Integer> dedup = new HashMap<>();
 //#else
         //$$ Map<Item, Integer> dedup = new HashMap<>();
@@ -530,7 +530,7 @@ public class RawMaterialAnalyzer {
             List<Ingredient> ingredients,
             int resultCount,
             int total,
-//#if MC >= 11904
+//#if MC != 11701
             Holder<Item> inputItem,
 //#else
             //$$ Item inputItem,
@@ -585,7 +585,7 @@ public class RawMaterialAnalyzer {
         String desc = sourceDesc + " →[" + typeName + "]→ " + itemId.getPath();
 
         // 去重：同一原料在配方中可能出现多次（如工作台配方中的多个同种物品）
-//#if MC >= 11904
+//#if MC != 11701
         Map<Holder<Item>, Integer> dedup = new HashMap<>();
 //#else
         //$$ Map<Item, Integer> dedup = new HashMap<>();
@@ -625,7 +625,7 @@ public class RawMaterialAnalyzer {
      * 循环检测：检查配方原料中是否包含当前物品或上一级物品。
      * 参考 MaterialListJsonBase.checkIfLoop()。
      */
-//#if MC >= 11904
+//#if MC != 11701
     private boolean checkLoop(
 //#else
     //$$ private boolean checkLoop(List<Ingredient> ingredients, Item inputItem, Item prevItem) {
@@ -672,7 +672,7 @@ public class RawMaterialAnalyzer {
         return false;
     }
 
-//#if MC >= 11904
+//#if MC != 11701
     private void addRawMaterial(Holder<Item> item, int count, String sourceDesc) {
 //#else
     //$$ private void addRawMaterial(Item item, int count, String sourceDesc) {

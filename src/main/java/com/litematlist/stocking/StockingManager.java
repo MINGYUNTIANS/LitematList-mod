@@ -30,7 +30,7 @@ import net.minecraft.core.BlockPos;
 //#elseif MC >= 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 import net.minecraft.nbt.CompoundTag;
@@ -1046,7 +1046,7 @@ public final class StockingManager {
 
     private static ItemStack decodeStack(String snbt) {
         try {
-//#if MC >= 12108
+//#if MC >= 12106
             CompoundTag tag = TagParser.parseCompoundFully(snbt);
 //#elseif MC < 12101
             //$$ ItemStack stack = ItemStack.of(TagParser.parseTag(snbt));
@@ -1085,7 +1085,7 @@ public final class StockingManager {
 //#elseif MC >= 12111
     //$$ private static Identifier itemId(Item item) {
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         return BuiltInRegistries.ITEM.getKey(item);
 //#endif
     }
@@ -1120,7 +1120,7 @@ public final class StockingManager {
 //#if MC >= 12111
     //$$ private static Identifier blockId(Block block) {
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         return BuiltInRegistries.BLOCK.getKey(block);
 //#endif
     }
@@ -1133,7 +1133,7 @@ public final class StockingManager {
 //#elseif MC >= 12111
     //$$ private static Identifier entityTypeId(Entity entity) {
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
 //#endif
     }

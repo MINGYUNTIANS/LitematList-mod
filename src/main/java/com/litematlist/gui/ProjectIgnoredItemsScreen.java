@@ -48,13 +48,13 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC >= 260102
 //$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 //#if MC < 12111
@@ -297,7 +297,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
         int searchIconX = 10;
         if (searchField == null) {
             this.searchField =
-//#if MC >= 11904
+//#if MC != 11701
                     new EditBox(this.font, searchIconX + 18, 32, 80, 14, Component.empty());
 //#else
                     //$$ new EditBox(this.font, searchIconX + 18, 32, 80, 14, TextComponent.EMPTY);
@@ -312,7 +312,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //#endif
         } else {
             this.searchField.setX(searchIconX + 18);
-//#if MC >= 11904
+//#if MC != 11701
             this.searchField.setY(32);
 //#else
             //$$ this.searchField.y = 32;
@@ -586,7 +586,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //#if MC >= 12101 && MC < 260102
         // 搜索图标（左置，不遮挡物品文字）
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         drawContext.blit(
                 RenderPipelines.GUI_TEXTURED, SEARCH_ICON, 10, 33, 0.0f, 0.0f, 14, 14, 14, 14);
 //#elseif MC >= 12001 && MC < 12104
@@ -731,7 +731,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -827,11 +827,11 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(formatCountTooltip(row.totalCount)),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -861,11 +861,11 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(formatCountTooltip(hoveredSubCount)),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -915,7 +915,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 //#elseif MC < 12101
@@ -939,7 +939,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //#if MC >= 12110
         if (isDrag) return false;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         int mouseX = (int) click.x();
         int mouseY = (int) click.y();
         if (click.button() == 0) {
@@ -963,7 +963,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 
             if (mouseX >= 10 && mouseX <= 24 && mouseY >= 30 && mouseY <= 46) {
                 searchActive = !searchActive;
-//#if MC >= 11904
+//#if MC != 11701
                 if (searchActive && searchField != null) searchField.setFocused(true);
 //#else
                 //$$ if (searchActive && searchField != null) this.setFocused(searchField);
@@ -1093,7 +1093,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
 //#if MC < 12110
     //$$ public boolean mouseDragged(
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         int mouseY = (int) click.y();
         int button = click.button();
@@ -1145,7 +1145,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -1175,7 +1175,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             isDragging = false;
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
 //#elseif MC < 12101
         //$$ return super.mouseReleased(mouseX, mouseY, mouseButton);
@@ -1214,7 +1214,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -1243,7 +1243,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.keyPressed(keyInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.keyPressed(keyCode, scanCode, modifiers)) {
@@ -1255,7 +1255,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -1275,7 +1275,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
     //$$ public boolean charTyped(CharacterEvent event) {
 //#endif
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.charTyped(charInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.charTyped(chr, modifiers)) {
@@ -1287,7 +1287,7 @@ public class ProjectIgnoredItemsScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.charTyped(charInput);
 //#elseif MC < 12110
         //$$ return super.charTyped(chr, modifiers);

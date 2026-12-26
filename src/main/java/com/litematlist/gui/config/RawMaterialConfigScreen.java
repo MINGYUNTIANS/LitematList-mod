@@ -3,7 +3,7 @@ package com.litematlist.gui.config;
 import com.litematlist.config.Configs;
 import com.litematlist.config.RawMaterialConfig;
 import com.litematlist.gui.MultiBlockPickerScreen;
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import com.litematlist.recipe.RecipeBookUtils;
 //#endif
 import com.litematlist.util.I18n;
@@ -17,7 +17,7 @@ import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 //#if MC >= 12111
 //$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import fi.dy.masa.malilib.util.game.RecipeBookUtils;
 //#endif
 
@@ -30,7 +30,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC == 11701
 //$$ import net.minecraft.core.Registry;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.input.KeyEvent;
 //#elseif MC >= 260102
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -38,7 +38,7 @@ import net.minecraft.client.input.KeyEvent;
 //#if MC >= 12110
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC < 260200
@@ -100,7 +100,7 @@ public class RawMaterialConfigScreen extends GuiBase {
     }
 
     private void sortWhitelistByRegistry() {
-//#if MC >= 11904
+//#if MC != 11701
         whitelistItems.sort(Comparator.comparingInt(item -> BuiltInRegistries.ITEM.getId(item)));
 //#else
         //$$ whitelistItems.sort(Comparator.comparingInt(item -> Registry.ITEM.getId(item)));
@@ -347,7 +347,7 @@ public class RawMaterialConfigScreen extends GuiBase {
             }
         }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
         // 第2层：白名单网格物品（绘制于黑框之下，防止物品覆盖黑框）
 //#else
         //$$ // GuiContext（当前层：背景/文字/物品/黑框均在此层按绘制顺序覆盖）
@@ -714,7 +714,7 @@ public class RawMaterialConfigScreen extends GuiBase {
                 LIST_TOP - 14,
                 0xFFFFFFFF);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
 
         col = 0;
         row = 0;
@@ -733,9 +733,9 @@ public class RawMaterialConfigScreen extends GuiBase {
 //#elseif MC < 12001
                 //$$ this.renderTooltip(matrices, Component.nullToEmpty(tooltip), mouseX, mouseY);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 drawContext.setTooltipForNextFrame(
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                 //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -757,7 +757,7 @@ public class RawMaterialConfigScreen extends GuiBase {
                         //$$ 0xCC333333);
                 //$$ ctx.drawString(this.font, tooltip, tooltipX + 4, tooltipY + 4, 0xFFFFFFFF);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
             }
             col++;
             if (col >= GRID_COLS) {
@@ -991,7 +991,7 @@ public class RawMaterialConfigScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 
@@ -1015,7 +1015,7 @@ public class RawMaterialConfigScreen extends GuiBase {
             return true;
         }
 
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (click.button() == 0) {
 //#elseif MC < 12101
         //$$ if (mouseButton == 0) {
@@ -1120,7 +1120,7 @@ public class RawMaterialConfigScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) { // ESC：保存配置并返回上一级（原材料界面）
 //#elseif MC < 12110
@@ -1133,7 +1133,7 @@ public class RawMaterialConfigScreen extends GuiBase {
             return true;
         }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

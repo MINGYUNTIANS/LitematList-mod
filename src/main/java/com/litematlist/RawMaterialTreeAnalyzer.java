@@ -9,7 +9,7 @@ import com.litematlist.material.MaterialAmounts;
 //#endif
 //#if MC < 12101
 //$$ import com.litematlist.recipe.RecipeHelper;
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
 //$$ import com.litematlist.recipe.RecipeBookUtils;
 //#endif
 //#if MC == 12101
@@ -20,12 +20,12 @@ import com.litematlist.recipe.RecipePath;
 //#if MC >= 260200
 //$$ import fi.dy.masa.malilib.mixin.recipe.IMixinClientRecipeBook;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import fi.dy.masa.malilib.util.game.RecipeBookUtils;
 
 //#endif
 import net.minecraft.client.Minecraft;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.Holder;
 //#else
 //$$ import net.minecraft.core.Registry;
@@ -33,7 +33,7 @@ import net.minecraft.core.Holder;
 //#if MC == 12101
 //$$ import net.minecraft.core.HolderLookup;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 //#if MC < 12111
@@ -126,7 +126,7 @@ public class RawMaterialTreeAnalyzer {
         //$$ return id == null ? null : Registry.ITEM.get(id);
     //$$ }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12101
 
 //#endif
 //#if MC >= 12101
@@ -329,20 +329,20 @@ public class RawMaterialTreeAnalyzer {
                     "minecraft:charcoal",
                     // 苔藓/藤蔓互替（用于苔石、苔石砖配方）
                     "minecraft:moss_block",
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     "minecraft:vine"
-//#elseif MC < 12108
+//#elseif MC < 12106
                     //$$ "minecraft:vine");
 //#else
                     //$$ "minecraft:vine",
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                     // 鸡蛋（用于蛋糕配方，1.21.5+ 共 3 种，互相通配，默认普通鸡蛋）
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     ,
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                     "minecraft:egg",
                     "minecraft:brown_egg",
                     "minecraft:blue_egg");
@@ -681,7 +681,7 @@ public class RawMaterialTreeAnalyzer {
             if (isContainerLikeExactItem(item)) {
                 depth = 0;
                 RecipeTreeNode containerNode =
-//#if MC >= 11904
+//#if MC != 11701
                         traceItem(
                                 item.builtInRegistryHolder(),
                                 entry.totalCount(),
@@ -712,7 +712,7 @@ public class RawMaterialTreeAnalyzer {
             }
             depth = 0;
             RecipeTreeNode exactNode =
-//#if MC >= 11904
+//#if MC != 11701
                     traceItem(
                             item.builtInRegistryHolder(),
                             entry.totalCount(),
@@ -730,7 +730,7 @@ public class RawMaterialTreeAnalyzer {
         }
         depth = 0;
         RecipeTreeNode node =
-//#if MC >= 11904
+//#if MC != 11701
                 traceItem(
                         item.builtInRegistryHolder(),
                         entry.totalCount(),
@@ -809,7 +809,7 @@ public class RawMaterialTreeAnalyzer {
      * 非陶罐的精确物品返回 null（维持原有「不溯源」行为）。
      */
     private RecipeTreeNode traceDecoratedPot(MaterialEntry entry) {
-//#if MC >= 11904
+//#if MC != 11701
         if (entry.item() != Items.DECORATED_POT) {
 //#else
         //$$ Item pot = decoratedPotItem();
@@ -869,7 +869,7 @@ public class RawMaterialTreeAnalyzer {
             return null;
         }
         int count = entry.totalCount();
-//#if MC >= 11904
+//#if MC != 11701
         String armorId = BuiltInRegistries.ITEM.getKey(armor).toString();
         String templateId = BuiltInRegistries.ITEM.getKey(template).toString();
         String materialId = BuiltInRegistries.ITEM.getKey(trimMaterial).toString();
@@ -891,21 +891,21 @@ public class RawMaterialTreeAnalyzer {
         //$$ // 三个子节点各自独立溯源，与合金装备分解行为一致
 //#endif
         depth = 0;
-//#if MC >= 11904
+//#if MC != 11701
         RecipeTreeNode baseNode =
                 traceItem(armor.builtInRegistryHolder(), count, null, "(顶层) " + exactId);
 //#else
         //$$ RecipeTreeNode baseNode = traceItem(armor, count, null, "(顶层) " + exactId);
 //#endif
         depth = 0;
-//#if MC >= 11904
+//#if MC != 11701
         RecipeTreeNode templateNode =
                 traceItem(template.builtInRegistryHolder(), count, null, "(顶层) " + exactId);
 //#else
         //$$ RecipeTreeNode templateNode = traceItem(template, count, null, "(顶层) " + exactId);
 //#endif
         depth = 0;
-//#if MC >= 11904
+//#if MC != 11701
         RecipeTreeNode materialNode =
                 traceItem(trimMaterial.builtInRegistryHolder(), count, null, "(顶层) " + exactId);
 //#else
@@ -984,7 +984,7 @@ public class RawMaterialTreeAnalyzer {
         return result;
     }
 
-//#if MC >= 11904
+//#if MC != 11701
     private RecipeTreeNode traceItem(
             Holder<Item> item, int count, Holder<Item> prevItem, String sourceDesc) {
 //#else
@@ -1005,7 +1005,7 @@ public class RawMaterialTreeAnalyzer {
     }
 
     private RecipeTreeNode traceItemInternal(
-//#if MC >= 11904
+//#if MC != 11701
             Holder<Item> item, int count, Holder<Item> prevItem, String sourceDesc) {
 //#else
             //$$ Item item, int count, Item prevItem, String sourceDesc) {
@@ -1025,7 +1025,7 @@ public class RawMaterialTreeAnalyzer {
             //$$ return RecipeTreeNode.base(
                     //$$ BuiltInRegistries.ITEM.getKey(item.value()).toString(), count);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         Item mcItem = item.value();
 //#endif
         // 糖特殊处理：虽已列入溯源白名单，但仍保留配方溯源与工作台图标切换
@@ -1069,7 +1069,7 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC == 12101
         //$$ HolderLookup.Provider map = RecipeBookUtils.getMap(client);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         String itemIdStr = BuiltInRegistries.ITEM.getKey(mcItem).toString();
 //#endif
 
@@ -1570,7 +1570,7 @@ public class RawMaterialTreeAnalyzer {
             //$$ List<RecipeDisplayEntry> candidates,
 //#endif
             String itemIdStr,
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12101
             String preferred,
 //#endif
 //#if MC >= 12104
@@ -1739,7 +1739,7 @@ public class RawMaterialTreeAnalyzer {
         return honeycomb && normal;
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12101
     private static boolean containsIngredient(
 //#endif
 //#if MC >= 12104 && MC < 260200
@@ -1795,11 +1795,11 @@ public class RawMaterialTreeAnalyzer {
     private static boolean isMossyItem(String itemIdStr) {
         return "minecraft:mossy_cobblestone".equals(itemIdStr)
                 || "minecraft:mossy_stone_bricks".equals(itemIdStr);
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
     }
 
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111
+//#if MC < 12110 || MC == 12111
     //$$ /**
      //$$ * 糖特殊处理：默认使用甘蔗配方，可通过点击工作台图标切换为蜂蜜瓶配方。
      //$$ * 两条配方同为无序合成，无法用配方类型区分，故按原料是否含蜂蜜瓶来挑选，
@@ -1886,17 +1886,17 @@ public class RawMaterialTreeAnalyzer {
      //$$ * 故按原料是否含蜂蜜瓶来挑选，并以伪类型 "crafting_honey_bottle" 作为备选项。
      //$$ */
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 12110 && MC != 12111 && MC != 260102
     //$$ private RecipeTreeNode tryTraceSugar(int count, Holder<Item> item, String sourceDesc) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
         //$$ Minecraft client = Minecraft.getInstance();
         //$$ if (client.level == null) return null;
 //#endif
 //#if MC >= 260200
         //$$ ContextMap map = RecipeBookUtils.getMap(client);
 //#endif
-//#if MC == 11701 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 11701 || MC >= 260200
         //$$ ItemStack shadow = new ItemStack(item);
 //#elseif MC == 12101
         //$$ HolderLookup.Provider map = RecipeBookUtils.getMap(client);
@@ -1924,7 +1924,7 @@ public class RawMaterialTreeAnalyzer {
                 //$$ caneEntry = result;
             //$$ }
         //$$ }
-//#elseif MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
 //$$
         //$$ RecipeDisplayEntry caneEntry = null;
         //$$ RecipeDisplayEntry honeyEntry = null;
@@ -1933,7 +1933,7 @@ public class RawMaterialTreeAnalyzer {
 //#endif
 //#if MC == 12101
             //$$ List<Pair<ResourceLocation, RecipeDisplayEntry>> lookup =
-//#elseif MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
             //$$ List<Pair<RecipeDisplayId, RecipeDisplayEntry>> lookup =
 //#endif
 //#if MC >= 12101 && MC < 12110
@@ -1944,10 +1944,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ lookupRecipeEntries(shadow, typeGroup, map);
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
             //$$ for (Pair<RecipeDisplayId, RecipeDisplayEntry> pair : lookup) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
                 //$$ RecipeDisplayEntry entry = pair.getRight();
 //#endif
 //#if MC >= 12101 && MC < 12110
@@ -1963,7 +1963,7 @@ public class RawMaterialTreeAnalyzer {
                 //$$ if (slots.isEmpty()) continue;
                 //$$ if (containsIngredient(slots, Items.HONEY_BOTTLE, map)) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
                     //$$ if (honeyEntry == null) {
                         //$$ honeyEntry = entry;
                         //$$ recipeType = typeGroup.get(0);
@@ -1977,21 +1977,21 @@ public class RawMaterialTreeAnalyzer {
         //$$ }
 //$$
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
         //$$ String preferred = PREFERRED_RECIPE_TYPES.get("minecraft:sugar");
 //#endif
 //#if MC < 12101
         //$$ RecipeHelper.RecipeLookupResult chosen =
-//#elseif MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
         //$$ RecipeDisplayEntry chosen =
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
                 //$$ "crafting_honey_bottle".equals(preferred) ? honeyEntry : caneEntry;
 //#endif
 //#if MC < 12101
         //$$ if (chosen == null) chosen = caneEntry != null ? caneEntry : honeyEntry;
         //$$ if (chosen == null) return null;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
         //$$ if (chosen == null) {
             //$$ chosen = caneEntry != null ? caneEntry : honeyEntry;
         //$$ }
@@ -2000,13 +2000,13 @@ public class RawMaterialTreeAnalyzer {
 //#endif
 //#if MC == 12101
         //$$ List<ItemStack> resultStacks = chosen.getStacks(map);
-//#elseif MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
         //$$ List<ItemStack> resultStacks = chosen.resultItems(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
         //$$ if (resultStacks.isEmpty()) return null;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
 //$$
         //$$ depth++;
         //$$ RecipeTreeNode node =
@@ -2020,10 +2020,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                         //$$ extractIngredientSlots(chosen),
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
                         //$$ resultStacks.getFirst().getCount(),
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
                         //$$ count,
                         //$$ item,
                         //$$ sourceDesc,
@@ -2032,18 +2032,18 @@ public class RawMaterialTreeAnalyzer {
                         //$$ "crafting_shapeless",
                         //$$ client,
                         //$$ chosen);
-//#elseif MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
                         //$$ recipeType,
                         //$$ map,
                         //$$ chosen.display());
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
         //$$ depth--;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12104 || MC == 12106 || MC == 12108 || MC >= 260200
         //$$ // 仅当两种配方都存在时才提供切换项
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260200
         //$$ if (node != null && caneEntry != null && honeyEntry != null) {
             //$$ node.alternativeRecipeTypes = List.of("crafting_honey_bottle");
         //$$ }
@@ -2051,7 +2051,7 @@ public class RawMaterialTreeAnalyzer {
     //$$ }
 //$$
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
     private RecipeTreeNode tryTraceSmoothStoneSlab(String itemIdStr, int count, ContextMap map) {
 //#elseif MC < 12101
     //$$ private RecipeTreeNode tryTraceSmoothStoneSlab(String itemIdStr, int count, Minecraft client) {
@@ -2059,33 +2059,33 @@ public class RawMaterialTreeAnalyzer {
     //$$ private RecipeTreeNode tryTraceSmoothStoneSlab(
             //$$ String itemIdStr, int count, HolderLookup.Provider map) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         String preferred = PREFERRED_RECIPE_TYPES.get(itemIdStr);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         List<List<RecipeBookUtils.Type>> orderedPriority = recipePriority;
 //#elseif MC < 12101
         //$$ List<List<String>> orderedPriority = recipePriority;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         if (preferred != null) {
             orderedPriority = new ArrayList<>(recipePriority);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             RecipeBookUtils.Type prefType = jsonToRecipeType(preferred);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             for (int i = 0; i < orderedPriority.size(); i++) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 if (orderedPriority.get(i).contains(prefType)) {
 //#elseif MC < 12101
                 //$$ if (groupMatchesPreferred(orderedPriority.get(i), preferred)) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                     if (i > 0) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                         List<RecipeBookUtils.Type> group = orderedPriority.remove(i);
                         orderedPriority.add(0, group);
                     }
@@ -2110,24 +2110,24 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
         //$$ List<SlotDisplay> primaryIngredients = null;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         int primaryResultCount = 0;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         RecipeBookUtils.Type primaryType = null;
 //#elseif MC < 12101
         //$$ String primaryType = null;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         List<String> alternativeTypes = new ArrayList<>();
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
 
         for (List<RecipeBookUtils.Type> typeGroup : orderedPriority) {
 //#elseif MC < 12101
         //$$ for (List<String> typeGroup : orderedPriority) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             ItemStack shadow =
 //#endif
 //#if MC == 11701
@@ -2135,7 +2135,7 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 11904 && MC < 12101
                     //$$ new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(itemIdStr)));
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                     new ItemStack(
 //#elseif MC < 12101
             //$$ RecipeHelper.RecipeLookupResult lookup =
@@ -2156,7 +2156,7 @@ public class RawMaterialTreeAnalyzer {
                                     //$$ .getOptional(Identifier.parse(itemIdStr))
                                     //$$ .orElse(null));
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             List<Pair<RecipeDisplayId, RecipeDisplayEntry>> lookup =
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2164,16 +2164,16 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ lookupRecipeEntries(shadow, typeGroup, map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             if (lookup.isEmpty()) continue;
 
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             Pair<RecipeDisplayId, RecipeDisplayEntry> pair = lookup.getFirst();
 //#elseif MC == 12101
             //$$ Pair<ResourceLocation, RecipeDisplayEntry> pair = lookup.getFirst();
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             RecipeDisplayEntry entry = pair.getRight();
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2182,7 +2182,7 @@ public class RawMaterialTreeAnalyzer {
             //$$ List<SlotDisplay> slots = extractIngredientSlots(entry);
             //$$ if (slots.isEmpty()) continue;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
 
             String typeName = recipeTypeToJson(typeGroup.get(0));
 
@@ -2197,20 +2197,20 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                 //$$ primaryIngredients = slots;
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                 List<ItemStack> resultStacks = entry.resultItems(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 if (resultStacks.isEmpty()) {
                     primaryEntry = null;
                     continue;
                 }
                 primaryResultCount = resultStacks.getFirst().getCount();
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                 primaryType = typeGroup.get(0);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             } else if (!alternativeTypes.contains(typeName)) {
                 alternativeTypes.add(typeName);
             }
@@ -2225,7 +2225,7 @@ public class RawMaterialTreeAnalyzer {
         //$$ }
         //$$ if (primaryResult != null) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             depth++;
             RecipeTreeNode node =
                     processRecipe(
@@ -2253,32 +2253,32 @@ public class RawMaterialTreeAnalyzer {
                                             //$$ .getOptional(Identifier.parse(itemIdStr))
                                             //$$ .orElse(null)),
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                             "平滑石半砖溯源",
                             primaryType,
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                             map,
                             primaryEntry.display());
 //#elseif MC < 12101
                             //$$ client,
                             //$$ primaryResult);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             depth--;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             if (node != null && !alternativeTypes.isEmpty()) {
 //#elseif MC < 12101
             //$$ if (node != null && !alternativeTypes.isEmpty())
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                 node.alternativeRecipeTypes = alternativeTypes;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             return node;
         }
         return null;
@@ -2286,43 +2286,43 @@ public class RawMaterialTreeAnalyzer {
 
     private RecipeTreeNode tryTraceChiseledQuartzBlock(
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             String itemIdStr, int count, ContextMap map) {
 //#elseif MC < 12101
             //$$ String itemIdStr, int count, Minecraft client) {
 //#elseif MC == 12101
             //$$ String itemIdStr, int count, HolderLookup.Provider map) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         // 优先使用石英块作为原料的配方（切石机或工作台），而非石英台阶
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         String preferred = PREFERRED_RECIPE_TYPES.get(itemIdStr);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         List<List<RecipeBookUtils.Type>> orderedPriority = recipePriority;
 //#elseif MC < 12101
         //$$ List<List<String>> orderedPriority = recipePriority;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         if (preferred != null) {
             orderedPriority = new ArrayList<>(recipePriority);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             RecipeBookUtils.Type prefType = jsonToRecipeType(preferred);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             for (int i = 0; i < orderedPriority.size(); i++) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 if (orderedPriority.get(i).contains(prefType)) {
 //#elseif MC < 12101
                 //$$ if (groupMatchesPreferred(orderedPriority.get(i), preferred)) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                     if (i > 0) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                         List<RecipeBookUtils.Type> group = orderedPriority.remove(i);
                         orderedPriority.add(0, group);
                     }
@@ -2347,24 +2347,24 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
         //$$ List<SlotDisplay> primaryIngredients = null;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         int primaryResultCount = 0;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         RecipeBookUtils.Type primaryType = null;
 //#elseif MC < 12101
         //$$ String primaryType = null;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         List<String> alternativeTypes = new ArrayList<>();
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
 
         for (List<RecipeBookUtils.Type> typeGroup : orderedPriority) {
 //#elseif MC < 12101
         //$$ for (List<String> typeGroup : orderedPriority) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             ItemStack shadow =
 //#endif
 //#if MC == 11701
@@ -2372,7 +2372,7 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 11904 && MC < 12101
                     //$$ new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(itemIdStr)));
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                     new ItemStack(
 //#elseif MC < 12101
             //$$ List<RecipeHelper.RecipeLookupResult> allResults =
@@ -2409,7 +2409,7 @@ public class RawMaterialTreeAnalyzer {
                                     //$$ .getOptional(Identifier.parse(itemIdStr))
                                     //$$ .orElse(null));
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             List<Pair<RecipeDisplayId, RecipeDisplayEntry>> lookup =
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2420,10 +2420,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ lookupRecipeEntries(shadow, typeGroup, map);
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             for (Pair<RecipeDisplayId, RecipeDisplayEntry> pair : lookup) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 RecipeDisplayEntry entry = pair.getRight();
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2433,7 +2433,7 @@ public class RawMaterialTreeAnalyzer {
                 //$$ List<SlotDisplay> ingredients = extractIngredientSlots(entry);
                 //$$ if (!ingredients.isEmpty()) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                     boolean usesQuartzBlock = false;
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2446,10 +2446,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ for (SlotDisplay display : ingredients) {
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                         List<ItemStack> stacks = display.resolveForStacks(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                         for (ItemStack stack : stacks) {
                             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                             if ("minecraft:quartz_block".equals(id)) {
@@ -2465,12 +2465,12 @@ public class RawMaterialTreeAnalyzer {
                             primaryEntry = entry;
                             primaryIngredients = ingredients;
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                             List<ItemStack> resultStacks = entry.resultItems(map);
 //#elseif MC == 12101
                             //$$ List<ItemStack> resultStacks = entry.getStacks(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                             if (resultStacks.isEmpty()) {
                                 primaryEntry = null;
                                 continue;
@@ -2487,7 +2487,7 @@ public class RawMaterialTreeAnalyzer {
 
         if (primaryEntry != null) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             depth++;
             RecipeTreeNode node =
                     processRecipe(
@@ -2515,39 +2515,39 @@ public class RawMaterialTreeAnalyzer {
                                             //$$ .getOptional(Identifier.parse(itemIdStr))
                                             //$$ .orElse(null)),
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                             "雕纹石英溯源",
                             primaryType,
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                             map,
                             primaryEntry.display());
 //#elseif MC < 12101
                             //$$ client,
                             //$$ primaryResult);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             depth--;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             if (node != null && !alternativeTypes.isEmpty()) {
 //#elseif MC < 12101
             //$$ if (node != null && !alternativeTypes.isEmpty())
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                 node.alternativeRecipeTypes = alternativeTypes;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
             }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
             return node;
         }
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         // 没有石英块配方，回退到默认行为
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
         return null;
     }
 
@@ -2565,14 +2565,14 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 11904 && MC < 12101
             //$$ String itemIdStr, int count, Holder<Item> item, String sourceDesc, Minecraft client) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
     /**
      * 白色床/白色羊毛专用：跳过"白染料+彩色床/羊毛→白色"的回染配方，避免循环分解。
      * 只接受不含床（白羊毛时还不含白色染料）的合成配方：白床=羊毛x3+木板x3，白羊毛=线x4。
      */
     private RecipeTreeNode tryTraceWhiteDyeable(
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             String itemIdStr, int count, Holder<Item> item, String sourceDesc, ContextMap map) {
 //#elseif MC == 12101
             //$$ String itemIdStr,
@@ -2581,10 +2581,10 @@ public class RawMaterialTreeAnalyzer {
             //$$ String sourceDesc,
             //$$ HolderLookup.Provider map) {
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 12111 && MC != 260102
         ItemStack shadow = new ItemStack(item.value());
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         boolean isWhiteWool = "minecraft:white_wool".equals(itemIdStr);
         for (List<RecipeBookUtils.Type> typeGroup : recipePriority) {
 //#elseif MC < 12101
@@ -2601,7 +2601,7 @@ public class RawMaterialTreeAnalyzer {
                 //$$ }
                 //$$ if (hasBed) {
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             List<Pair<RecipeDisplayId, RecipeDisplayEntry>> lookup =
 //#elseif MC == 12101
             //$$ List<Pair<ResourceLocation, RecipeDisplayEntry>> lookup =
@@ -2614,10 +2614,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ lookupRecipeEntries(shadow, typeGroup, map);
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             for (Pair<RecipeDisplayId, RecipeDisplayEntry> pair : lookup) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 RecipeDisplayEntry entry = pair.getRight();
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2630,17 +2630,17 @@ public class RawMaterialTreeAnalyzer {
                 //$$ List<SlotDisplay> ingredients = extractIngredientSlots(entry);
                 //$$ if (ingredients.isEmpty()) continue;
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                 List<ItemStack> resultStacks = entry.resultItems(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 if (resultStacks.isEmpty()) continue;
                 int resultCount = resultStacks.getFirst().getCount();
 //#endif
 //#if MC >= 260200
                 //$$ // 跳过染色配方：原料含床，或白色羊毛原料含白色染料
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 boolean isRedye = false;
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2653,10 +2653,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                 //$$ for (SlotDisplay display : ingredients) {
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                     List<ItemStack> stacks = display.resolveForStacks(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                     for (ItemStack stack : stacks) {
                         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                         if (id.endsWith("_bed")
@@ -2669,30 +2669,30 @@ public class RawMaterialTreeAnalyzer {
                 }
                 if (!isRedye) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                     depth++;
                     RecipeTreeNode node =
                             processWildcardRecipe(
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                                     ingredients,
                                     resultCount,
 //#elseif MC < 12101
                                     //$$ lookup.ingredients(),
                                     //$$ lookup.resultCount(),
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                                     count,
                                     item,
                                     sourceDesc,
                                     typeGroup.get(0),
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                                     map);
 //#elseif MC < 12101
                                     //$$ client);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                     depth--;
                     return node;
                 }
@@ -2721,10 +2721,10 @@ public class RawMaterialTreeAnalyzer {
      //$$ * 染色床特殊处理：查找染色配方（染料+白色床）。
      //$$ */
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
     private RecipeTreeNode tryTraceBedDyeing(
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             String itemIdStr, int count, Holder<Item> item, String sourceDesc, ContextMap map) {
 //#elseif MC == 12101
             //$$ String itemIdStr,
@@ -2733,10 +2733,10 @@ public class RawMaterialTreeAnalyzer {
             //$$ String sourceDesc,
             //$$ HolderLookup.Provider map) {
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 12111 && MC != 260102
         ItemStack shadow = new ItemStack(item.value());
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
         for (List<RecipeBookUtils.Type> typeGroup : recipePriority) {
 //#elseif MC < 12101
         //$$ boolean isWhiteWool = "minecraft:white_wool".equals(itemIdStr);
@@ -2771,7 +2771,7 @@ public class RawMaterialTreeAnalyzer {
                     //$$ depth--;
                     //$$ return node;
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             List<Pair<RecipeDisplayId, RecipeDisplayEntry>> lookup =
 //#elseif MC == 12101
             //$$ List<Pair<ResourceLocation, RecipeDisplayEntry>> lookup =
@@ -2784,10 +2784,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ lookupRecipeEntries(shadow, typeGroup, map);
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
             for (Pair<RecipeDisplayId, RecipeDisplayEntry> pair : lookup) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                 RecipeDisplayEntry entry = pair.getRight();
 //#endif
 //#if MC >= 12101 && MC < 12111
@@ -2800,10 +2800,10 @@ public class RawMaterialTreeAnalyzer {
                 //$$ List<SlotDisplay> ingredients = extractIngredientSlots(entry);
                 //$$ if (!ingredients.isEmpty()) {
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                     List<ItemStack> resultStacks = entry.resultItems(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                     if (resultStacks.isEmpty()) continue;
                     int resultCount = resultStacks.getFirst().getCount();
                     boolean hasBed = false;
@@ -2818,10 +2818,10 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC >= 260200
                     //$$ for (SlotDisplay display : ingredients) {
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12104 || MC == 12106 || MC == 12108 || MC == 12110 || MC >= 260200
                         List<ItemStack> stacks = display.resolveForStacks(map);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12111 && MC != 260102
                         for (ItemStack stack : stacks) {
                             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                             if (id.endsWith("_bed")) {
@@ -2846,13 +2846,13 @@ public class RawMaterialTreeAnalyzer {
                         return node;
                     }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12111 || MC >= 260200
                 }
             }
         }
         return null;
 //#endif
-//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12110 || MC >= 260102
     }
 
 //#endif
@@ -2869,7 +2869,7 @@ public class RawMaterialTreeAnalyzer {
         if (client.level == null) return null;
         ContextMap map = RecipeBookUtils.getMap(client);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         ItemStack shadow = new ItemStack(item.value());
 //#elseif MC == 260102
         //$$ ItemStack shadow = new ItemStack(item);
@@ -3255,7 +3255,7 @@ public class RawMaterialTreeAnalyzer {
 //#endif
             int resultCount,
             int total,
-//#if MC >= 11904
+//#if MC != 11701
             Holder<Item> inputItem,
 //#else
             //$$ Item inputItem,
@@ -3292,7 +3292,7 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC == 11701
         //$$ Map<Item, Integer> dedup = new LinkedHashMap<>();
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         Map<Holder<Item>, Integer> dedup = new LinkedHashMap<>();
 //#endif
 //#if MC < 260200
@@ -3408,7 +3408,7 @@ public class RawMaterialTreeAnalyzer {
             //$$ if (isWildcardMaterial(
                     //$$ BuiltInRegistries.ITEM.getKey(entry.getKey().value()).toString())) {
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                 Holder<Item> traceEntry = entry.getKey();
 //#endif
 //#if MC >= 12101
@@ -3425,7 +3425,7 @@ public class RawMaterialTreeAnalyzer {
                     //$$ Item ri = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(childId));
                     //$$ traceEntry = ri.builtInRegistryHolder();
 //#endif
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12101 && MC != 12111
                     Item replacedItem =
 //#elseif MC < 12101
                 //$$ }
@@ -3483,7 +3483,7 @@ public class RawMaterialTreeAnalyzer {
                 //$$ Item traceEntry = entry.getKey();
                 //$$ String originalId = Registry.ITEM.getKey(entry.getKey()).toString();
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                 Holder<Item> traceEntry = entry.getKey();
 //#endif
 //#if MC >= 12101
@@ -3493,7 +3493,7 @@ public class RawMaterialTreeAnalyzer {
                         //$$ BuiltInRegistries.ITEM.getKey(entry.getKey().value()).toString();
 //#endif
                 if (!childId.equals(originalId)) {
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12101 && MC != 12111
                     Item replacedItem =
 //#elseif MC == 11701
                     //$$ Item ri = Registry.ITEM.get(ResourceLocation.tryParse(childId));
@@ -3564,7 +3564,7 @@ public class RawMaterialTreeAnalyzer {
 //#endif
             int resultCount,
             int total,
-//#if MC >= 11904
+//#if MC != 11701
             Holder<Item> inputItem,
 //#else
             //$$ Item inputItem,
@@ -3604,7 +3604,7 @@ public class RawMaterialTreeAnalyzer {
 //#elseif MC == 11701
         //$$ Map<Item, Integer> dedup = new LinkedHashMap<>();
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         Map<Holder<Item>, Integer> dedup = new LinkedHashMap<>();
 //#endif
 //#if MC < 260200
@@ -3869,7 +3869,7 @@ public class RawMaterialTreeAnalyzer {
 //#else
             //$$ List<SlotDisplay> ingredients,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
             Holder<Item> inputItem,
             Holder<Item> prevItem,
 //#endif
@@ -4030,7 +4030,7 @@ public class RawMaterialTreeAnalyzer {
      //$$ * 仅羊毛和床支持染色通配，枯叶堆默认橡木树叶。
      //$$ */
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
     private static Holder<Item> pickBaseDyeableIngredient(List<ItemStack> stacks) {
 //#endif
 //#if MC >= 12101 && MC < 260300
@@ -4039,7 +4039,7 @@ public class RawMaterialTreeAnalyzer {
         //$$ // 优先选择白色/默认变种作为基底
 //#endif
         for (ItemStack stack : stacks) {
-//#if MC >= 11904
+//#if MC != 11701
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
 //#else
             //$$ String id = Registry.ITEM.getKey(stack.getItem()).toString();
@@ -4071,7 +4071,7 @@ public class RawMaterialTreeAnalyzer {
         // 木板/半砖类：优先选择橡木变种作为默认基底
 //#endif
         for (ItemStack stack : stacks) {
-//#if MC >= 11904
+//#if MC != 11701
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
 //#else
             //$$ String id = Registry.ITEM.getKey(stack.getItem()).toString();
@@ -4097,7 +4097,7 @@ public class RawMaterialTreeAnalyzer {
         }
         // 圆石类：优先选择圆石作为默认基底（熔炉/发射器/投掷器/侦测器配方）
         for (ItemStack stack : stacks) {
-//#if MC >= 11904
+//#if MC != 11701
             String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
 //#else
             //$$ String id = Registry.ITEM.getKey(stack.getItem()).toString();

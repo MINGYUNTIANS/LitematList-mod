@@ -41,7 +41,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 260102
 //$$ import net.minecraft.client.gui.render.TextureSetup;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC < 12111
@@ -62,7 +62,7 @@ import org.lwjgl.glfw.GLFW;
 //#endif
 
 import java.awt.Desktop;
-//#if MC < 12108
+//#if MC < 12106
 //$$ import java.io.File;
 //#endif
 import java.lang.reflect.Field;
@@ -128,7 +128,7 @@ public class BrowserFileSelection {
 //#if MC < 260102
     }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
 
 //#endif
 //#if MC >= 260102
@@ -856,7 +856,7 @@ public class BrowserFileSelection {
             if (mouseX < nav.getX() + 20) {
                 return this.rootDirectory;
             }
-//#if MC >= 12108
+//#if MC >= 12106
             return list.getCurrentDirectory().getParent();
 //#else
             //$$ File current = list.getCurrentDirectory();
@@ -954,10 +954,10 @@ public class BrowserFileSelection {
         //$$ return InputConstants.isKeyDown(
                         //$$ Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL)
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260102 || MC == 260200
+//#if MC < 12110 || MC == 260102 || MC == 260200
                 //$$ || InputConstants.isKeyDown(
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL)
                 || InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL);
 //#elseif MC < 12110
@@ -973,7 +973,7 @@ public class BrowserFileSelection {
 //#if MC < 260102
         Minecraft mc = Minecraft.getInstance();
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_LEFT_ALT)
                 || InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_ALT);
 //#elseif MC < 12110
@@ -992,7 +992,7 @@ public class BrowserFileSelection {
 //#if MC < 260102
         Minecraft mc = Minecraft.getInstance();
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT)
                 || InputConstants.isKeyDown(mc.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
 //#elseif MC < 12110
@@ -1004,9 +1004,9 @@ public class BrowserFileSelection {
 
     private static Path fullPath(WidgetFileBrowserBase.DirectoryEntry entry) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         return entry.getFullPath();
-//#elseif MC < 12108
+//#elseif MC < 12106
         //$$ return entry.getFullPath().toPath();
 //#elseif MC >= 260102 && MC < 260300
         //$$ return InputConstants.isKeyDown(
@@ -1081,7 +1081,7 @@ public class BrowserFileSelection {
         //$$ BlitRenderState blit =
                 //$$ new BlitRenderState(
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                         RenderPipelines.GUI_TEXTURED,
 //#endif
 //#if MC >= 12104 && MC < 260102

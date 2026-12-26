@@ -63,9 +63,9 @@ public final class SchematicaSupport {
     public static LitematicaBlockStateContainer readContainer(Path file) {
         try {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             SchematicaSchematic source = SchematicaSchematic.createFromFile(file);
-//#elseif MC < 12108
+//#elseif MC < 12106
             //$$ SchematicaSchematic source = SchematicaSchematic.createFromFile(file.toFile());
 //#endif
 //#if MC < 260102

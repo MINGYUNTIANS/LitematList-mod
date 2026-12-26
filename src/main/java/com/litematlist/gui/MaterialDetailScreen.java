@@ -75,13 +75,13 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC >= 260102
 //$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 import net.minecraft.network.chat.ClickEvent;
@@ -161,7 +161,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
     private int hideBtnX, hideBtnY, hideBtnW;
     private String hideBtnLabel = "";
-//#if MC == 11701 || MC == 11904 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12001
 
 //#endif
     private int draggedRow = -1;
@@ -438,7 +438,7 @@ public class MaterialDetailScreen extends GuiBase {
                         //$$ : new HashSet<>();
 //#endif
         initSortMode();
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
     }
 
 //#endif
@@ -482,7 +482,7 @@ public class MaterialDetailScreen extends GuiBase {
         }
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
     /**
      * 全局解析设置（如「是否计算容器数据」）切换后重新加载并刷新界面。
      */
@@ -680,7 +680,7 @@ public class MaterialDetailScreen extends GuiBase {
         int searchIconX = allowPin ? 33 : 15;
         if (searchField == null) {
             this.searchField =
-//#if MC >= 11904
+//#if MC != 11701
                     new EditBox(this.font, searchIconX + 18, HEADER_Y, 80, 14, Component.empty());
 //#else
                     //$$ new EditBox(this.font, searchIconX + 18, HEADER_Y, 80, 14, TextComponent.EMPTY);
@@ -695,7 +695,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
         } else {
             this.searchField.setX(searchIconX + 18);
-//#if MC >= 11904
+//#if MC != 11701
             this.searchField.setY(HEADER_Y);
 //#else
             //$$ this.searchField.y = HEADER_Y;
@@ -841,7 +841,7 @@ public class MaterialDetailScreen extends GuiBase {
                     if (exactFileRepl != null) {
                         String replId = exactFileRepl.get(exactId);
                         if (replId != null) {
-//#if MC >= 11904
+//#if MC != 11701
                             Item replaced =
 //#else
                             //$$ Item replaced = Registry.ITEM.get(ResourceLocation.tryParse(replId));
@@ -1395,7 +1395,7 @@ public class MaterialDetailScreen extends GuiBase {
         if (row.exact) {
             return "exact:" + row.name;
         }
-//#if MC >= 11904
+//#if MC != 11701
         return BuiltInRegistries.ITEM.getKey(row.originalItem).toString();
 //#else
         //$$ return Registry.ITEM.getKey(row.originalItem).toString();
@@ -1446,7 +1446,7 @@ public class MaterialDetailScreen extends GuiBase {
             line.append(c);
             if (this.font.width(line.toString()) > available && line.length() > 1) {
                 line.setLength(line.length() - 1);
-//#if MC >= 11904
+//#if MC != 11701
                 lines.add(Component.literal(line.toString()));
 //#else
                 //$$ lines.add(new TextComponent(line.toString()));
@@ -1456,17 +1456,17 @@ public class MaterialDetailScreen extends GuiBase {
             }
         }
         if (line.length() > 0) {
-//#if MC >= 11904
+//#if MC != 11701
             lines.add(Component.literal(line.toString()));
 //#else
             //$$ lines.add(new TextComponent(line.toString()));
 //#endif
         }
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         drawContext.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
 //#elseif MC < 12001
         //$$ this.renderComponentTooltip(matrices, lines, mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ drawContext.renderComponentTooltip(this.font, lines, mouseX, mouseY);
 //#else
         //$$ gfx.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
@@ -1483,7 +1483,7 @@ public class MaterialDetailScreen extends GuiBase {
             }
             // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID；精确物品同时支持按完整精确ID搜索）
             if (searchActive && !searchText.isEmpty()) {
-//#if MC >= 11904
+//#if MC != 11701
                 String itemId = BuiltInRegistries.ITEM.getKey(row.item).toString();
 //#else
                 //$$ String itemId = Registry.ITEM.getKey(row.item).toString();
@@ -2180,7 +2180,7 @@ public class MaterialDetailScreen extends GuiBase {
             if (client.player != null) {
                 String fmt = format.toUpperCase();
                 Component link =
-//#if MC >= 11904
+//#if MC != 11701
                         Component.literal(fileName)
 //#else
                         //$$ new TextComponent(fileName)
@@ -2188,7 +2188,7 @@ public class MaterialDetailScreen extends GuiBase {
                                 .withStyle(
                                         style ->
                                                 style.withClickEvent(
-//#if MC >= 12108
+//#if MC >= 12106
                                                                 new ClickEvent.OpenFile(
 //#else
                                                                 //$$ new ClickEvent(
@@ -2205,12 +2205,12 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC == 11701
                         //$$ new TranslatableComponent("litematlist.message.exported", fmt).append(link);
 //#endif
-//#if MC == 11701 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC != 11904 && MC != 12001 && MC != 260102 && MC != 260200 && MC != 260300 && MC != 260400
                 client.player.displayClientMessage(msg, false);
 //#elseif MC >= 11904 && MC < 12101
                         //$$ Component.translatable("litematlist.message.exported", fmt).append(link);
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 11904 || MC == 12001 || MC >= 260102
                 //$$ client.player.sendSystemMessage(msg);
 //#endif
             }
@@ -2562,7 +2562,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC >= 12001 && MC < 12104
                 //$$ drawContext.blit(pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -2597,7 +2597,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
             // 精确物品使用带样式文本渲染（自定义名自动斜体、稀有度颜色，与游戏内物品名一致）；过长时退化为截断纯文本
             Component nameText =
-//#if MC >= 11904
+//#if MC != 11701
                     row.displayText != null ? row.displayText : Component.literal(row.name);
 //#else
                     //$$ row.displayText != null ? row.displayText : new TextComponent(row.name);
@@ -2659,7 +2659,7 @@ public class MaterialDetailScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -2707,7 +2707,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#else
             //$$ ctx.drawString(this.font, String.valueOf(missCount), colMissX, rowY + 5, missColor);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12110
 
 //#endif
             // 精确物品：悬停图标时预览物品（含组件悬浮提示）
@@ -2724,7 +2724,7 @@ public class MaterialDetailScreen extends GuiBase {
                     && mouseX < iconX + 16
                     && mouseY >= rowY + 2
                     && mouseY < rowY + 18) {
-//#if MC >= 11904
+//#if MC != 11701
                 hoveredItemId = BuiltInRegistries.ITEM.getKey(row.item).toString();
 //#else
                 //$$ hoveredItemId = Registry.ITEM.getKey(row.item).toString();
@@ -2761,7 +2761,7 @@ public class MaterialDetailScreen extends GuiBase {
 //#elseif MC < 12101
 //$$
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -2925,13 +2925,13 @@ public class MaterialDetailScreen extends GuiBase {
             //$$ this.renderTooltip(matrices, new TextComponent(tooltip), mouseX, mouseY);
 //#elseif MC == 11904
             //$$ this.renderTooltip(matrices, Component.literal(tooltip), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(this.font, Component.literal(tooltip), mouseX, mouseY);
 //#endif
-//#if MC < 12108
+//#if MC < 12106
         //$$ }
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
                     this.font, Component.literal(tooltip), mouseX, mouseY);
 //#elseif MC < 12101
@@ -2946,7 +2946,7 @@ public class MaterialDetailScreen extends GuiBase {
             //$$ ctx.fill(tipX + 1, tipY + 1, tipX + tipW - 1, tipY + 15, 0xCC333333);
             //$$ ctx.drawString(this.font, tooltip, tipX + 4, tipY + 4, 0xFFFFFFFF);
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         }
 //#endif
 //#if MC >= 12110
@@ -2954,11 +2954,11 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
         // 精确物品图标悬停预览（物品+组件悬浮提示）
         if (hoveredExactStack != null) {
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(this.font, hoveredExactStack, mouseX, mouseY);
 //#elseif MC < 12001
             //$$ this.renderTooltip(matrices, hoveredExactStack, mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(this.font, hoveredExactStack, mouseX, mouseY);
 //#else
             //$$ gfx.setTooltipForNextFrame(this.font, hoveredExactStack, mouseX, mouseY);
@@ -2982,14 +2982,14 @@ public class MaterialDetailScreen extends GuiBase {
 //#endif
         // 悬停普通物品图标显示对应物品ID
         if (hoveredItemId != null) {
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
                     this.font, Component.literal(hoveredItemId), mouseX, mouseY);
 //#elseif MC == 11701
             //$$ this.renderTooltip(matrices, new TextComponent(hoveredItemId), mouseX, mouseY);
 //#elseif MC == 11904
             //$$ this.renderTooltip(matrices, Component.literal(hoveredItemId), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(this.font, Component.literal(hoveredItemId), mouseX, mouseY);
 //#else
             //$$ drawTooltipBox(ctx, hoveredItemId, mouseX, mouseY);
@@ -3061,7 +3061,7 @@ public class MaterialDetailScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 
@@ -3164,7 +3164,7 @@ public class MaterialDetailScreen extends GuiBase {
                     && mouseY <= HEADER_Y + HEADER_HEIGHT) {
                 searchActive = !searchActive;
                 if (searchActive && searchField != null) {
-//#if MC >= 11904
+//#if MC != 11701
                     searchField.setFocused(true);
 //#else
                     //$$ this.setFocused(searchField);
@@ -3368,7 +3368,7 @@ public class MaterialDetailScreen extends GuiBase {
             //$$ }
         //$$ }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         // 拖拽逻辑已移至 onMouseClicked(click, isDrag=true) 中处理
         return super.mouseDragged(click, deltaX, deltaY);
@@ -3475,7 +3475,7 @@ public class MaterialDetailScreen extends GuiBase {
             isDragging = false;
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
 //#elseif MC < 12101
         //$$ return super.mouseReleased(mouseX, mouseY, mouseButton);
@@ -3531,7 +3531,7 @@ public class MaterialDetailScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -3560,7 +3560,7 @@ public class MaterialDetailScreen extends GuiBase {
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.keyPressed(keyInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.keyPressed(keyCode, scanCode, modifiers)) {
@@ -3575,7 +3575,7 @@ public class MaterialDetailScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -3595,7 +3595,7 @@ public class MaterialDetailScreen extends GuiBase {
     //$$ public boolean charTyped(CharacterEvent event) {
 //#endif
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.charTyped(charInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.charTyped(chr, modifiers)) {
@@ -3610,7 +3610,7 @@ public class MaterialDetailScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.charTyped(charInput);
 //#elseif MC < 12110
         //$$ return super.charTyped(chr, modifiers);

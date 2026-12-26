@@ -383,7 +383,7 @@ public class LitematListMod
 //#if MC < 260102
             if (key < 0) return false;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (!InputConstants.isKeyDown(client.getWindow(), key)) return false;
 //#elseif MC < 12110
             //$$ if (!InputConstants.isKeyDown(client.getWindow().getWindow(), key)) return false;

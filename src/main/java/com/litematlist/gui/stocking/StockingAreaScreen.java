@@ -51,13 +51,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC >= 260102
 //$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 //#if MC < 12111
@@ -509,7 +509,7 @@ public class StockingAreaScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -561,13 +561,13 @@ public class StockingAreaScreen extends GuiBase {
 //#endif
 
             if (mouseX >= nameX && mouseX < bindX && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT) {
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                 //$$ this.renderTooltip(matrices, new TextComponent(region.name), mouseX, mouseY);
 //#elseif MC == 11904
                 //$$ this.renderTooltip(matrices, Component.literal(region.name), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                 //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -587,14 +587,14 @@ public class StockingAreaScreen extends GuiBase {
                     ChestTrackerBridge.isAvailable()
                             ? I18n.tr("litematlist.tooltip.sync_stocking_selection")
                             : I18n.tr("litematlist.tooltip.stocking_requires_chesttracker");
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
                     this.font, Component.literal(syncTip), mouseX, mouseY);
 //#elseif MC == 11701
             //$$ this.renderTooltip(matrices, new TextComponent(syncTip), mouseX, mouseY);
 //#elseif MC == 11904
             //$$ this.renderTooltip(matrices, Component.literal(syncTip), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(this.font, Component.literal(syncTip), mouseX, mouseY);
 //#else
             //$$ ctx.renderTooltip(this.font, Component.literal(syncTip), mouseX, mouseY);
@@ -609,11 +609,11 @@ public class StockingAreaScreen extends GuiBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(I18n.tr("litematlist.tooltip.cache_backpack")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#elseif MC >= 260102
             //$$ ctx.renderTooltip(
@@ -621,7 +621,7 @@ public class StockingAreaScreen extends GuiBase {
 //#if MC >= 12001
                     this.font,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Component.literal(I18n.tr("litematlist.tooltip.cache_backpack")),
 //#endif
                     mouseX,
@@ -737,7 +737,7 @@ public class StockingAreaScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
         if (super.onMouseClicked(click, doubled)) return true;
         int mouseXPos = (int) click.x();
@@ -818,7 +818,7 @@ public class StockingAreaScreen extends GuiBase {
 //#if MC < 12110
         //$$ int mouseYPos = (int) mouseY;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         int mouseYPos = (int) click.y();
         int buttonNr = click.button();
@@ -866,7 +866,7 @@ public class StockingAreaScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -901,7 +901,7 @@ public class StockingAreaScreen extends GuiBase {
 //#elseif MC >= 12101 && MC < 12110
         //$$ return super.mouseReleased(mouseX, mouseY, button);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
     }
 
@@ -934,7 +934,7 @@ public class StockingAreaScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

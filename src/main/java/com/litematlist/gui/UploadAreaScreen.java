@@ -31,7 +31,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 12110
 import net.minecraft.client.input.KeyEvent;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 
@@ -457,7 +457,7 @@ public class UploadAreaScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -490,7 +490,7 @@ public class UploadAreaScreen extends GuiBase {
 //$$
     //$$ @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -816,7 +816,7 @@ public class UploadAreaScreen extends GuiBase {
                     displayName,
                     existingBoxLeft + BOX_PADDING,
                     existingRowY + 5,
-//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 260102
                     //$$ 0xFFFFFFFF);
         //$$ } else {
 //#endif
@@ -909,11 +909,11 @@ public class UploadAreaScreen extends GuiBase {
             //$$ this.renderTooltip(
                     //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ new TextComponent(I18n.tr("litematlist.tooltip.uploaded_list_tweakermore")),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#elseif MC >= 260102
             //$$ ctx.renderTooltip(
@@ -921,7 +921,7 @@ public class UploadAreaScreen extends GuiBase {
 //#if MC >= 12001
                     this.font,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Component.literal(I18n.tr("litematlist.tooltip.uploaded_list_tweakermore")),
 //#endif
                     mouseX,

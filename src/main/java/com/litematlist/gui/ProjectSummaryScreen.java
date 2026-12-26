@@ -55,13 +55,13 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC >= 260102
 //$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 import net.minecraft.network.chat.ClickEvent;
@@ -665,7 +665,7 @@ public class ProjectSummaryScreen extends GuiBase {
         int searchIconX = (allowPin ? 53 : 35) - 20;
         if (searchField == null) {
             this.searchField =
-//#if MC >= 11904
+//#if MC != 11701
                     new EditBox(this.font, searchIconX + 18, HEADER_Y, 80, 14, Component.empty());
 //#else
                     //$$ new EditBox(this.font, searchIconX + 18, HEADER_Y, 80, 14, TextComponent.EMPTY);
@@ -684,7 +684,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#endif
         } else {
             this.searchField.setX(searchIconX + 18);
-//#if MC >= 11904
+//#if MC != 11701
             this.searchField.setY(HEADER_Y);
 //#else
             //$$ this.searchField.y = HEADER_Y;
@@ -776,7 +776,7 @@ public class ProjectSummaryScreen extends GuiBase {
             if (client.player != null) {
                 String fmt = format.toUpperCase();
                 Component link =
-//#if MC >= 11904
+//#if MC != 11701
                         Component.literal(fileName)
 //#else
                         //$$ new TextComponent(fileName)
@@ -784,7 +784,7 @@ public class ProjectSummaryScreen extends GuiBase {
                                 .withStyle(
                                         style ->
                                                 style.withClickEvent(
-//#if MC >= 12108
+//#if MC >= 12106
                                                                 new ClickEvent.OpenFile(
 //#else
                                                                 //$$ new ClickEvent(
@@ -837,7 +837,7 @@ public class ProjectSummaryScreen extends GuiBase {
             line.append(c);
             if (this.font.width(line.toString()) > available && line.length() > 1) {
                 line.setLength(line.length() - 1);
-//#if MC >= 11904
+//#if MC != 11701
                 lines.add(Component.literal(line.toString()));
 //#else
                 //$$ lines.add(new TextComponent(line.toString()));
@@ -847,17 +847,17 @@ public class ProjectSummaryScreen extends GuiBase {
             }
         }
         if (line.length() > 0) {
-//#if MC >= 11904
+//#if MC != 11701
             lines.add(Component.literal(line.toString()));
 //#else
             //$$ lines.add(new TextComponent(line.toString()));
 //#endif
         }
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         drawContext.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
 //#elseif MC < 12001
         //$$ this.renderComponentTooltip(matrices, lines, mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
         //$$ drawContext.renderComponentTooltip(this.font, lines, mouseX, mouseY);
 //#else
         //$$ ctx.renderTooltip(this.font, lines, mouseX, mouseY);
@@ -1049,7 +1049,7 @@ public class ProjectSummaryScreen extends GuiBase {
             if (exactKeys.contains(key)) {
                 ItemStack exactStack = exactStacks.get(key);
                 Item baseItem = rowItems.get(key);
-//#if MC >= 11904
+//#if MC != 11701
                 ItemStack icon =
                         exactStack != null
                                 ? exactStack.copyWithCount(total)
@@ -2199,7 +2199,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#elseif MC >= 12001 && MC < 12104
                 //$$ drawContext.blit(pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -2265,7 +2265,7 @@ public class ProjectSummaryScreen extends GuiBase {
                     && mouseX < iconX + 16
                     && mouseY >= rowY + 2
                     && mouseY < rowY + 18) {
-//#if MC >= 11904
+//#if MC != 11701
                 hoveredItemId = BuiltInRegistries.ITEM.getKey(row.item).toString();
 //#else
                 //$$ hoveredItemId = Registry.ITEM.getKey(row.item).toString();
@@ -2336,7 +2336,7 @@ public class ProjectSummaryScreen extends GuiBase {
                 //$$ GuiComponent.blit(
                         //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                         //$$ RenderType::guiTextured,
@@ -2418,7 +2418,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#elseif MC == 11701
                         //$$ MaterialDetailScreen.drawVanillaItemIcon(
 //#endif
-//#if MC == 11701 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC != 11904 && MC != 260102 && MC != 260200 && MC != 260300 && MC != 260400
                                 new ItemStack(src.originalItem), origIconX, subY + 2);
 //#elseif MC == 11904
                         //$$ Minecraft.getInstance()
@@ -2431,7 +2431,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#else
                         //$$ ctx.renderItem(new ItemStack(src.originalItem), origIconX, subY + 2);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12104 || MC >= 260102
                         //$$ String origText =
 //#endif
 //#if MC < 12104
@@ -2474,11 +2474,11 @@ public class ProjectSummaryScreen extends GuiBase {
                         //$$ this.renderTooltip(
                                 //$$ matrices,
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                                 //$$ new TextComponent(formatCountTooltip(src.count)),
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
                         //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -2517,7 +2517,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#elseif MC < 12101
         //$$ // 先画"物品"文字（搜索框打开时覆盖在上面）
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -2673,13 +2673,13 @@ public class ProjectSummaryScreen extends GuiBase {
 //#if MC < 12001
             //$$ this.renderTooltip(
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
                     //$$ matrices, new TextComponent(formatCountTooltip(val)), mouseX, mouseY);
 //#elseif MC == 11904
                     //$$ matrices, Component.literal(formatCountTooltip(val)), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(
 //#endif
 //#if MC >= 12001 && MC < 260102
@@ -2688,16 +2688,16 @@ public class ProjectSummaryScreen extends GuiBase {
             //$$ drawTooltipBox(ctx, formatCountTooltip(val), mouseX, mouseY);
 //#endif
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 12110
 
 //#endif
         // 精确物品图标悬停：物品悬浮提示（在名称提示之前绘制，名称提示叠于其上）
         if (hoveredExactStack != null) {
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(this.font, hoveredExactStack, mouseX, mouseY);
 //#elseif MC < 12001
             //$$ this.renderTooltip(matrices, hoveredExactStack, mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(this.font, hoveredExactStack, mouseX, mouseY);
 //#else
             //$$ ctx.renderTooltip(this.font, ctx.itemTooltips(hoveredExactStack), mouseX, mouseY);
@@ -2715,14 +2715,14 @@ public class ProjectSummaryScreen extends GuiBase {
         }
         // 悬停普通物品图标显示对应物品ID
         if (hoveredItemId != null) {
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             drawContext.setTooltipForNextFrame(
                     this.font, Component.literal(hoveredItemId), mouseX, mouseY);
 //#elseif MC == 11701
             //$$ this.renderTooltip(matrices, new TextComponent(hoveredItemId), mouseX, mouseY);
 //#elseif MC == 11904
             //$$ this.renderTooltip(matrices, Component.literal(hoveredItemId), mouseX, mouseY);
-//#elseif MC >= 12001 && MC < 12108
+//#elseif MC >= 12001 && MC < 12106
             //$$ drawContext.renderTooltip(this.font, Component.literal(hoveredItemId), mouseX, mouseY);
 //#else
             //$$ drawTooltipBox(ctx, hoveredItemId, mouseX, mouseY);
@@ -2766,7 +2766,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#elseif MC >= 260102
             //$$ ctx.drawCenteredString(this.font, scrollInfo, this.width / 2, scrollInfoY, 0xFFFFFFFF);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 12101
 
 //#endif
 //#if MC >= 12101
@@ -2827,7 +2827,7 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 //#elseif MC < 12101
@@ -2856,7 +2856,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#else
         //$$ if (button == 0) {
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         int mouseX = (int) click.x();
         int mouseY = (int) click.y();
         if (click.button() == 0) {
@@ -2877,7 +2877,7 @@ public class ProjectSummaryScreen extends GuiBase {
                     && mouseX <= searchBoxX + 82
                     && mouseY >= HEADER_Y - 1
                     && mouseY <= HEADER_Y + 15) {
-//#if MC >= 11904
+//#if MC != 11701
                 searchField.setFocused(true);
 //#else
                 //$$ this.setFocused(searchField);
@@ -2891,7 +2891,7 @@ public class ProjectSummaryScreen extends GuiBase {
                     && mouseY >= HEADER_Y
                     && mouseY <= HEADER_Y + HEADER_HEIGHT) {
                 searchActive = !searchActive;
-//#if MC >= 11904
+//#if MC != 11701
                 if (searchActive && searchField != null) searchField.setFocused(true);
 //#else
                 //$$ if (searchActive && searchField != null) this.setFocused(searchField);
@@ -2912,7 +2912,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#endif
                 }
                 initGui();
-//#if MC >= 11904
+//#if MC != 11701
                 if (searchActive && searchField != null) searchField.setFocused(true);
 //#else
                 //$$ if (searchActive && searchField != null) this.setFocused(searchField);
@@ -3073,7 +3073,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#if MC < 12110
     //$$ public boolean mouseDragged(
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         int mouseY = (int) click.y();
         int button = click.button();
@@ -3218,7 +3218,7 @@ public class ProjectSummaryScreen extends GuiBase {
             }
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseDragged(click, deltaX, deltaY);
     }
 
@@ -3257,7 +3257,7 @@ public class ProjectSummaryScreen extends GuiBase {
             isDragging = false;
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseReleased(click);
 //#elseif MC < 12101
         //$$ return super.mouseReleased(mouseX, mouseY, mouseButton);
@@ -3308,7 +3308,7 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
 //#elseif MC < 12110
@@ -3348,7 +3348,7 @@ public class ProjectSummaryScreen extends GuiBase {
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.keyPressed(keyInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.keyPressed(keyCode, scanCode, modifiers)) {
@@ -3360,7 +3360,7 @@ public class ProjectSummaryScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
     }
 
@@ -3380,7 +3380,7 @@ public class ProjectSummaryScreen extends GuiBase {
     //$$ public boolean charTyped(CharacterEvent event) {
 //#endif
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (searchField.charTyped(charInput)) {
 //#elseif MC < 12110
             //$$ if (searchField.charTyped(chr, modifiers)) {
@@ -3392,7 +3392,7 @@ public class ProjectSummaryScreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.charTyped(charInput);
 //#elseif MC < 12110
         //$$ return super.charTyped(chr, modifiers);

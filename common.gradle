@@ -86,9 +86,10 @@ dependencies {
 		autoImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 		autoImplementation "maven.modrinth:litematica:${project.litematica_version}"
 	} else if (mcVersion >= 12101 && mcVersion < 12111) {
-		// 1.21.1 ~ 1.21.10：Sakura-Ryoko maven
-		autoImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
-		autoImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
+		// MaLiLib 和 Litematica 为 1.21.6–1.21.8 共用以 1.21.8 命名的发布包。
+		def masaVersion = project.findProperty('masa_minecraft_version') ?: project.minecraft_version
+		autoImplementation "fi.dy.masa.malilib:malilib-fabric-${masaVersion}:${project.malilib_version}"
+		autoImplementation "fi.dy.masa.litematica:litematica-fabric-${masaVersion}:${project.litematica_version}"
 	} else if (mcVersion == 260400) {
 		// 26.4：malilib / litematica 尚未上架 Modrinth，使用本地仓库中的构建产物
 		autoImplementation "fi.dy.masa.malilib:malilib-fabric-26.4:${project.malilib_version}"

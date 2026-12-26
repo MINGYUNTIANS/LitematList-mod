@@ -21,7 +21,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#if MC >= 12110 && MC < 260400
 import net.minecraft.client.input.KeyEvent;
 //#endif
-//#if MC < 260400
+//#if MC != 260400
 
 //#endif
 //#if MC < 260102
@@ -119,7 +119,7 @@ public class PreviewSaveScreen extends GuiBase {
     //$$ @Override
     //$$ protected void drawContents(GuiContext ctx) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260400
+//#if MC < 260102 || MC == 260400
         String message =
 //#else
                         //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.previewScreen));
@@ -137,7 +137,7 @@ public class PreviewSaveScreen extends GuiBase {
                 I18n.tr(
                         this.saveFailed
                                 ? "litematlist.preview.fill.save_failed"
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260400
+//#if MC < 260102 || MC == 260400
                                 : "litematlist.preview.fill.save_prompt");
 //#endif
 //#if MC < 12001
@@ -151,13 +151,13 @@ public class PreviewSaveScreen extends GuiBase {
 //#endif
 //#if MC >= 12001 && MC < 260102
         drawContext.drawCenteredString(
-//#elseif MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300
+//#elseif MC < 12001 || MC == 260102 || MC == 260200 || MC == 260300
                 //$$ this.height / 2 - 34,
                 //$$ 0xFFFFFFFF);
 //#else
         //$$ ctx.drawCenteredString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 260102 && MC != 260200 && MC != 260300
                 this.font, message, this.width / 2, this.height / 2 - 34, 0xFFFFFFFF);
 //#endif
 //#if MC < 260102
@@ -165,7 +165,7 @@ public class PreviewSaveScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent input) {
         if (input.key() == 256) { // ESC = 取消，回到预览继续编辑
 //#elseif MC < 12110
@@ -188,11 +188,11 @@ public class PreviewSaveScreen extends GuiBase {
 //#if MC >= 260102 && MC < 260400
             //$$ Minecraft.getInstance().setScreenAndShow(this.previewScreen);
 //#endif
-//#if MC < 260400
+//#if MC != 260400
             return true;
         }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(input);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

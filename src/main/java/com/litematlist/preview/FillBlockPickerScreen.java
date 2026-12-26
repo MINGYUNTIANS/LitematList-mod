@@ -30,7 +30,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 //#if MC < 260102
 import net.minecraft.client.resources.language.I18n;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#else
 //$$ import net.minecraft.core.NonNullList;
@@ -40,7 +40,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 //#if MC >= 12001 && MC < 12111
 import net.minecraft.core.registries.Registries;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#endif
 //#if MC < 12111
@@ -48,10 +48,10 @@ import net.minecraft.resources.ResourceLocation;
 //#else
 //$$ import net.minecraft.resources.Identifier;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 12111
 //$$ import net.minecraft.world.item.CreativeModeTab;
 //#endif
-//#if MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 11904 || MC >= 12111
 //$$ import net.minecraft.world.item.CreativeModeTabs;
 //#endif
 import net.minecraft.world.item.Item;
@@ -121,7 +121,7 @@ public class FillBlockPickerScreen extends GuiBase {
 //#if MC < 260102
         // 包含空气、水、岩浆等没有物品形式的方块
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         for (Block block : BuiltInRegistries.BLOCK) {
 //#else
         //$$ for (Block block : Registry.BLOCK) {
@@ -175,18 +175,18 @@ public class FillBlockPickerScreen extends GuiBase {
                             //$$ client.player != null && client.player.canUseGameMasterBlocks(),
                             //$$ client.level.registryAccess());
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 260102
             //$$ int groupIndex = 0;
 //#endif
 //#if MC == 11701
             //$$ for (CreativeModeTab group : CreativeModeTab.TABS) {
-//#elseif MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 11904 || MC >= 260102
             //$$ for (CreativeModeTab group : CreativeModeTabs.allTabs()) {
 //#elseif MC == 12111
             //$$ if (client.level != null && client.player != null) {
                 //$$ // 1.21.11 的物品栏内容需要先刷新，否则 getDisplayStacks() 为空
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 12111
                 //$$ try {
 //#endif
 //#if MC == 11701
@@ -195,15 +195,15 @@ public class FillBlockPickerScreen extends GuiBase {
 //#elseif MC >= 260102
                     //$$ group.buildContents(params);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 260102
                     //$$ int itemIndex = 0;
 //#endif
 //#if MC == 11701
                     //$$ for (ItemStack stack : stacks) {
-//#elseif MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 11904 || MC >= 260102
                     //$$ for (ItemStack stack : group.getDisplayItems()) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 260102
                         //$$ if (!order.containsKey(stack.getItem())) {
                             //$$ order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
                         //$$ }
@@ -215,13 +215,13 @@ public class FillBlockPickerScreen extends GuiBase {
                             //$$ client.player.canUseGameMasterBlocks(),
                             //$$ client.level.registryAccess());
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12001 || MC >= 12111
                 //$$ } catch (Throwable ignored) {
                 //$$ }
 //#endif
 //#if MC >= 12001 && MC < 12111
             if (client.level != null) {
-//#elseif MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC < 12001 || MC >= 260102
                 //$$ groupIndex++;
 //#endif
 //#if MC >= 12104 && MC < 12111
@@ -464,7 +464,7 @@ public class FillBlockPickerScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean doubleClick) {
         return handleClick((int) click.x(), (int) click.y(), click.button(), click, doubleClick);
 //#elseif MC < 12101
@@ -480,7 +480,7 @@ public class FillBlockPickerScreen extends GuiBase {
     private boolean handleClick(
             int mouseX, int mouseY, int button, Object click, boolean doubleClick) {
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (super.onMouseClicked((MouseButtonEvent) click, doubleClick)) {
 //#elseif MC < 12101
         //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
@@ -523,7 +523,7 @@ public class FillBlockPickerScreen extends GuiBase {
 //#if MC >= 260300
                     //$$ .gui
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
                     .setScreen(new FillBlockStateConfigScreen(this, state, this.onPick));
 //#else
                     //$$ .setScreenAndShow(new FillBlockStateConfigScreen(this, state, this.onPick));
@@ -554,7 +554,7 @@ public class FillBlockPickerScreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent input) {
         if (input.key() == 256) {
 //#elseif MC < 12110
@@ -573,7 +573,7 @@ public class FillBlockPickerScreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(input);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

@@ -77,7 +77,7 @@ public class SchematicPreviewHelper {
 //#elseif MC == 12001
             //$$ // 上游预览组件的原理图参数为 java.io.File
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             widget.setSchematic(schematicFile);
 //#else
             //$$ widget.setSchematic(schematicFile.toFile());

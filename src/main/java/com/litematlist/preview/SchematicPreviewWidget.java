@@ -21,17 +21,17 @@ import com.mojang.blaze3d.ProjectionType;
 //#endif
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-//#if MC < 12108
+//#if MC < 12106
 //$$ import com.mojang.blaze3d.platform.GlStateManager;
 //#endif
 import com.mojang.blaze3d.platform.InputConstants;
-//#if MC >= 12108
+//#if MC >= 12106
 import com.mojang.blaze3d.platform.Lighting;
 //#elseif MC < 12101
 //$$ import com.mojang.blaze3d.platform.Window;
 //#endif
 import com.mojang.blaze3d.systems.RenderSystem;
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
 //$$ import com.mojang.blaze3d.vertex.BufferBuilder;
 //$$ import com.mojang.blaze3d.vertex.BufferUploader;
 //$$ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -43,7 +43,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 //$$ import com.mojang.math.Matrix4f;
 //$$ import com.mojang.math.Quaternion;
 //$$ import com.mojang.math.Vector3f;
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
 //$$ import com.mojang.blaze3d.vertex.Tesselator;
 //$$ import com.mojang.blaze3d.vertex.VertexFormat;
 //#endif
@@ -76,13 +76,13 @@ import net.minecraft.client.gui.components.AbstractWidget;
 //#if MC >= 260300
 //$$ import net.minecraft.client.gui.render.GuiRenderer;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 import net.minecraft.client.gui.render.TextureSetup;
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
 import net.minecraft.client.gui.render.state.BlitRenderState;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 260300 || MC == 260400
+//#if MC < 12110 || MC >= 260300
 //$$ import net.minecraft.client.gui.screens.Screen;
 //#endif
 //#if MC == 12101
@@ -92,13 +92,13 @@ import net.minecraft.client.gui.render.state.BlitRenderState;
 //#endif
 //#if MC >= 12110
 import net.minecraft.client.input.MouseButtonEvent;
-//#elseif MC < 12108
+//#elseif MC < 12106
 //$$ import net.minecraft.client.renderer.RenderType;
 //#endif
 //#if MC >= 12111
 //$$ import net.minecraft.client.renderer.GlobalSettingsUniform;
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
 import net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer;
 //#elseif MC >= 260300
 //$$ import net.minecraft.client.renderer.Projection;
@@ -106,10 +106,10 @@ import net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer;
 //#if MC >= 260102
 //$$ import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.renderer.state.CameraRenderState;
 //#elseif MC >= 260102
 //$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -122,7 +122,7 @@ import net.minecraft.core.Direction;
 //$$ import net.minecraft.core.Registry;
 //#endif
 import net.minecraft.core.Vec3i;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 //#else
@@ -141,16 +141,16 @@ import net.minecraft.world.phys.Vec3;
 //#endif
 
 import org.jetbrains.annotations.Nullable;
-//#if MC >= 12108
+//#if MC >= 12106
 import org.joml.Matrix3x2f;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import org.joml.Matrix4f;
 //#endif
 //#if MC >= 12101
 import org.joml.Matrix4fStack;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -159,9 +159,9 @@ import org.joml.Vector3f;
 //$$ import org.lwjgl.opengl.GL11;
 //$$ import org.lwjgl.opengl.GL30;
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
 
-//#elseif MC < 12108
+//#elseif MC < 12106
 //$$
 //$$ import java.io.File;
 //#elseif MC == 260200
@@ -206,7 +206,7 @@ public class SchematicPreviewWidget extends WidgetBase {
     private final Vector3f rotOrigin = new Vector3f();
     private final PreviewsCache cache;
     private final boolean nonStatic;
-//#if MC >= 12108
+//#if MC >= 12106
     private Path schematicFile;
 //#else
     //$$ private File schematicFile;
@@ -217,21 +217,21 @@ public class SchematicPreviewWidget extends WidgetBase {
     private int lastMouseX;
     private int lastMouseY;
     private boolean fullscreen;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
 //$$
     //$$ /** 当前悬停的预览按钮（需在面板绘制完成后手动绘制提示） */
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC == 12104 || MC >= 12111
     //$$ private OnOffButton lastHoveredButton;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
 //$$
 //#endif
     private boolean freecam;
     private float distance;
     private float yRot;
     private float xRot;
-//#if MC < 12108
+//#if MC < 12106
     //$$ private boolean scissor;
 //#endif
     // 层级过滤（「同步投影渲染层」）：非 null 时只渲染原理图对应层级（切面自动可见），
@@ -349,7 +349,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     new OnOffButton(
                             BUTTON_SIZE,
                             BUTTON_SIZE,
-//#if MC >= 11904
+//#if MC != 11701
                             Component.translatable("litematlist.preview.fullscreen"),
 //#else
                             //$$ new TranslatableComponent("litematlist.preview.fullscreen"),
@@ -363,7 +363,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     new OnOffButton(
                             BUTTON_SIZE,
                             BUTTON_SIZE,
-//#if MC >= 11904
+//#if MC != 11701
                             Component.translatable("litematlist.preview.freecam"),
 //#else
                             //$$ new TranslatableComponent("litematlist.preview.freecam"),
@@ -380,7 +380,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     new OnOffButton(
                             BUTTON_SIZE,
                             BUTTON_SIZE,
-//#if MC >= 11904
+//#if MC != 11701
                             Component.translatable("litematlist.preview.region"),
 //#else
                             //$$ new TranslatableComponent("litematlist.preview.region"),
@@ -399,7 +399,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     new OnOffButton(
                             BUTTON_SIZE,
                             BUTTON_SIZE,
-//#if MC >= 11904
+//#if MC != 11701
                             Component.translatable("litematlist.preview.layers"),
 //#else
                             //$$ new TranslatableComponent("litematlist.preview.layers"),
@@ -415,7 +415,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     new OnOffButton(
                             BUTTON_SIZE,
                             BUTTON_SIZE,
-//#if MC >= 11904
+//#if MC != 11701
                             Component.translatable("litematlist.preview.axes"),
 //#else
                             //$$ new TranslatableComponent("litematlist.preview.axes"),
@@ -432,7 +432,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         fullscreenButton = nonStatic ? (OnOffButton) buttons.get(0) : null;
     }
 
-//#if MC >= 12108
+//#if MC >= 12106
     public void setSchematic(Path schematicFile) {
 //#else
     //$$ public void setSchematic(File schematicFile) {
@@ -588,7 +588,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         boolean framebufferUpdated = prepareFramebuffer();
         if (nonStatic || framebufferUpdated || renderer.needsReRender()) {
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ if (scissor) {
                 //$$ GlStateManager._disableScissorTest();
             //$$ }
@@ -597,7 +597,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ // make sure the clear (including its alpha) really lands in the framebuffer
             //$$ RenderSystem.colorMask(true, true, true, true);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             RenderSystem.getDevice()
                     .createCommandEncoder()
                     .clearColorAndDepthTextures(
@@ -611,7 +611,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC < 260102
             renderer.render(framebuffer, tickDelta);
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ mc.getMainRenderTarget().bindWrite(true);
             //$$ if (scissor) {
                 //$$ GlStateManager._enableScissorTest();
@@ -620,7 +620,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#endif
 //#if MC < 12101
         //$$ blitPreviewFramebuffer();
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
         //$$ RenderSystem.backupProjectionMatrix();
         //$$ Matrix4f projMat =
                 //$$ new Matrix4f()
@@ -637,7 +637,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#elseif MC == 12104
         //$$ RenderSystem.setProjectionMatrix(projMat, ProjectionType.ORTHOGRAPHIC);
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
         //$$ RenderSystem.setShaderTexture(0, framebuffer.getColorTextureId());
 //#endif
 //#if MC == 12101
@@ -645,12 +645,12 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#elseif MC == 12104
         //$$ RenderSystem.setShader(CoreShaders.POSITION_TEX);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         }
         context.guiRenderState.submitGuiElement(
                 new BlitRenderState(
                         RenderPipelines.GUI_TEXTURED,
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
         //$$ RenderSystem.disableDepthTest();
         //$$ RenderSystem.depthMask(false);
         //$$ Matrix4f matrix4f = context.pose().last().pose();
@@ -671,14 +671,14 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ RenderSystem.enableDepthTest();
         //$$ RenderSystem.restoreProjectionMatrix();
 //#endif
-//#if MC >= 12108 && MC < 12111
+//#if MC >= 12106 && MC < 12111
                         TextureSetup.singleTexture(framebuffer.getColorTextureView()),
 //#elseif MC == 12111
                         //$$ TextureSetup.singleTexture(
                                 //$$ framebuffer.getColorTextureView(),
                                 //$$ RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                         new Matrix3x2f(context.pose()),
                         x,
                         y,
@@ -773,19 +773,19 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#elseif MC == 12104
             //$$ framebuffer = new TextureTarget(scaledWidth, scaledHeight, true);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
             framebuffer = new TextureTarget("SchematicPreview", scaledWidth, scaledHeight, true);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ framebuffer.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
 //#endif
 //#if MC < 260102
             return true;
         }
 //#endif
-//#if MC < 12108
+//#if MC < 12106
         //$$ if (framebuffer.viewWidth != scaledWidth || framebuffer.viewHeight != scaledHeight) {
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         if (framebuffer.width != scaledWidth || framebuffer.height != scaledHeight) {
 //#elseif MC < 12104
             //$$ framebuffer.resize(scaledWidth, scaledHeight, Minecraft.ON_OSX);
@@ -861,7 +861,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ int mouseX = screenMouseX();
         //$$ int mouseY = screenMouseY();
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
         //$$ OnOffButton hoveredButton = null;
 //#endif
 //#if MC < 260102
@@ -879,7 +879,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#elseif MC < 12001
             //$$ button.render(matrixStack, mouseX, mouseY, tickDelta);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
             //$$ if (button.isHovered() && button instanceof OnOffButton onOffButton) {
                 //$$ hoveredButton = onOffButton;
             //$$ }
@@ -889,7 +889,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC < 12101
 //$$
 //#endif
-//#if MC == 12101 || MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12106 || MC == 12108 || MC == 12110
         }
 //#elseif MC < 12001
         //$$ PreviewOverlay overlay = new PreviewOverlay(matrixStack);
@@ -923,7 +923,7 @@ public class SchematicPreviewWidget extends WidgetBase {
      //$$ */
     //$$ public void renderButtonTooltip(GuiGraphics context) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
         //$$ if (this.lastHoveredButton == null) {
             //$$ return;
         //$$ }
@@ -939,7 +939,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ int mouseX = getMouseX();
         //$$ int mouseY = getMouseY();
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
         //$$ int screenWidth = mc.getWindow().getGuiScaledWidth();
 //#endif
 //#if MC < 12101
@@ -947,7 +947,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#elseif MC == 12104 || MC == 12111
         //$$ int width = tooltipOverlay.textWidth(text) + 8;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111
+//#if MC < 12101 || MC == 12104 || MC == 12111
         //$$ int x = Math.min(mouseX + 8, screenWidth - width - 2);
         //$$ int y = mouseY + 12;
 //#endif
@@ -974,7 +974,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 
     @Nullable
     public Path getSchematicFilePath() {
-//#if MC >= 12108
+//#if MC >= 12106
         return this.schematicFile;
 //#else
         //$$ return this.schematicFile == null ? null : this.schematicFile.toPath();
@@ -1325,7 +1325,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             return false;
         }
         return this.lastSchematic.writeToFile(
-//#if MC >= 12108
+//#if MC >= 12106
                 file.getParent(), file.getFileName().toString(), true);
 //#else
                 //$$ file.getParent().toFile(), file.getFileName().toString(), true);
@@ -1335,7 +1335,7 @@ public class SchematicPreviewWidget extends WidgetBase {
     /** 丢弃内存中的填充修改，下次渲染重新从磁盘读取原文件 */
     public void discardSchematicChanges() {
         if (this.schematicFile != null) {
-//#if MC >= 12108
+//#if MC >= 12106
             this.cache.evict(this.schematicFile);
 //#else
             //$$ // 旧版本缓存没有 evict，直接关闭缓存以强制重新读取
@@ -1441,7 +1441,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ renderer.render(framebuffer, tickDelta);
         //$$ }
 //#endif
-//#if MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 260102 || MC >= 260300
         //$$ context.guiRenderState.addGuiElement(
 //#elseif MC == 260200
         //$$ context.guiRenderState.addBlitToCurrentLayer(
@@ -1691,7 +1691,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ // (1.21's float overload returns the squared length, which is why the official code takes a
         //$$ // sqrt)
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         distance =
 //#endif
 //#if MC >= 12101
@@ -1709,7 +1709,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 
     private void updateRendererCameraPos() {
         renderer.setRotation(-xRot, yRot);
-//#if MC >= 11904
+//#if MC != 11701
         Vector3f offset = getRotationVec(xRot, 180.0F + yRot).mul(-distance);
         renderer.setPos(rotOrigin.x + offset.x, rotOrigin.y + offset.y, rotOrigin.z + offset.z);
 //#else
@@ -1718,7 +1718,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         //$$ renderer.setPos(
                 //$$ rotOrigin.x() + offset.x(), rotOrigin.y() + offset.y(), rotOrigin.z() + offset.z());
 //#endif
-//#if MC < 12108
+//#if MC < 12106
     //$$ }
 //$$
     //$$ public void setScissor(boolean scissor) {
@@ -1731,7 +1731,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             renderer.tick();
             pollSelectionHotkeys();
             if (mouseDragging) {
-//#if MC >= 11904
+//#if MC != 11701
                 int x = getMouseX();
                 int y = getMouseY();
 //#else
@@ -1779,7 +1779,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             }
             pendingLayerSignature = null;
             lastAppliedLayerSignature = signature;
-//#if MC >= 12108
+//#if MC >= 12106
             layerFilter = LitematicaBridge.computeRenderLayerFilter(schematicFile);
 //#else
             //$$ layerFilter = LitematicaBridge.computeRenderLayerFilter(schematicFile.toPath());
@@ -1874,7 +1874,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
         for (int key : keys) {
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (key < 0 || !InputConstants.isKeyDown(mc.getWindow(), key)) {
 //#elseif MC < 12110
             //$$ if (key < 0 || !InputConstants.isKeyDown(mc.getWindow().getWindow(), key)) {
@@ -2035,7 +2035,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 
     private void clampLocalLayerValues() {
         int max = getLocalLayerAxisSize() - 1;
-//#if MC < 260400
+//#if MC != 260400
         localLayerSingle = Mth.clamp(localLayerSingle, 0, max);
         localLayerAbove = Mth.clamp(localLayerAbove, 0, max);
         localLayerBelow = Mth.clamp(localLayerBelow, 0, max);
@@ -2172,7 +2172,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             hasHoverState = false;
             return;
         }
-//#if MC >= 11904
+//#if MC != 11701
         int mouseX = getMouseX();
         int mouseY = getMouseY();
 //#else
@@ -2780,7 +2780,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ stateText = mc.font.plainSubstrByWidth(stateText, maxTextWidth - 10) + "...";
         //$$ }
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
 //#endif
         String[] lines = {
@@ -3033,7 +3033,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             renderer.setRotation(renderer.getPitch() - dY, renderer.getYaw() - dX);
         } else {
             yRot = Mth.wrapDegrees(yRot - dX);
-//#if MC < 260400
+//#if MC != 260400
             xRot = Mth.clamp(xRot + dY, -90.0F, 90.0F);
 //#else
             //$$ xRot = clampValue(xRot + dY, -90.0F, 90.0F);
@@ -3058,7 +3058,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     continue;
                 }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                 if (button.mouseClicked(click, doubleClick)) {
 //#elseif MC < 12110
                 //$$ if (button.mouseClicked(mouseX, mouseY, mouseButton)) {
@@ -3069,7 +3069,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             }
             // Ctrl+左键设置角点1，Ctrl+右键设置角点2（参考投影模组的角点选区）
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             boolean ctrlDown =
                     InputConstants.isKeyDown(mc.getWindow(), InputConstants.KEY_LCONTROL)
                             || InputConstants.isKeyDown(
@@ -3191,11 +3191,11 @@ public class SchematicPreviewWidget extends WidgetBase {
                     //$$ Vector3f move = getRotationVec(renderer.getPitch(), renderer.getYaw());
                     //$$ move.mul(am);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     Vector3f move = getRotationVec(renderer.getPitch(), renderer.getYaw()).mul(am);
 //#endif
                     renderer.setPos(
-//#if MC >= 11904
+//#if MC != 11701
                             renderer.getX() + move.x,
                             renderer.getY() + move.y,
                             renderer.getZ() + move.z);
@@ -3240,13 +3240,13 @@ public class SchematicPreviewWidget extends WidgetBase {
     private static class Renderer {
 
         private final Minecraft mc;
-//#if MC >= 11904
+//#if MC != 11701
         private final Quaternionf rotation = new Quaternionf();
 //#endif
         private final Vector3f lastRenderPos = new Vector3f();
         private final Vector3f prevPos = new Vector3f();
         private final Vector3f pos = new Vector3f(0.0F, 2.0F, 100.0F);
-//#if MC >= 11904
+//#if MC != 11701
         private final Vector2f lastRenderRot = new Vector2f();
 //#else
         //$$ private float prevPitch;
@@ -3261,7 +3261,7 @@ public class SchematicPreviewWidget extends WidgetBase {
 
 //#endif
         private float lastRenderYawDeg;
-//#if MC >= 11904
+//#if MC != 11701
         private final Vector2f prevRot = new Vector2f();
         private final Vector2f rot = new Vector2f();
 //#else
@@ -3274,7 +3274,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         private SchematicPreviewRenderer renderer;
         private int lastChunksBuilt;
         private boolean schematicNew;
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
         @Nullable private PerspectiveProjectionMatrixBuffer projectionMatrix;
 //#elseif MC >= 260300
         //$$ private final Projection projection = new Projection();
@@ -3295,7 +3295,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private void resetPosition() {
-//#if MC >= 11904
+//#if MC != 11701
             prevPos.set(pos);
             prevRot.set(rot);
 //#else
@@ -3306,7 +3306,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float getX() {
-//#if MC >= 11904
+//#if MC != 11701
             return pos.x;
 //#else
             //$$ return pos.x();
@@ -3314,7 +3314,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float getY() {
-//#if MC >= 11904
+//#if MC != 11701
             return pos.y;
 //#else
             //$$ return pos.y();
@@ -3322,7 +3322,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float getZ() {
-//#if MC >= 11904
+//#if MC != 11701
             return pos.z;
 //#else
             //$$ return pos.z();
@@ -3330,7 +3330,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float lastRenderX() {
-//#if MC >= 11904
+//#if MC != 11701
             return lastRenderPos.x;
 //#else
             //$$ return lastRenderPos.x();
@@ -3338,7 +3338,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float lastRenderY() {
-//#if MC >= 11904
+//#if MC != 11701
             return lastRenderPos.y;
 //#else
             //$$ return lastRenderPos.y();
@@ -3346,7 +3346,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float lastRenderZ() {
-//#if MC >= 11904
+//#if MC != 11701
             return lastRenderPos.z;
 //#else
             //$$ return lastRenderPos.z();
@@ -3366,7 +3366,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float getPitch() {
-//#if MC >= 11904
+//#if MC != 11701
             return rot.x;
 //#else
             //$$ return pitch;
@@ -3374,7 +3374,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private float getYaw() {
-//#if MC >= 11904
+//#if MC != 11701
             return rot.y;
 //#else
             //$$ return yaw;
@@ -3407,7 +3407,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ renderer.setup(schematic, layerFilter);
 //#endif
             schematicNew = true;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC >= 260102
         //$$ }
 //$$
 //#endif
@@ -3448,7 +3448,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         private boolean needsReRender() {
             return schematicNew
                     || !pos.equals(lastRenderPos)
-//#if MC >= 11904
+//#if MC != 11701
                     || !rot.equals(lastRenderRot)
 //#else
                     //$$ || pitch != prevPitch
@@ -3465,7 +3465,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             }
 
             lastChunksBuilt = renderer.getBuiltChunksCount();
-//#if MC < 12108
+//#if MC < 12106
 //$$
             //$$ RenderSystem.backupProjectionMatrix();
 //#endif
@@ -3473,7 +3473,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ // 1.17.1 的 Matrix4f.projectionMatrix 是正交投影；
             //$$ // 透视投影必须使用 viewboxMatrix（FOV 单位为角度）
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ Matrix4f projectionMatrix =
 //#endif
 //#if MC == 11701
@@ -3482,7 +3482,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                             //$$ (float) framebuffer.viewWidth / framebuffer.viewHeight,
                             //$$ 0.05F,
                             //$$ 4096.0F);
-//#elseif MC >= 11904 && MC < 12108
+//#elseif MC >= 11904 && MC < 12106
                     //$$ new Matrix4f()
                             //$$ .perspective(
                                     //$$ (float) PreviewOptions.PREVIEW_FOV * Mth.DEG_TO_RAD,
@@ -3510,7 +3510,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                     //$$ Quaternion.fromYXZ(lastYaw * Mth.DEG_TO_RAD, lastPitch * Mth.DEG_TO_RAD, 0.0F);
             //$$ quaternion.conj();
             //$$ Matrix4f rotationMatrix = new Matrix4f(quaternion);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                                     //$$ 1024.0F);
 //#endif
 //#if MC >= 12001 && MC < 12104
@@ -3518,14 +3518,14 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#elseif MC == 12104
             //$$ RenderSystem.setProjectionMatrix(projectionMatrix, ProjectionType.PERSPECTIVE);
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
             lastRenderRot.set(
                     Mth.lerp(tickDelta, prevRot.x, rot.x),
                     Mth.rotLerp(tickDelta, prevRot.y, rot.y));
             lastRenderPitchDeg = lastRenderRot.x;
             lastRenderYawDeg = lastRenderRot.y;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             lastRenderPos.set(
                     Mth.lerp(tickDelta, prevPos.x, pos.x),
                     Mth.lerp(tickDelta, prevPos.y, pos.y),
@@ -3534,10 +3534,10 @@ public class SchematicPreviewWidget extends WidgetBase {
             Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
             modelViewStack.pushMatrix();
             modelViewStack.set(
-//#elseif MC >= 11904 && MC < 12108
+//#elseif MC >= 11904 && MC < 12106
             //$$ Matrix4f rotationMatrix =
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                     new Matrix4f()
                             .rotation(
                                     rotation.rotationYXZ(
@@ -3545,7 +3545,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                                                     lastRenderRot.x * Mth.DEG_TO_RAD,
                                                     0.0F)
 //#endif
-//#if MC >= 11904 && MC < 12108
+//#if MC >= 11904 && MC < 12106
                                             //$$ .conjugate());
 //#endif
 //#if MC < 12101
@@ -3564,7 +3564,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ modelViewStack.last().pose().multiply(rotationMatrix);
 //#elseif MC >= 11904 && MC < 12101
             //$$ modelViewStack.mulPoseMatrix(rotationMatrix);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
             //$$ modelViewStack.pushMatrix();
             //$$ modelViewStack.set(rotationMatrix);
@@ -3572,11 +3572,11 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC < 12104
             //$$ RenderSystem.applyModelViewMatrix();
 //#endif
-//#if MC < 12108
+//#if MC < 12106
 //$$
             //$$ lastRenderPos.set(
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                                             .conjugate()));
             RenderSystem.backupProjectionMatrix();
             if (projectionMatrix == null) {
@@ -3591,12 +3591,12 @@ public class SchematicPreviewWidget extends WidgetBase {
                     //$$ Mth.lerp(tickDelta, prevPos.y, pos.y),
                     //$$ Mth.lerp(tickDelta, prevPos.z, pos.z));
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                 projectionMatrix = new PerspectiveProjectionMatrixBuffer("SchematicPreview");
 //#elseif MC >= 260102
                 //$$ projectionMatrix = new ProjectionMatrixBuffer("SchematicPreview");
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             }
 //#endif
 //#if MC >= 260300
@@ -3607,36 +3607,36 @@ public class SchematicPreviewWidget extends WidgetBase {
                     //$$ framebuffer.width,
                     //$$ framebuffer.height);
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             RenderSystem.setProjectionMatrix(
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
                     projectionMatrix.getBuffer(
                             new Matrix4f()
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
                                     .perspective(
 //#elseif MC == 260200
                                     //$$ .setPerspective(
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
                                             (float) PreviewOptions.PREVIEW_FOV * Mth.DEG_TO_RAD,
                                             (float) framebuffer.width / framebuffer.height,
 //#endif
 //#if MC == 260200
                                             //$$ 4096.0F,
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
                                             0.05F,
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
                                             4096.0F)),
 //#elseif MC == 260200
                                             //$$ RenderSystem.getDevice()
                                                     //$$ .getDeviceInfo()
                                                     //$$ .isZZeroToOne())),
 //#endif
-//#if MC >= 12108 && MC < 260300
+//#if MC >= 12106 && MC < 260300
                     ProjectionType.PERSPECTIVE);
 //#endif
 //#if MC == 12111
@@ -3683,13 +3683,13 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC >= 260300
                                 //$$ .putFloat(0.0F)
 //#endif
-//#if MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC == 12111 || MC == 260102 || MC >= 260300
                                 //$$ .putVec2(
 //#endif
 //#if MC == 12111
                                         //$$ mc.getWindow().getScreenWidth(),
                                         //$$ mc.getWindow().getScreenHeight())
-//#elseif MC == 260102 || MC == 260300 || MC == 260400
+//#elseif MC == 260102 || MC >= 260300
                                         //$$ Minecraft.getInstance().getWindow().getWidth(),
                                         //$$ Minecraft.getInstance().getWindow().getHeight())
 //#elseif MC == 260200
@@ -3715,7 +3715,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             //$$ GpuBufferSlice previousFog = RenderSystem.getShaderFog();
             //$$ RenderSystem.setShaderFog(renderer.getDummyFog());
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
 
 //#endif
 //#if MC >= 12110
@@ -3723,19 +3723,19 @@ public class SchematicPreviewWidget extends WidgetBase {
             cameraRenderState.orientation = rotation;
             cameraRenderState.pos = new Vec3(lastRenderPos.x, lastRenderPos.y, lastRenderPos.z);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             cameraRenderState.entityPos = cameraRenderState.pos;
 //#endif
 //#if MC >= 12110
             cameraRenderState.blockPos = BlockPos.containing(cameraRenderState.pos);
 //#endif
-//#if MC >= 12108 && MC < 260200
+//#if MC >= 12106 && MC < 260200
             mc.gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
 //#endif
 //#if MC >= 11904 && MC < 12110
             //$$ renderer.prepareRender(lastRenderPos.x, lastRenderPos.y, lastRenderPos.z, framebuffer);
 //#endif
-//#if MC < 12108
+//#if MC < 12106
             //$$ renderer.renderLayer(RenderType.solid());
             //$$ renderer.renderLayer(RenderType.cutoutMipped());
             //$$ renderer.renderLayer(RenderType.cutout());
@@ -3746,11 +3746,11 @@ public class SchematicPreviewWidget extends WidgetBase {
 //#if MC >= 12110
             renderer.prepareRender(cameraRenderState, framebuffer);
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             renderer.renderBlocks();
 //#endif
             if (PreviewOptions.RENDER_TILE) {
-//#if MC >= 12108
+//#if MC >= 12106
                 renderer.renderBlockEntities(new PoseStack(), tickDelta);
 //#else
                 //$$ renderer.renderBlockEntities(

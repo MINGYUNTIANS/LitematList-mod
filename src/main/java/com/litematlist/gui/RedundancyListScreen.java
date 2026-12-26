@@ -23,7 +23,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //#elseif MC == 11701
 //$$ import net.minecraft.core.Registry;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
 import net.minecraft.client.input.KeyEvent;
 //#elseif MC >= 260102
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -31,7 +31,7 @@ import net.minecraft.client.input.KeyEvent;
 //#if MC == 260102
 //$$ import net.minecraft.core.Holder;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.core.registries.BuiltInRegistries;
 //#endif
 import net.minecraft.network.chat.ClickEvent;
@@ -184,7 +184,7 @@ public class RedundancyListScreen extends GuiBase {
             if (client.player != null) {
                 String fmt = format.toUpperCase();
                 Component link =
-//#if MC >= 11904
+//#if MC != 11701
                         Component.literal(filename)
 //#else
                         //$$ new TextComponent(filename)
@@ -192,20 +192,20 @@ public class RedundancyListScreen extends GuiBase {
                                 .withStyle(
                                         style ->
                                                 style.withClickEvent(
-//#if MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12106 || MC == 12108 || MC == 12110 || MC == 12111 || MC >= 260200
                                                                 new ClickEvent.OpenFile(
-//#elseif MC < 12108
+//#elseif MC < 12106
                                                                 //$$ new ClickEvent(
                                                                         //$$ ClickEvent.Action.OPEN_FILE,
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 260102
                                                                         exportPath.toString()))
 //#else
                                                                 //$$ new ClickEvent.OpenFile(exportPath))
 //#endif
                                                         .withUnderlined(true)
                                                         .withColor(0x55FFFF));
-//#if MC >= 11904
+//#if MC != 11701
                 Component msg = Component.literal("§a冗余列表已导出为" + fmt + ": ").append(link);
 //#else
                 //$$ Component msg = new TextComponent("§a冗余列表已导出为" + fmt + ": ").append(link);
@@ -442,7 +442,7 @@ public class RedundancyListScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) { // ESC：返回上一级（原材料界面）
 //#elseif MC < 12110
@@ -454,7 +454,7 @@ public class RedundancyListScreen extends GuiBase {
             return true;
         }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
 //#elseif MC < 12110
         //$$ return super.keyPressed(keyCode, scanCode, modifiers);

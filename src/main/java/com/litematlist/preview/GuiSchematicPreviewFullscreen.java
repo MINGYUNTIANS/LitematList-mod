@@ -118,7 +118,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
     }
 
     private static Component textOf(String value) {
-//#if MC >= 11904
+//#if MC != 11701
         return Component.literal(value);
 //#else
         //$$ return new TextComponent(value);
@@ -304,7 +304,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return tr("litematlist.preview.selection.size", dx, dy, dz);
     }
 
-//#if MC < 260400
+//#if MC != 260400
     private void renderCornerPanel(
 //#endif
 //#if MC < 260102
@@ -503,7 +503,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 || (this.layerField2 != null && this.layerField2.isFocused());
     }
 
-//#if MC < 260400
+//#if MC != 260400
     private void renderLayerPanel(
 //#endif
 //#if MC < 260102
@@ -743,7 +743,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         //$$ // 1.21.4 的预览在 +1000 深度绘制，面板与提示需保持在同一深度内
         //$$ drawContext.pose().popPose();
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     }
 
     @Override
@@ -766,7 +766,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         // 面板优先：全屏预览控件会覆盖整个屏幕，必须在这里先接管输入框与按钮的点击
         if (handleLayerPanelClick(click, doubleClick)) {
 //#elseif MC < 12110
@@ -776,7 +776,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (handleCornerPanelClick(click, doubleClick)) {
 //#elseif MC < 12110
         //$$ if (handleCornerPanelClick(mouseX, mouseY, mouseButton)) {
@@ -785,11 +785,11 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 //#endif
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         // 点击预览区域时取消输入焦点，避免输入框继续吞按键
 //#endif
         this.setFocused((GuiEventListener) null);
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.mouseClicked(click, doubleClick);
     }
 
@@ -809,7 +809,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             return false;
         }
         for (EditBox field : this.cornerFields) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (field != null && field.isMouseOver(click.x(), click.y())) {
 //#elseif MC < 12110
             //$$ if (field != null && field.isMouseOver(mouseX, mouseY)) {
@@ -817,7 +817,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 //#if MC < 260102
                 this.setFocused(field);
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
                 field.mouseClicked(click, doubleClick);
 //#elseif MC < 12110
                 //$$ field.mouseClicked(mouseX, mouseY, mouseButton);
@@ -833,7 +833,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return false;
     }
 
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     private boolean handleLayerPanelClick(MouseButtonEvent click, boolean doubleClick) {
 //#elseif MC < 12110
     //$$ private boolean handleLayerPanelClick(int mouseX, int mouseY, int mouseButton) {
@@ -849,7 +849,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 //#endif
             return false;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         double mouseX = click.x();
         double mouseY = click.y();
         int button = click.button();
@@ -894,7 +894,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             syncLayerFields();
             return true;
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         // ± 调节按钮优先判定：输入框命中区域若与按钮相邻，先处理按钮，避免点击被输入框吞掉
         if (handleLayerValueClick(mouseX, mouseY, button)) {
 //#elseif MC < 12110
@@ -904,7 +904,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             return true;
         }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (handleLayerFieldClick(click, doubleClick)) {
             return true;
 //#elseif MC < 12110
@@ -922,7 +922,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         }
         return false;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     }
 
     private boolean handleLayerFieldClick(MouseButtonEvent click, boolean doubleClick) {
@@ -1006,7 +1006,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
     }
 
     @Override
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (this.fillTool.onKeyPressed(key)) {
@@ -1023,7 +1023,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         }
         if (this.preview.isSelectionUiVisible()) {
             int focusedRow = getFocusedCornerRow();
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (key == 257 && focusedRow >= 0) {
 //#elseif MC < 12110
             //$$ if (keyCode == 257 && focusedRow >= 0) {
@@ -1033,7 +1033,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 applyCornerFromFields(focusedRow + 1);
                 return true;
             }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (key == 256 && focusedRow >= 0) { // 输入状态下 ESC 先取消焦点
 //#elseif MC < 12110
             //$$ if (keyCode == 256 && focusedRow >= 0) {
@@ -1047,7 +1047,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         if (this.preview.isLayerPanelVisible()
                 && this.preview.isLocalSchematic()
                 && isLayerFieldFocused()) {
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
             if (key == 256) {
 //#elseif MC < 12110
             //$$ if (keyCode == 256) {
@@ -1058,7 +1058,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         if (key == 256) {
             // MaLib 的 ESC 处理可能直接 setScreen(parent)，这里先接管保存确认
 //#elseif MC < 12110
@@ -1072,7 +1072,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 return true;
             }
         }
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(input);
 //#elseif MC < 12110
         //$$ return super.onKeyTyped(keyCode, scanCode, modifiers);

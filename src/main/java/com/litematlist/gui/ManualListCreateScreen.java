@@ -21,7 +21,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#else
 //$$ import net.minecraft.network.chat.TextComponent;
@@ -56,7 +56,7 @@ public class ManualListCreateScreen extends GuiBase {
         int fieldX = this.width / 2 - fieldWidth / 2;
         int fieldY = this.height / 2 - 20;
 
-//#if MC >= 11904
+//#if MC != 11701
         this.textField = new EditBox(this.font, fieldX, fieldY, fieldWidth, 20, Component.empty());
 //#else
         //$$ this.textField =

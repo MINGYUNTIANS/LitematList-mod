@@ -20,7 +20,7 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-//#if MC >= 12108
+//#if MC >= 12106
 import java.util.Optional;
 //#endif
 
@@ -80,14 +80,14 @@ public class NbtAnalyzer {
                 return;
             }
 
-//#if MC >= 12108
+//#if MC >= 12106
             System.out.println("  Top-level keys: " + rootTag.keySet());
 //#else
             //$$ System.out.println("  Top-level keys: " + rootTag.getAllKeys());
 //#endif
 
             if (rootTag.contains("Version")) {
-//#if MC >= 12108
+//#if MC >= 12106
                 System.out.println("  Version: " + rootTag.getInt("Version").orElse(-1));
 //#else
                 //$$ System.out.println("  Version: " + rootTag.getInt("Version"));
@@ -99,7 +99,7 @@ public class NbtAnalyzer {
             // MinecraftDataVersion
             if (rootTag.contains("MinecraftDataVersion")) {
                 System.out.println(
-//#if MC >= 12108
+//#if MC >= 12106
                         "  MinecraftDataVersion: "
                                 + rootTag.getInt("MinecraftDataVersion").orElse(-1));
 //#else
@@ -110,7 +110,7 @@ public class NbtAnalyzer {
             }
 
             if (rootTag.contains("SubVersion")) {
-//#if MC < 12108
+//#if MC < 12106
                 //$$ System.out.println("  SubVersion: " + rootTag.getInt("SubVersion"));
             //$$ }
 //$$
@@ -118,14 +118,14 @@ public class NbtAnalyzer {
 //#if MC < 12101
             //$$ if (rootTag.contains("Metadata")) {
                 //$$ CompoundTag meta = rootTag.getCompound("Metadata");
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ CompoundTag meta = rootTag.getCompound("Metadata");
             //$$ if (meta != null) {
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                 //$$ System.out.println("  Metadata keys: " + meta.getAllKeys());
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                 System.out.println("  SubVersion: " + rootTag.getInt("SubVersion").orElse(-1));
             }
 
@@ -156,7 +156,7 @@ public class NbtAnalyzer {
                         "  Metadata.EnclosingSize: "
                                 + (meta.contains("EnclosingSize")
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                                         ? meta.getCompound("EnclosingSize")
                                                 .map(
                                                         c ->
@@ -166,7 +166,7 @@ public class NbtAnalyzer {
                                                                         + "x"
                                                                         + c.getInt("z").orElse(0))
                                                 .orElse("N/A")
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                                         //$$ ? (enclosingSize != null
                                                 //$$ ? enclosingSize.getInt("x")
                                                         //$$ + "x"
@@ -178,12 +178,12 @@ public class NbtAnalyzer {
 //#if MC >= 12101
                                         : "MISSING"));
 //#endif
-//#if MC >= 12101 && MC < 12108
+//#if MC >= 12101 && MC < 12106
                 //$$ String metaName = meta.getString("Name");
                 //$$ if (!metaName.isEmpty()) {
                     //$$ System.out.println("  Metadata.Name: " + metaName);
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                 meta.getString("Name").ifPresent(n -> System.out.println("  Metadata.Name: " + n));
 //#else
                 //$$ }
@@ -195,11 +195,11 @@ public class NbtAnalyzer {
 //#if MC < 12101
             //$$ if (rootTag.contains("Regions")) {
                 //$$ CompoundTag regions = rootTag.getCompound("Regions");
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
             //$$ CompoundTag regions = rootTag.getCompound("Regions");
             //$$ if (regions != null) {
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
             Optional<CompoundTag> regionsOpt = rootTag.getCompound("Regions");
             if (regionsOpt.isPresent()) {
                 CompoundTag regions = regionsOpt.get();
@@ -213,15 +213,15 @@ public class NbtAnalyzer {
 //#if MC < 12101
                     //$$ if (regions.contains(regionName)) {
                         //$$ CompoundTag region = regions.getCompound(regionName);
-//#elseif MC >= 12101 && MC < 12108
+//#elseif MC >= 12101 && MC < 12106
                     //$$ CompoundTag region = regions.getCompound(regionName);
                     //$$ if (region != null) {
 //#endif
-//#if MC < 12108
+//#if MC < 12106
                         //$$ System.out.println("      Region keys: " + region.getAllKeys());
 //$$
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
                     Optional<CompoundTag> regionOpt = regions.getCompound(regionName);
                     if (regionOpt.isPresent()) {
                         CompoundTag region = regionOpt.get();
@@ -249,7 +249,7 @@ public class NbtAnalyzer {
                                                     + getRawValue(elem));
                                 }
                             }
-//#if MC >= 12108
+//#if MC >= 12106
                             int sx = Math.abs(size.getInt("x").orElse(0));
                             int sy = Math.abs(size.getInt("y").orElse(0));
                             int sz = Math.abs(size.getInt("z").orElse(0));
@@ -273,7 +273,7 @@ public class NbtAnalyzer {
                         }
 
                         // BlockStatePalette
-//#if MC >= 12108
+//#if MC >= 12106
                         Optional<ListTag> paletteOpt = region.getList("BlockStatePalette");
                         if (paletteOpt.isPresent()) {
                             ListTag palette = paletteOpt.get();
@@ -290,7 +290,7 @@ public class NbtAnalyzer {
                                 Tag first = palette.get(0);
                                 System.out.println("        First entry type: " + first.getId());
                                 if (first instanceof CompoundTag firstTag) {
-//#if MC >= 12108
+//#if MC >= 12106
                                     firstTag.getString("Name")
                                             .ifPresentOrElse(
                                                     name ->
@@ -323,7 +323,7 @@ public class NbtAnalyzer {
                                 for (int i = palette.size() - 1; i >= 0 && shown < 3; i--) {
                                     Tag e = palette.get(i);
                                     if (e instanceof CompoundTag tag) {
-//#if MC >= 12108
+//#if MC >= 12106
                                         String name = tag.getString("Name").orElse("");
 //#elseif MC < 12101
                                         //$$ String name =
@@ -388,7 +388,7 @@ public class NbtAnalyzer {
     }
 
     private static String getRawValue(Tag elem) {
-//#if MC >= 12108
+//#if MC >= 12106
         if (elem instanceof IntTag i) return String.valueOf(i.intValue());
         if (elem instanceof ShortTag s) return String.valueOf(s.shortValue());
         if (elem instanceof ByteTag b) return String.valueOf(b.byteValue());

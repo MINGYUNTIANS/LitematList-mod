@@ -40,7 +40,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
 //#if MC < 12111
@@ -176,15 +176,15 @@ public class ProjectSelectScreen extends GuiBase {
 //#elseif MC == 260400
         //$$ this.extractBackground(gfx);
 //#endif
-//#if MC == 12101 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12104 && MC != 12111
 
 //#endif
         int maxIdx = Math.min(projects.size(), scrollOffset + visibleRows);
         int listBottom = LIST_TOP + visibleRows * ROW_HEIGHT;
-//#if MC == 12101 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC == 12101 || MC == 12110 || MC >= 260102
 
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+//#if MC != 260200
         // 列表底色与「已上传」标红必须绘制在 super.render 之前：
         // MaLib 的 super.render 会叠加整屏 0xB0000000 遮罩（主界面已上传标红同样经此压暗），
         // 若标红画在 super.render 之后则亮度偏高，与主界面不一致。
@@ -290,7 +290,7 @@ public class ProjectSelectScreen extends GuiBase {
 //#elseif MC >= 12001 && MC < 12104
             //$$ drawContext.blit(FOLDER_ICON, 20, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
 //#endif
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                     RenderPipelines.GUI_TEXTURED,
                     FOLDER_ICON,
                     20,
@@ -350,7 +350,7 @@ public class ProjectSelectScreen extends GuiBase {
 //#elseif MC >= 12101 && MC < 12110
 //$$
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
 //#elseif MC < 12110
@@ -363,7 +363,7 @@ public class ProjectSelectScreen extends GuiBase {
 //#if MC >= 12110
         if (isDrag) return false;
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         int mouseY = (int) click.y();
         if (click.button() == 0 && mouseY >= LIST_TOP) {
 //#elseif MC >= 260102
@@ -441,7 +441,7 @@ public class ProjectSelectScreen extends GuiBase {
 
     @Override
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
     public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
             Minecraft.getInstance().setScreen(new MaterialListScreen());
@@ -460,7 +460,7 @@ public class ProjectSelectScreen extends GuiBase {
             return true;
         }
 //#endif
-//#if MC >= 12110 && MC < 260102
+//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
 //#elseif MC >= 260102
         //$$ return super.keyPressed(event);

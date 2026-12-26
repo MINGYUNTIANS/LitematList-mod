@@ -21,7 +21,7 @@ import net.minecraft.client.gui.GuiGraphics;
 //$$ import net.minecraft.client.gui.GuiPipeline;
 //#endif
 import net.minecraft.client.gui.components.AbstractWidget;
-//#if MC == 12101 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12104 && MC != 12111
 import net.minecraft.client.gui.components.Tooltip;
 //#endif
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -30,10 +30,10 @@ import net.minecraft.client.input.MouseButtonEvent;
 //#elseif MC == 12104
 //$$ import net.minecraft.client.renderer.RenderType;
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
 import net.minecraft.client.renderer.RenderPipelines;
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.CommonComponents;
 //#endif
 import net.minecraft.network.chat.Component;
@@ -82,7 +82,7 @@ public class OnOffButton extends AbstractWidget {
             //$$ Identifier offSprite,
             //$$ Identifier offSpriteFocused) {
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
         super(0, 0, width, height, CommonComponents.EMPTY);
 //#endif
         this.name = name;
@@ -91,7 +91,7 @@ public class OnOffButton extends AbstractWidget {
         this.onSpriteFocused = onSpriteFocused;
         this.offSprite = offSprite;
         this.offSpriteFocused = offSpriteFocused;
-//#if MC >= 11904
+//#if MC != 11701
         updateTooltip();
     }
 
@@ -125,7 +125,7 @@ public class OnOffButton extends AbstractWidget {
 //#if MC >= 12101
         context.blitSprite(
 //#endif
-//#if MC >= 12108 && MC < 260400
+//#if MC >= 12106 && MC < 260400
                 RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
                 //$$ RenderType::guiTextured,
@@ -145,7 +145,7 @@ public class OnOffButton extends AbstractWidget {
                 //$$ this.x,
                 //$$ this.y,
 //#endif
-//#if MC >= 11904
+//#if MC != 11701
                 getX(),
                 getY(),
 //#endif
@@ -162,7 +162,7 @@ public class OnOffButton extends AbstractWidget {
                 getHeight());
     }
 
-//#if MC >= 11904
+//#if MC != 11701
     @Override
     protected void updateWidgetNarration(NarrationElementOutput builder) {
 //#else
@@ -193,7 +193,7 @@ public class OnOffButton extends AbstractWidget {
 //#endif
         on = !on;
         listener.accept(on);
-//#if MC >= 11904
+//#if MC != 11701
         updateTooltip();
 //#endif
     }
@@ -226,25 +226,25 @@ public class OnOffButton extends AbstractWidget {
 //#elseif MC >= 260102
     //$$ /** 悬停提示文本（26.x 的预览按钮为自绘，需要手动绘制 tooltip） */
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC == 12104 || MC >= 12111
     //$$ public Component getHoverText() {
 //#endif
 //#if MC == 11701
         //$$ return new TranslatableComponent(
-//#elseif MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#elseif MC == 11904 || MC == 12001 || MC == 12104 || MC >= 12111
         //$$ return Component.translatable(
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC < 12101 || MC == 12104 || MC >= 12111
                 //$$ on ? "litematlist.preview.disable" : "litematlist.preview.enable", name);
 //#endif
 //#if MC >= 260102
     //$$ }
 //$$
 //#endif
-//#if MC == 12101 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//#if MC != 11701 && MC != 11904 && MC != 12001 && MC != 12104 && MC != 12111
     private void updateTooltip() {
 //#endif
-//#if MC == 12101 || MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12106 || MC == 12108 || MC == 12110
         setTooltip(
                 Tooltip.create(
                         Component.translatable(

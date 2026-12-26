@@ -60,7 +60,7 @@ public final class SchematicMaterialReader {
 //#if MC < 260102
         if (SchematicaSupport.isSchematica(filePath)) return true;
 //#endif
-//#if MC >= 12108
+//#if MC >= 12106
         FileType type = FileType.fromName(filePath.getFileName().toString());
 //#else
         //$$ FileType type = FileType.fromFile(filePath.toFile());
@@ -82,7 +82,7 @@ public final class SchematicMaterialReader {
         }
 //#endif
         try {
-//#if MC >= 12108
+//#if MC >= 12106
             FileType type = FileType.fromName(filePath.getFileName().toString());
 //#else
             //$$ FileType type = FileType.fromFile(filePath.toFile());
@@ -102,9 +102,9 @@ public final class SchematicMaterialReader {
 //#endif
                 LitematicaSchematic schematic =
                         LitematicaSchematic.createFromFile(
-//#if MC >= 12108 && MC < 260102
+//#if MC >= 12106 && MC < 260102
                                 parent, filePath.getFileName().toString(), type);
-//#elseif MC < 12108
+//#elseif MC < 12106
                                 //$$ parent.toFile(), filePath.getFileName().toString(), type);
 //#else
                                 //$$ dir, filePath.getFileName().toString(), type);

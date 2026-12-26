@@ -1,6 +1,6 @@
 package com.litematlist.util;
 
-//#if MC >= 11904
+//#if MC != 11701
 import net.minecraft.network.chat.Component;
 //#else
 //$$ import net.minecraft.network.chat.TranslatableComponent;
