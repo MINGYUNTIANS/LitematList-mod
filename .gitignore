@@ -1,0 +1,7 @@
+/.gradle/
+**/build/
+/run/
+.idea/
+*.iml
+*.log
+/.idea/

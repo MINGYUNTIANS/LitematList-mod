@@ -1,94 +1,105 @@
 package com.litematlist.preview;
 
 import com.litematlist.config.Configs;
+//#if MC < 12001
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
+//#endif
+
 import fi.dy.masa.malilib.gui.GuiBase;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12111
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//#endif
 import fi.dy.masa.malilib.util.LayerMode;
+
+import net.minecraft.client.Minecraft;
+//#if MC >= 12001 && MC < 260102
+import net.minecraft.client.gui.GuiGraphics;
+//#elseif MC < 12001
+//$$ import net.minecraft.client.gui.GuiComponent;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import fi.dy.masa.malilib.util.StringUtils;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+//#if MC >= 12110
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 //#endif
-//#if MC == 12111
-//$$import fi.dy.masa.malilib.render.GuiContext;
-//#endif
-import net.minecraft.client.MinecraftClient;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
-import net.minecraft.client.gui.DrawContext;
-//#elseif MC == 11701 || MC == 11904
-//$$import net.minecraft.client.gui.DrawableHelper;
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.gui.Click;
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.input.KeyInput;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.widget.TextFieldWidget;
-//#endif
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 //#if MC == 11701
-//$$import net.minecraft.text.LiteralText;
+//$$ import net.minecraft.network.chat.TextComponent;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.text.Text;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.util.math.BlockPos;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.util.math.Direction;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.util.math.MatrixStack;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+
 import org.jetbrains.annotations.Nullable;
+//#if MC >= 260300
+//$$ import org.lwjgl.sdl.SDLMouse;
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+
 import java.util.Objects;
-//#endif
 
 public class GuiSchematicPreviewFullscreen extends GuiBase {
 
+//#if MC < 260102
     private final SchematicPreviewWidget preview;
     private final FillToolController fillTool;
+
     /** 打开填充工具子界面时暂时保留预览控件，避免 widget 被释放 */
     private boolean internalScreenSwitch;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+
     // 全屏预览选区坐标输入面板（两角点各三个输入框，与投影模组一致）
+//#endif
     private static final int CORNER_PANEL_X = 8;
+//#if MC < 260102
     // 预览自带的按钮位于左上角 (1,1)-(93,23)，输入面板下移避开
+//#else
+    //$$ // 预览自带的按钮位于左上角，输入面板下移避开
+//#endif
     private static final int CORNER_PANEL_Y = 30;
     private static final int CORNER_LABEL_WIDTH = 34;
     private static final int CORNER_FIELD_WIDTH = 42;
     private static final int CORNER_FIELD_HEIGHT = 16;
     private static final int CORNER_FIELD_GAP = 4;
     private static final int CORNER_ROW_HEIGHT = 22;
-    /** 角点坐标绝对值上限（含） */
+
     private static final int CORNER_LIMIT = 4998;
     private static final String[] AXIS_NAMES = {"x", "y", "z"};
-    @Nullable
-    private TextFieldWidget[] cornerFields;
-    @Nullable
-    private BlockPos lastCorner1;
-    @Nullable
-    private BlockPos lastCorner2;
+//#if MC < 260102
+    @Nullable private EditBox[] cornerFields;
+    @Nullable private BlockPos lastCorner1;
+    @Nullable private BlockPos lastCorner2;
+
     /** 程序同步输入框内容时抑制 changedListener 的即时应用 */
     private boolean syncingCornerFields;
 
     // 渲染层规则面板（仅本地原理图）：层级/轴向/层级数值
+//#else
+//$$
+//#endif
     private static final int LAYER_PANEL_X = 8;
     private static final int LAYER_ROW_HEIGHT = 22;
     private static final int LAYER_LABEL_WIDTH = 34;
     private static final int LAYER_FIELD_WIDTH = 50;
     private static final int LAYER_ADJUST_WIDTH = 16;
-    @Nullable
-    private TextFieldWidget layerField1;
-    @Nullable
-    private TextFieldWidget layerField2;
-    private boolean syncingLayerFields;
+//#if MC >= 260102
+//$$
+    //$$ /** 渲染层面板首行 Y：至少位于填充/替换模块下方，避免重叠 */
+    //$$ private static final int LAYER_PANEL_MIN_TOP = 221;
+//$$
+    //$$ private final SchematicPreviewWidget preview;
+    //$$ private final FillToolController fillTool;
+//$$
+    //$$ /** 打开填充工具子界面时暂时保留预览控件，避免 widget 被释放 */
+    //$$ private boolean internalScreenSwitch;
+//$$
+    //$$ @Nullable private EditBox[] cornerFields;
+    //$$ @Nullable private BlockPos lastCorner1;
+    //$$ @Nullable private BlockPos lastCorner2;
+    //$$ private boolean syncingCornerFields;
 //#endif
+    @Nullable private EditBox layerField1;
+    @Nullable private EditBox layerField2;
+    private boolean syncingLayerFields;
 
     public GuiSchematicPreviewFullscreen(Screen parent, SchematicPreviewWidget preview) {
         setParent(parent);
@@ -102,39 +113,49 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         this.internalScreenSwitch = false;
         addWidget(preview);
         preview.setFullScreen(true);
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         initCornerPanel();
         initLayerPanel();
-//#endif
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static Text textOf(String value) {
-//#if MC == 11701
-//$$        return new LiteralText(value);
+    private static Component textOf(String value) {
+//#if MC >= 11904
+        return Component.literal(value);
 //#else
-        return Text.literal(value);
+        //$$ return new TextComponent(value);
 //#endif
     }
 
     private void initCornerPanel() {
-        this.cornerFields = new TextFieldWidget[6];
+        this.cornerFields = new EditBox[6];
         for (int corner = 0; corner < 2; corner++) {
             int rowY = cornerRowY(corner);
             for (int axis = 0; axis < 3; axis++) {
-                int fieldX = CORNER_PANEL_X + CORNER_LABEL_WIDTH
-                        + axis * (CORNER_FIELD_WIDTH + CORNER_FIELD_GAP);
-                TextFieldWidget field = new TextFieldWidget(this.textRenderer, fieldX, rowY,
-                        CORNER_FIELD_WIDTH, CORNER_FIELD_HEIGHT, textOf(AXIS_NAMES[axis]));
+                int fieldX =
+                        CORNER_PANEL_X
+                                + CORNER_LABEL_WIDTH
+                                + axis * (CORNER_FIELD_WIDTH + CORNER_FIELD_GAP);
+                EditBox field =
+                        new EditBox(
+                                this.font,
+                                fieldX,
+                                rowY,
+                                CORNER_FIELD_WIDTH,
+                                CORNER_FIELD_HEIGHT,
+                                textOf(AXIS_NAMES[axis]));
                 field.setMaxLength(16);
                 final int fieldCorner = corner + 1;
-                field.setChangedListener(text -> {
-                    if (!this.syncingCornerFields) {
-                        applyCornerFromFields(fieldCorner);
-                    }
-                });
+                field.setResponder(
+                        text -> {
+                            if (!this.syncingCornerFields) {
+                                applyCornerFromFields(fieldCorner);
+                            }
+                        });
                 this.cornerFields[corner * 3 + axis] = field;
-                this.addSelectableChild(field);
+//#if MC < 260102
+                this.addWidget(field);
+//#else
+                //$$ this.addRenderableWidget(field);
+//#endif
             }
         }
         // 不再自动聚焦角点输入框：否则进入 3D 预览后 ESC 只会让输入框失焦，
@@ -142,31 +163,42 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
     }
 
     private void initLayerPanel() {
-        this.layerField1 = new TextFieldWidget(this.textRenderer, 0, 0,
-                LAYER_FIELD_WIDTH, CORNER_FIELD_HEIGHT, textOf("0"));
+        this.layerField1 =
+                new EditBox(this.font, 0, 0, LAYER_FIELD_WIDTH, CORNER_FIELD_HEIGHT, textOf("0"));
         this.layerField1.setMaxLength(16);
-        this.layerField1.setChangedListener(text -> {
-            if (!this.syncingLayerFields) {
-                applyLayerFieldValue(this.layerField1, this.preview.getLocalLayerMode() == LayerMode.LAYER_RANGE);
-            }
-        });
-        this.layerField2 = new TextFieldWidget(this.textRenderer, 0, 0,
-                LAYER_FIELD_WIDTH, CORNER_FIELD_HEIGHT, textOf("0"));
+        this.layerField1.setResponder(
+                text -> {
+                    if (!this.syncingLayerFields) {
+                        applyLayerFieldValue(
+                                this.layerField1,
+                                this.preview.getLocalLayerMode() == LayerMode.LAYER_RANGE);
+                    }
+                });
+        this.layerField2 =
+                new EditBox(this.font, 0, 0, LAYER_FIELD_WIDTH, CORNER_FIELD_HEIGHT, textOf("0"));
         this.layerField2.setMaxLength(16);
-        this.layerField2.setChangedListener(text -> {
-            if (!this.syncingLayerFields) {
-                applyLayerFieldValue(this.layerField2, false);
-            }
-        });
-        this.addSelectableChild(this.layerField1);
-        this.addSelectableChild(this.layerField2);
+        this.layerField2.setResponder(
+                text -> {
+                    if (!this.syncingLayerFields) {
+                        applyLayerFieldValue(this.layerField2, false);
+                    }
+                });
+//#if MC < 260102
+        this.addWidget(this.layerField1);
+        this.addWidget(this.layerField2);
+//#else
+        //$$ this.addRenderableWidget(this.layerField1);
+        //$$ this.addRenderableWidget(this.layerField2);
+//#endif
     }
 
     private static int cornerRowY(int corner) {
         return CORNER_PANEL_Y + 4 + corner * CORNER_ROW_HEIGHT;
     }
 
+//#if MC < 260102
     /** 输入变化立即更新角点；任一分量非法（非整数或绝对值超过 4998）时不生效 */
+//#endif
     private void applyCornerFromFields(int corner) {
         if (this.cornerFields == null) {
             return;
@@ -174,13 +206,13 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         int base = (corner - 1) * 3;
         int[] values = new int[3];
         for (int axis = 0; axis < 3; axis++) {
-            TextFieldWidget field = this.cornerFields[base + axis];
+            EditBox field = this.cornerFields[base + axis];
             if (field == null) {
                 return;
             }
             int value;
             try {
-                value = Integer.parseInt(field.getText().trim());
+                value = Integer.parseInt(field.getValue().trim());
             } catch (NumberFormatException e) {
                 return;
             }
@@ -189,11 +221,13 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             }
             values[axis] = value;
         }
-        this.preview.setSelectionCornerFromSchematic(corner,
-                new BlockPos(values[0], values[1], values[2]));
+        this.preview.setSelectionCornerFromSchematic(
+                corner, new BlockPos(values[0], values[1], values[2]));
     }
 
+//#if MC < 260102
     /** 角点被 Ctrl+点击/快捷键改写时同步输入框内容（正在输入的整行不打断） */
+//#endif
     private void syncCornerFields() {
         if (this.cornerFields == null) {
             return;
@@ -219,13 +253,13 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             return;
         }
         int base = corner * 3;
-        int[] values = pos == null ? null : new int[]{pos.getX(), pos.getY(), pos.getZ()};
+        int[] values = pos == null ? null : new int[] {pos.getX(), pos.getY(), pos.getZ()};
         this.syncingCornerFields = true;
         try {
             for (int axis = 0; axis < 3; axis++) {
-                TextFieldWidget field = this.cornerFields[base + axis];
+                EditBox field = this.cornerFields[base + axis];
                 if (field != null) {
-                    field.setText(values == null ? "" : String.valueOf(values[axis]));
+                    field.setValue(values == null ? "" : String.valueOf(values[axis]));
                 }
             }
         } finally {
@@ -238,7 +272,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             return false;
         }
         for (int axis = 0; axis < 3; axis++) {
-            TextFieldWidget field = this.cornerFields[corner * 3 + axis];
+            EditBox field = this.cornerFields[corner * 3 + axis];
             if (field != null && field.isFocused()) {
                 return true;
             }
@@ -255,7 +289,9 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return -1;
     }
 
+//#if MC < 260102
     /** 选区立方体的 XYZ 棱长（包含首尾方块） */
+//#endif
     private String selectionDimensionsText() {
         BlockPos corner1 = this.preview.getSelectionCornerFile(1);
         BlockPos corner2 = this.preview.getSelectionCornerFile(2);
@@ -268,14 +304,26 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return tr("litematlist.preview.selection.size", dx, dy, dz);
     }
 
-    private void renderCornerPanel(PreviewOverlay overlay, Object drawContext, int mouseX, int mouseY,
-                                   float partialTicks) {
+//#if MC < 260400
+    private void renderCornerPanel(
+//#endif
+//#if MC < 260102
+            PreviewOverlay overlay,
+            Object drawContext,
+            int mouseX,
+            int mouseY,
+            float partialTicks) {
+//#elseif MC >= 260102 && MC < 260400
+            //$$ PreviewOverlay overlay, GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
+//#else
+    //$$ private void renderCornerPanel(PreviewOverlay overlay, GuiContext ctx, int mouseX, int mouseY) {
+//#endif
         if (this.cornerFields == null) {
             return;
         }
         if (!this.preview.isSelectionUiVisible()) {
             if (getFocusedCornerRow() >= 0) {
-                this.setFocused((net.minecraft.client.gui.Element) null);
+                this.setFocused((GuiEventListener) null);
             }
             return;
         }
@@ -285,26 +333,42 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         int panelHeight = 2 * CORNER_ROW_HEIGHT + 38;
         int panelLeft = CORNER_PANEL_X - 4;
         int panelTop = CORNER_PANEL_Y - 4;
-        overlay.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xB0000000);
+        overlay.fill(
+                panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xB0000000);
         overlay.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 1, 0xFF55FFFF);
         int row1Y = cornerRowY(0);
         int row2Y = cornerRowY(1);
-        overlay.text(tr("litematlist.preview.corner.1"), CORNER_PANEL_X, row1Y + 4, 0xFFFF5555, false);
-        overlay.text(tr("litematlist.preview.corner.2"), CORNER_PANEL_X, row2Y + 4, 0xFF5555FF, false);
-        for (TextFieldWidget field : this.cornerFields) {
+        overlay.text(
+                tr("litematlist.preview.corner.1"), CORNER_PANEL_X, row1Y + 4, 0xFFFF5555, false);
+        overlay.text(
+                tr("litematlist.preview.corner.2"), CORNER_PANEL_X, row2Y + 4, 0xFF5555FF, false);
+        for (EditBox field : this.cornerFields) {
             if (field != null) {
+//#if MC < 260102
                 renderTextField(field, drawContext, mouseX, mouseY, partialTicks);
+//#elseif MC >= 260102 && MC < 260400
+                //$$ field.extractWidgetRenderState(ctx, mouseX, mouseY, partialTicks);
+//#else
+                //$$ field.extractWidgetRenderState(ctx);
+//#endif
             }
         }
         overlay.text(selectionDimensionsText(), CORNER_PANEL_X, row2Y + 20, 0xFFAAAAAA, false);
-        overlay.text(tr("litematlist.preview.corner.hint"), CORNER_PANEL_X, row2Y + 30, 0xFFAAAAAA, false);
+        overlay.text(
+                tr("litematlist.preview.corner.hint"),
+                CORNER_PANEL_X,
+                row2Y + 30,
+                0xFFAAAAAA,
+                false);
     }
 
-    // ---- 渲染层规则面板（复刻投影【配置】-【渲染层】的模式/轴向/数值控件） ----
-
+//#if MC < 260102
     /** 使用本模组自己的语言键，避免旧版 malilib 翻译格式差异 */
+//#else
+    //$$ /** 使用本模组自己的语言键，避免不同 malilib 版本翻译格式差异 */
+//#endif
     private static String tr(String key, Object... args) {
-        return net.minecraft.client.resource.language.I18n.translate(key, args);
+        return I18n.get(key, args);
     }
 
     private static String layerModeNameKey(LayerMode mode) {
@@ -337,9 +401,11 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
     private int layerPanelRows() {
         return 1 + layerValueRows();
     }
+//#if MC < 260102
 
     /** 渲染层面板首行 Y：至少位于填充工具（含右键菜单）下方，避免窄窗口时重叠 */
     private static final int LAYER_PANEL_MIN_TOP = 221;
+//#endif
 
     private int layerPanelTop() {
         int maxHeight = 3 * LAYER_ROW_HEIGHT + 8;
@@ -354,7 +420,6 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         return Math.max(0, top);
     }
 
-    /** 渲染层面板固定紧贴屏幕左侧 */
     private int layerPanelX() {
         return LAYER_PANEL_X;
     }
@@ -364,16 +429,18 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
     }
 
     private int layerPanelWidth() {
-        int modeWidth = this.textRenderer.getWidth(layerModeText()) + 12;
-        int axisWidth = this.textRenderer.getWidth(layerAxisText()) + 12;
+        int modeWidth = this.font.width(layerModeText()) + 12;
+        int axisWidth = this.font.width(layerAxisText()) + 12;
         int valueWidth = LAYER_LABEL_WIDTH + LAYER_FIELD_WIDTH + 2 + LAYER_ADJUST_WIDTH;
-        int rowWidth = this.preview.getLocalLayerMode() == LayerMode.ALL
-                ? modeWidth : modeWidth + 2 + axisWidth;
+        int rowWidth =
+                this.preview.getLocalLayerMode() == LayerMode.ALL
+                        ? modeWidth
+                        : modeWidth + 2 + axisWidth;
         return Math.max(40, Math.max(rowWidth, valueWidth)) + 12;
     }
 
     private int layerButtonWidth(String text) {
-        return this.textRenderer.getWidth(text) + 12;
+        return this.font.width(text) + 12;
     }
 
     @Nullable
@@ -386,18 +453,17 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         LayerMode mode = this.preview.getLocalLayerMode();
         String key;
         if (mode == LayerMode.LAYER_RANGE) {
-            key = row == 0 ? "litematlist.preview.layer.max"
-                    : "litematlist.preview.layer.min";
+            key = row == 0 ? "litematlist.preview.layer.max" : "litematlist.preview.layer.min";
         } else {
             key = "litematlist.preview.layer.value";
         }
         return tr(key) + ":";
     }
 
-    private void applyLayerFieldValue(TextFieldWidget field, boolean isMax) {
+    private void applyLayerFieldValue(EditBox field, boolean isMax) {
         int value;
         try {
-            value = Integer.parseInt(field.getText().trim());
+            value = Integer.parseInt(field.getValue().trim());
         } catch (NumberFormatException e) {
             return;
         }
@@ -408,10 +474,11 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         if (this.layerField1 == null || this.layerField2 == null) {
             return;
         }
-        if (!this.preview.isLayerPanelVisible() || !this.preview.isLocalSchematic()
+        if (!this.preview.isLayerPanelVisible()
+                || !this.preview.isLocalSchematic()
                 || layerValueMode() == null) {
             if (isLayerFieldFocused()) {
-                this.setFocused((net.minecraft.client.gui.Element) null);
+                this.setFocused((GuiEventListener) null);
             }
             return;
         }
@@ -419,12 +486,12 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         this.syncingLayerFields = true;
         try {
             String primary = String.valueOf(this.preview.getLocalLayerValue(range));
-            if (!this.layerField1.isFocused() && !this.layerField1.getText().equals(primary)) {
-                this.layerField1.setText(primary);
+            if (!this.layerField1.isFocused() && !this.layerField1.getValue().equals(primary)) {
+                this.layerField1.setValue(primary);
             }
             String secondary = String.valueOf(this.preview.getLocalLayerValue(false));
-            if (!this.layerField2.isFocused() && !this.layerField2.getText().equals(secondary)) {
-                this.layerField2.setText(secondary);
+            if (!this.layerField2.isFocused() && !this.layerField2.getValue().equals(secondary)) {
+                this.layerField2.setValue(secondary);
             }
         } finally {
             this.syncingLayerFields = false;
@@ -436,14 +503,26 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
                 || (this.layerField2 != null && this.layerField2.isFocused());
     }
 
-    private void renderLayerPanel(PreviewOverlay overlay, Object drawContext, int mouseX, int mouseY,
-                                  float partialTicks) {
+//#if MC < 260400
+    private void renderLayerPanel(
+//#endif
+//#if MC < 260102
+            PreviewOverlay overlay,
+            Object drawContext,
+            int mouseX,
+            int mouseY,
+            float partialTicks) {
+//#elseif MC >= 260102 && MC < 260400
+            //$$ PreviewOverlay overlay, GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
+//#else
+    //$$ private void renderLayerPanel(PreviewOverlay overlay, GuiContext ctx, int mouseX, int mouseY) {
+//#endif
         if (this.layerField1 == null || this.layerField2 == null) {
             return;
         }
         if (!this.preview.isLayerPanelVisible() || !this.preview.isLocalSchematic()) {
             if (isLayerFieldFocused()) {
-                this.setFocused((net.minecraft.client.gui.Element) null);
+                this.setFocused((GuiEventListener) null);
             }
             return;
         }
@@ -454,216 +533,345 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         int panelTop = layerPanelTop() - 4;
         int panelWidth = layerPanelWidth();
         int panelHeight = layerPanelRows() * LAYER_ROW_HEIGHT + 8;
-        overlay.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xB0000000);
+        overlay.fill(
+                panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xB0000000);
         overlay.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + 1, 0xFF55FFFF);
 
-        // 层级模式按钮
         String modeText = layerModeText();
         int modeX = panelX;
         int modeY = layerRowY(0);
-        drawTextButton(overlay, modeX, modeY, layerButtonWidth(modeText), CORNER_FIELD_HEIGHT,
-                modeText, isInside(mouseX, mouseY, modeX, modeY, layerButtonWidth(modeText), CORNER_FIELD_HEIGHT));
+        drawTextButton(
+                overlay,
+                modeX,
+                modeY,
+                layerButtonWidth(modeText),
+                CORNER_FIELD_HEIGHT,
+                modeText,
+                isInside(
+                        mouseX,
+                        mouseY,
+                        modeX,
+                        modeY,
+                        layerButtonWidth(modeText),
+                        CORNER_FIELD_HEIGHT));
 
         if (mode == LayerMode.ALL) {
             return;
         }
+//#if MC < 260102
         // 轴向按钮（与层级按钮同一行，和投影的渲染层配置一致）
+//#endif
         String axisText = layerAxisText();
         int axisWidth = layerButtonWidth(axisText);
         int axisX = panelX + layerButtonWidth(modeText) + 2;
         int axisY = modeY;
-        drawTextButton(overlay, axisX, axisY, axisWidth, CORNER_FIELD_HEIGHT,
-                axisText, isInside(mouseX, mouseY, axisX, axisY, axisWidth, CORNER_FIELD_HEIGHT));
+        drawTextButton(
+                overlay,
+                axisX,
+                axisY,
+                axisWidth,
+                CORNER_FIELD_HEIGHT,
+                axisText,
+                isInside(mouseX, mouseY, axisX, axisY, axisWidth, CORNER_FIELD_HEIGHT));
 
         boolean range = mode == LayerMode.LAYER_RANGE;
         int valueX = panelX + LAYER_LABEL_WIDTH;
         for (int row = 0; row < layerValueRows(); row++) {
             int rowY = layerRowY(1 + row);
             overlay.text(layerValueLabel(row), panelX, rowY + 4, 0xFFDDDDDD, false);
-            TextFieldWidget field = row == 0 ? this.layerField1 : this.layerField2;
+            EditBox field = row == 0 ? this.layerField1 : this.layerField2;
             if (field == null) {
                 continue;
             }
+//#if MC < 260102
             setTextFieldPosition(field, valueX, rowY);
+//#else
+            //$$ field.setX(valueX);
+            //$$ field.setY(rowY);
+//#endif
             field.setWidth(LAYER_FIELD_WIDTH);
+//#if MC < 260102
             renderTextField(field, drawContext, mouseX, mouseY, partialTicks);
+//#elseif MC >= 260102 && MC < 260400
+            //$$ field.extractWidgetRenderState(ctx, mouseX, mouseY, partialTicks);
+//#else
+            //$$ field.extractWidgetRenderState(ctx);
+//#endif
             int adjustX = valueX + LAYER_FIELD_WIDTH + 2;
-            boolean hovered = isInside(mouseX, mouseY, adjustX, rowY, LAYER_ADJUST_WIDTH, CORNER_FIELD_HEIGHT);
-            drawTextButton(overlay, adjustX, rowY, LAYER_ADJUST_WIDTH, CORNER_FIELD_HEIGHT,
-                    "±", hovered);
+            boolean hovered =
+                    isInside(
+                            mouseX, mouseY, adjustX, rowY, LAYER_ADJUST_WIDTH, CORNER_FIELD_HEIGHT);
+            drawTextButton(
+                    overlay, adjustX, rowY, LAYER_ADJUST_WIDTH, CORNER_FIELD_HEIGHT, "±", hovered);
         }
+//#if MC < 260102
         // range 模式下第二行为最小值（Litematica 顺序：最大在上、最小在下）
+//#endif
         if (!range && this.layerField2.isFocused()) {
-            this.setFocused((net.minecraft.client.gui.Element) null);
+            this.setFocused((GuiEventListener) null);
         }
     }
 
-    private void drawTextButton(PreviewOverlay overlay, int x, int y, int width, int height,
-                                String text, boolean hovered) {
+    private void drawTextButton(
+            PreviewOverlay overlay,
+            int x,
+            int y,
+            int width,
+            int height,
+            String text,
+            boolean hovered) {
         overlay.fill(x, y, x + width, y + height, hovered ? 0xFF8B8B8B : 0xFF6E6E6E);
         overlay.fill(x, y, x + width, y + 1, 0xFF000000);
         overlay.fill(x, y + height - 1, x + width, y + height, 0xFF000000);
         overlay.fill(x, y, x + 1, y + height, 0xFF000000);
         overlay.fill(x + width - 1, y, x + width, y + height, 0xFF000000);
-        overlay.text(text, x + (width - this.textRenderer.getWidth(text)) / 2, y + 4, 0xFFFFFFFF, false);
+        overlay.text(text, x + (width - this.font.width(text)) / 2, y + 4, 0xFFFFFFFF, false);
     }
 
+//#if MC < 260102
     /** 输入框位置：1.17.1 无 setX/setY，直接写坐标字段 */
-    private static void setTextFieldPosition(TextFieldWidget field, int x, int y) {
-//#if MC == 11701
-//$$        field.x = x;
-//$$        field.y = y;
-//#else
+    private static void setTextFieldPosition(EditBox field, int x, int y) {
+//#endif
+//#if MC >= 11904 && MC < 260102
         field.setX(x);
         field.setY(y);
+//#elseif MC == 11701
+        //$$ field.x = x;
+        //$$ field.y = y;
 //#endif
+//#if MC < 260102
     }
 
     /** 输入框绘制：1.17.1/1.19.4 使用 MatrixStack */
-    private static void renderTextField(TextFieldWidget field, Object drawContext, int mouseX, int mouseY,
-                                        float partialTicks) {
-//#if MC == 11701 || MC == 11904
-//$$        field.render((MatrixStack) drawContext, mouseX, mouseY, partialTicks);
-//#else
-        field.render((net.minecraft.client.gui.DrawContext) drawContext, mouseX, mouseY, partialTicks);
+    private static void renderTextField(
+            EditBox field, Object drawContext, int mouseX, int mouseY, float partialTicks) {
 //#endif
+//#if MC >= 12001 && MC < 260102
+        field.render((GuiGraphics) drawContext, mouseX, mouseY, partialTicks);
+//#elseif MC < 12001
+        //$$ field.render((PoseStack) drawContext, mouseX, mouseY, partialTicks);
+//#endif
+//#if MC < 260102
     }
 
-    private static boolean isInside(double mouseX, double mouseY, int x, int y, int width, int height) {
+//#endif
+    private static boolean isInside(
+            double mouseX, double mouseY, int x, int y, int width, int height) {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
-//#endif
 
     @Override
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
-    protected void drawContents(DrawContext drawContext, int mouseX, int mouseY, float partialTicks) {
-//#elseif MC == 11701 || MC == 11904
-//$$    protected void drawContents(MatrixStack matrixStack, int mouseX, int mouseY, float partialTicks) {
+//#if MC >= 12001 && MC < 260102
+    protected void drawContents(
+//#elseif MC < 12001
+    //$$ protected void drawContents(PoseStack matrixStack, int mouseX, int mouseY, float partialTicks) {
+        //$$ preview.renderPreviewAndOverlay(matrixStack, 0, 0, width, height);
+//#endif
+//#if MC >= 12001 && MC < 12111
+            GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+//#endif
+//#if MC == 12104
+        //$$ drawContext.pose().pushPose();
+        //$$ drawContext.pose().translate(0.0F, 0.0F, 1000.0F);
 //#elseif MC == 12111
-//$$    protected void drawContents(GuiContext drawContext, int mouseX, int mouseY, float partialTicks) {
+            //$$ GuiContext drawContext, int mouseX, int mouseY, float partialTicks) {
 //#endif
-//#if MC == 12104
-//$$        drawContext.getMatrices().push();
-//#endif
-//#if MC == 12104
-//$$        drawContext.getMatrices().translate(0.0F, 0.0F, 1000.0F);
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
         preview.renderPreviewAndOverlay(drawContext, 0, 0, width, height);
-//#elseif MC == 11701 || MC == 11904
-//$$        preview.renderPreviewAndOverlay(matrixStack, 0, 0, width, height);
 //#endif
+//#if MC < 260102
         // 在原版 SchematicPreview 全屏界面里该提示由模组的 mixin 绘制，这里内置实现
-        if (Configs.Generic.SHOW_ESC_HINT.getBooleanValue()) {
-            MinecraftClient client = MinecraftClient.getInstance();
-            String text = tr("litematlist.preview.exit_hint");
-            int textWidth = client.textRenderer.getWidth(text);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            int x = (drawContext.getScaledWindowWidth() - textWidth) / 2;
+//#elseif MC >= 260102 && MC < 260400
+    //$$ protected void drawContents(GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
+//#else
+    //$$ protected void drawContents(GuiContext ctx) {
+        //$$ int mouseX = ctx.mouseX();
+        //$$ int mouseY = ctx.mouseY();
 //#endif
-//#if MC == 11701 || MC == 11904
-//$$            int screenWidth = client.getWindow().getScaledWidth();
-//$$            int x = (screenWidth - textWidth) / 2;
+//#if MC >= 260102
+        //$$ preview.renderPreviewAndOverlay(ctx, 0, 0, width, height);
+//#endif
+        if (Configs.Generic.SHOW_ESC_HINT.getBooleanValue()) {
+            Minecraft client = Minecraft.getInstance();
+            String text = tr("litematlist.preview.exit_hint");
+            int textWidth = client.font.width(text);
+//#if MC >= 12001 && MC < 260102
+            int x = (drawContext.guiWidth() - textWidth) / 2;
+//#else
+            //$$ int screenWidth = client.getWindow().getGuiScaledWidth();
+            //$$ int x = (screenWidth - textWidth) / 2;
 //#endif
             int y = 8;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
             drawContext.fill(x - 4, y - 2, x + textWidth + 4, y + 12, 0x80000000);
-            drawContext.drawText(client.textRenderer, text, x, y, 0xFFFFFFFF, false);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrixStack, x - 4, y - 2, x + textWidth + 4, y + 12, 0x80000000);
-//$$            client.textRenderer.draw(matrixStack, text, x, y, 0xFFFFFFFF);
-//#endif
+            drawContext.drawString(client.font, text, x, y, 0xFFFFFFFF, false);
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-//#if MC == 11701 || MC == 11904
-//$$        PreviewOverlay overlay = new PreviewOverlay(matrixStack);
-//$$        Object uiContext = matrixStack;
-//#else
         PreviewOverlay overlay = new PreviewOverlay(drawContext);
         Object uiContext = drawContext;
+//#elseif MC < 12001
+            //$$ GuiComponent.fill(matrixStack, x - 4, y - 2, x + textWidth + 4, y + 12, 0x80000000);
+            //$$ client.font.draw(matrixStack, text, x, y, 0xFFFFFFFF);
+        //$$ }
+        //$$ PreviewOverlay overlay = new PreviewOverlay(matrixStack);
+        //$$ Object uiContext = matrixStack;
 //#endif
+//#if MC < 260102
         renderCornerPanel(overlay, uiContext, mouseX, mouseY, partialTicks);
         renderLayerPanel(overlay, uiContext, mouseX, mouseY, partialTicks);
-        this.fillTool.render(overlay, mouseX, mouseY);
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 旧版本按钮提示最后绘制，避免被角点/渲染层/填充面板遮挡
-//$$        preview.renderButtonTooltip(overlay);
+//#else
+            //$$ ctx.fill(x - 4, y - 2, x + textWidth + 4, y + 12, 0x80000000);
+            //$$ ctx.text(client.font, text, x, y, 0xFFFFFFFF, false);
+        //$$ }
+        //$$ PreviewOverlay overlay = new PreviewOverlay(ctx);
 //#endif
-//#if MC == 12104 || MC == 12111
-//$$        // 按钮提示最后绘制，避免被角点/渲染层面板遮挡
-//$$        preview.renderButtonTooltip(drawContext);
+//#if MC >= 260102 && MC < 260400
+        //$$ renderCornerPanel(overlay, ctx, mouseX, mouseY, partialTicks);
+        //$$ renderLayerPanel(overlay, ctx, mouseX, mouseY, partialTicks);
+//#elseif MC == 260400
+        //$$ renderCornerPanel(overlay, ctx, mouseX, mouseY);
+        //$$ renderLayerPanel(overlay, ctx, mouseX, mouseY);
+//#endif
+        this.fillTool.render(overlay, mouseX, mouseY);
+//#if MC < 12101
+        //$$ // 旧版本按钮提示最后绘制，避免被角点/渲染层/填充面板遮挡
+        //$$ preview.renderButtonTooltip(overlay);
+//#elseif MC == 12104 || MC == 12111
+        //$$ // 按钮提示最后绘制，避免被角点/渲染层面板遮挡
+        //$$ preview.renderButtonTooltip(drawContext);
 //#endif
 //#if MC == 12104
-//$$        // 1.21.4 的预览在 +1000 深度绘制，面板与提示需保持在同一深度内
-//$$        drawContext.getMatrices().pop();
+        //$$ // 1.21.4 的预览在 +1000 深度绘制，面板与提示需保持在同一深度内
+        //$$ drawContext.pose().popPose();
 //#endif
-//#endif
+//#if MC >= 12110 && MC < 260102
     }
 
-//#if MC == 12110 || MC == 12111
     @Override
-    public boolean mouseClicked(Click click, boolean doubleClick) {
-        // 填充工具的弹窗/图标优先
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
+
         if (this.fillTool.onMouseClicked(click)) {
+//#elseif MC < 12110
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean onMouseClicked(int mouseX, int mouseY, int mouseButton) {
+        //$$ if (this.fillTool.onMouseClickedAt(mouseX, mouseY, mouseButton)) {
+//#else
+        //$$ preview.renderButtonTooltip(ctx);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean onMouseClicked(MouseButtonEvent event, boolean isDrag) {
+        //$$ if (this.fillTool.onMouseClickedAt(event.x(), event.y(), event.button())) {
+//#endif
             return true;
         }
+//#if MC >= 12110 && MC < 260102
         // 面板优先：全屏预览控件会覆盖整个屏幕，必须在这里先接管输入框与按钮的点击
         if (handleLayerPanelClick(click, doubleClick)) {
+//#elseif MC < 12110
+        //$$ if (handleLayerPanelClick(mouseX, mouseY, mouseButton)) {
+//#else
+        //$$ if (handleLayerPanelClick(event)) {
+//#endif
             return true;
         }
+//#if MC >= 12110 && MC < 260102
         if (handleCornerPanelClick(click, doubleClick)) {
+//#elseif MC < 12110
+        //$$ if (handleCornerPanelClick(mouseX, mouseY, mouseButton)) {
+//#else
+        //$$ if (handleCornerPanelClick(event)) {
+//#endif
             return true;
         }
+//#if MC >= 12110 && MC < 260102
         // 点击预览区域时取消输入焦点，避免输入框继续吞按键
-        this.setFocused((net.minecraft.client.gui.Element) null);
+//#endif
+        this.setFocused((GuiEventListener) null);
+//#if MC >= 12110 && MC < 260102
         return super.mouseClicked(click, doubleClick);
     }
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$    @Override
-//$$    public boolean onMouseClicked(int mouseX, int mouseY, int mouseButton) {
-//$$        if (this.fillTool.onMouseClickedAt(mouseX, mouseY, mouseButton)) {
-//$$            return true;
-//$$        }
-//$$        if (handleLayerPanelClick(mouseX, mouseY, mouseButton)) {
-//$$            return true;
-//$$        }
-//$$        if (handleCornerPanelClick(mouseX, mouseY, mouseButton)) {
-//$$            return true;
-//$$        }
-//$$        this.setFocused((net.minecraft.client.gui.Element) null);
-//$$        return super.onMouseClicked(mouseX, mouseY, mouseButton);
-//$$    }
-//#endif
 
-//#if MC == 12110 || MC == 12111
-    private boolean handleCornerPanelClick(Click click, boolean doubleClick) {
+    private boolean handleCornerPanelClick(MouseButtonEvent click, boolean doubleClick) {
+//#elseif MC < 12110
+        //$$ return super.onMouseClicked(mouseX, mouseY, mouseButton);
+    //$$ }
+//$$
+    //$$ private boolean handleCornerPanelClick(int mouseX, int mouseY, int mouseButton) {
+//#else
+        //$$ return super.onMouseClicked(event, isDrag);
+    //$$ }
+//$$
+    //$$ private boolean handleCornerPanelClick(MouseButtonEvent event) {
+//#endif
         if (!this.preview.isSelectionUiVisible() || this.cornerFields == null) {
             return false;
         }
-        for (TextFieldWidget field : this.cornerFields) {
+        for (EditBox field : this.cornerFields) {
+//#if MC >= 12110 && MC < 260102
             if (field != null && field.isMouseOver(click.x(), click.y())) {
+//#elseif MC < 12110
+            //$$ if (field != null && field.isMouseOver(mouseX, mouseY)) {
+//#endif
+//#if MC < 260102
                 this.setFocused(field);
+//#endif
+//#if MC >= 12110 && MC < 260102
                 field.mouseClicked(click, doubleClick);
+//#elseif MC < 12110
+                //$$ field.mouseClicked(mouseX, mouseY, mouseButton);
+//#else
+            //$$ if (field != null && field.isMouseOver(event.x(), event.y())) {
+                //$$ this.setFocused((GuiEventListener) field);
+                //$$ field.setFocused(true);
+                //$$ field.mouseClicked(event, false);
+//#endif
                 return true;
             }
         }
         return false;
     }
 
-    private boolean handleLayerPanelClick(Click click, boolean doubleClick) {
+//#if MC >= 12110 && MC < 260102
+    private boolean handleLayerPanelClick(MouseButtonEvent click, boolean doubleClick) {
+//#elseif MC < 12110
+    //$$ private boolean handleLayerPanelClick(int mouseX, int mouseY, int mouseButton) {
+//#endif
+//#if MC < 260102
         if (!this.preview.isLayerPanelVisible() || !this.preview.isLocalSchematic()) {
+//#else
+    //$$ private boolean handleLayerPanelClick(MouseButtonEvent event) {
+        //$$ if (this.layerField1 == null
+                //$$ || this.layerField2 == null
+                //$$ || !this.preview.isLayerPanelVisible()
+                //$$ || !this.preview.isLocalSchematic()) {
+//#endif
             return false;
         }
+//#if MC >= 12110 && MC < 260102
         double mouseX = click.x();
         double mouseY = click.y();
         int button = click.button();
+//#elseif MC >= 260102
+        //$$ double mouseX = event.x();
+        //$$ double mouseY = event.y();
+        //$$ int button = event.button();
+//#endif
         LayerMode mode = this.preview.getLocalLayerMode();
         String modeText = layerModeText();
         int panelX = layerPanelX();
         int modeY = layerRowY(0);
-        if (isInside(mouseX, mouseY, panelX, modeY, layerButtonWidth(modeText), CORNER_FIELD_HEIGHT)) {
-            this.setFocused((net.minecraft.client.gui.Element) null);
+        if (isInside(
+                mouseX, mouseY, panelX, modeY, layerButtonWidth(modeText), CORNER_FIELD_HEIGHT)) {
+            this.setFocused((GuiEventListener) null);
+//#if MC >= 12110 && MC < 260300
             this.preview.cycleLocalLayerMode(button != 1);
+//#elseif MC < 12110
+            //$$ this.preview.cycleLocalLayerMode(mouseButton != 1);
+//#else
+            //$$ this.preview.cycleLocalLayerMode(button != SDLMouse.SDL_BUTTON_RIGHT);
+//#endif
             syncLayerFields();
             return true;
         }
@@ -675,27 +883,54 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         int axisX = panelX + layerButtonWidth(modeText) + 2;
         int axisY = modeY;
         if (isInside(mouseX, mouseY, axisX, axisY, axisWidth, CORNER_FIELD_HEIGHT)) {
-            this.setFocused((net.minecraft.client.gui.Element) null);
+            this.setFocused((GuiEventListener) null);
+//#if MC >= 12110 && MC < 260300
             this.preview.cycleLocalLayerAxis(button != 1);
+//#elseif MC < 12110
+            //$$ this.preview.cycleLocalLayerAxis(mouseButton != 1);
+//#else
+            //$$ this.preview.cycleLocalLayerAxis(button != SDLMouse.SDL_BUTTON_RIGHT);
+//#endif
             syncLayerFields();
             return true;
         }
+//#if MC >= 12110 && MC < 260102
         // ± 调节按钮优先判定：输入框命中区域若与按钮相邻，先处理按钮，避免点击被输入框吞掉
         if (handleLayerValueClick(mouseX, mouseY, button)) {
+//#elseif MC < 12110
+        //$$ if (handleLayerValueClick(mouseX, mouseY, mouseButton)) {
+//#endif
+//#if MC < 260102
             return true;
         }
+//#endif
+//#if MC >= 12110 && MC < 260102
         if (handleLayerFieldClick(click, doubleClick)) {
             return true;
+//#elseif MC < 12110
+        //$$ if (this.layerField1 != null && this.layerField2 != null && layerValueMode() != null) {
+            //$$ for (int row = 0; row < layerValueRows(); row++) {
+                //$$ EditBox field = row == 0 ? this.layerField1 : this.layerField2;
+                //$$ if (field != null && field.isMouseOver(mouseX, mouseY)) {
+                    //$$ this.setFocused(field);
+                    //$$ field.mouseClicked(mouseX, mouseY, mouseButton);
+                    //$$ return true;
+                //$$ }
+            //$$ }
+//#endif
+//#if MC < 260102
         }
         return false;
+//#endif
+//#if MC >= 12110 && MC < 260102
     }
 
-    private boolean handleLayerFieldClick(Click click, boolean doubleClick) {
+    private boolean handleLayerFieldClick(MouseButtonEvent click, boolean doubleClick) {
         if (this.layerField1 == null || this.layerField2 == null || layerValueMode() == null) {
             return false;
         }
         for (int row = 0; row < layerValueRows(); row++) {
-            TextFieldWidget field = row == 0 ? this.layerField1 : this.layerField2;
+            EditBox field = row == 0 ? this.layerField1 : this.layerField2;
             if (field != null && field.isMouseOver(click.x(), click.y())) {
                 this.setFocused(field);
                 field.mouseClicked(click, doubleClick);
@@ -703,101 +938,64 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
             }
         }
         return false;
-    }
-//#else
-//$$    private boolean handleCornerPanelClick(int mouseX, int mouseY, int mouseButton) {
-//$$        if (!this.preview.isSelectionUiVisible() || this.cornerFields == null) {
-//$$            return false;
-//$$        }
-//$$        for (TextFieldWidget field : this.cornerFields) {
-//$$            if (field != null && field.isMouseOver(mouseX, mouseY)) {
-//$$                this.setFocused(field);
-//$$                field.mouseClicked(mouseX, mouseY, mouseButton);
-//$$                return true;
-//$$            }
-//$$        }
-//$$        return false;
-//$$    }
-//$$
-//$$    private boolean handleLayerPanelClick(int mouseX, int mouseY, int mouseButton) {
-//$$        if (!this.preview.isLayerPanelVisible() || !this.preview.isLocalSchematic()) {
-//$$            return false;
-//$$        }
-//$$        LayerMode mode = this.preview.getLocalLayerMode();
-//$$        String modeText = layerModeText();
-//$$        int panelX = layerPanelX();
-//$$        int modeY = layerRowY(0);
-//$$        if (isInside(mouseX, mouseY, panelX, modeY, layerButtonWidth(modeText), CORNER_FIELD_HEIGHT)) {
-//$$            this.setFocused((net.minecraft.client.gui.Element) null);
-//$$            this.preview.cycleLocalLayerMode(mouseButton != 1);
-//$$            syncLayerFields();
-//$$            return true;
-//$$        }
-//$$        if (mode == LayerMode.ALL) {
-//$$            return false;
-//$$        }
-//$$        String axisText = layerAxisText();
-//$$        int axisWidth = layerButtonWidth(axisText);
-//$$        int axisX = panelX + layerButtonWidth(modeText) + 2;
-//$$        int axisY = modeY;
-//$$        if (isInside(mouseX, mouseY, axisX, axisY, axisWidth, CORNER_FIELD_HEIGHT)) {
-//$$            this.setFocused((net.minecraft.client.gui.Element) null);
-//$$            this.preview.cycleLocalLayerAxis(mouseButton != 1);
-//$$            syncLayerFields();
-//$$            return true;
-//$$        }
-//$$        if (handleLayerValueClick(mouseX, mouseY, mouseButton)) {
-//$$            return true;
-//$$        }
-//$$        if (this.layerField1 != null && this.layerField2 != null && layerValueMode() != null) {
-//$$            for (int row = 0; row < layerValueRows(); row++) {
-//$$                TextFieldWidget field = row == 0 ? this.layerField1 : this.layerField2;
-//$$                if (field != null && field.isMouseOver(mouseX, mouseY)) {
-//$$                    this.setFocused(field);
-//$$                    field.mouseClicked(mouseX, mouseY, mouseButton);
-//$$                    return true;
-//$$                }
-//$$            }
-//$$        }
-//$$        return false;
-//$$    }
 //#endif
+//#if MC < 260102
+    }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     private boolean handleLayerValueClick(double mouseX, double mouseY, int button) {
         if (this.layerField1 == null || this.layerField2 == null) {
             return false;
         }
         LayerMode mode = this.preview.getLocalLayerMode();
+//#endif
         boolean range = mode == LayerMode.LAYER_RANGE;
+//#if MC < 260102
         int valueX = layerPanelX() + LAYER_LABEL_WIDTH;
+//#else
+        //$$ int valueX = panelX + LAYER_LABEL_WIDTH;
+//#endif
         for (int row = 0; row < layerValueRows(); row++) {
             int rowY = layerRowY(1 + row);
-            TextFieldWidget field = row == 0 ? this.layerField1 : this.layerField2;
+            EditBox field = row == 0 ? this.layerField1 : this.layerField2;
             if (field == null) {
                 continue;
             }
+//#if MC < 260102
             int adjustX = valueX + LAYER_FIELD_WIDTH;
-            if (isInside(mouseX, mouseY, adjustX, rowY, LAYER_ADJUST_WIDTH + 2, CORNER_FIELD_HEIGHT)) {
+            if (isInside(
+                    mouseX, mouseY, adjustX, rowY, LAYER_ADJUST_WIDTH + 2, CORNER_FIELD_HEIGHT)) {
                 // 先取消输入框焦点，否则输入框会一直显示点击时的旧值
-                this.setFocused((net.minecraft.client.gui.Element) null);
+//#else
+            //$$ if (field.isMouseOver(mouseX, mouseY)) {
+                //$$ this.setFocused((GuiEventListener) field);
+                //$$ field.setFocused(true);
+                //$$ field.mouseClicked(event, false);
+                //$$ return true;
+            //$$ }
+            //$$ int adjustX = valueX + LAYER_FIELD_WIDTH + 2;
+            //$$ if (isInside(mouseX, mouseY, adjustX, rowY, LAYER_ADJUST_WIDTH, CORNER_FIELD_HEIGHT)) {
+//#endif
+                this.setFocused((GuiEventListener) null);
+//#if MC < 260300
                 int delta = button == 1 ? -1 : 1;
-                MinecraftClient client = MinecraftClient.getInstance();
-//#if MC == 12110 || MC == 12111
-                if (client.isShiftPressed()) {
+//#else
+                //$$ int delta = button == SDLMouse.SDL_BUTTON_RIGHT ? -1 : 1;
+//#endif
+                Minecraft client = Minecraft.getInstance();
+//#if MC >= 12110
+                if (client.hasShiftDown()) {
+//#else
+                //$$ if (Screen.hasShiftDown()) {
+//#endif
                     delta *= 16;
                 }
-                if (client.isCtrlPressed()) {
+//#if MC >= 12110
+                if (client.hasControlDown()) {
+//#else
+                //$$ if (Screen.hasControlDown()) {
+//#endif
                     delta *= 64;
                 }
-//#else
-//$$                if (Screen.hasShiftDown()) {
-//$$                    delta *= 16;
-//$$                }
-//$$                if (Screen.hasControlDown()) {
-//$$                    delta *= 64;
-//$$                }
-//#endif
                 boolean isMax = range && row == 0;
                 this.preview.adjustLocalLayerValue(isMax, delta);
                 syncLayerFields();
@@ -806,82 +1004,107 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         }
         return false;
     }
-//#endif
 
-//#if MC == 12110 || MC == 12111
     @Override
-    public boolean keyPressed(KeyInput input) {
+//#if MC >= 12110 && MC < 260102
+    public boolean keyPressed(KeyEvent input) {
         int key = input.key();
         if (this.fillTool.onKeyPressed(key)) {
+//#elseif MC < 12110
+    //$$ public boolean onKeyTyped(int keyCode, int scanCode, int modifiers) {
+        //$$ if (this.fillTool.onKeyPressed(keyCode)) {
+//#else
+    //$$ public boolean keyPressed(KeyEvent event) {
+        //$$ int escapeKey = PreviewKeyCodes.ESCAPE;
+        //$$ int enterKey = PreviewKeyCodes.ENTER;
+        //$$ if (this.fillTool.onKeyPressed(event.key())) {
+//#endif
             return true;
         }
         if (this.preview.isSelectionUiVisible()) {
             int focusedRow = getFocusedCornerRow();
-            if (key == 257 && focusedRow >= 0) { // 回车：立即应用
+//#if MC >= 12110 && MC < 260102
+            if (key == 257 && focusedRow >= 0) {
+//#elseif MC < 12110
+            //$$ if (keyCode == 257 && focusedRow >= 0) {
+//#else
+            //$$ if (event.key() == enterKey && focusedRow >= 0) {
+//#endif
                 applyCornerFromFields(focusedRow + 1);
                 return true;
             }
+//#if MC >= 12110 && MC < 260102
             if (key == 256 && focusedRow >= 0) { // 输入状态下 ESC 先取消焦点
-                this.setFocused((net.minecraft.client.gui.Element) null);
+//#elseif MC < 12110
+            //$$ if (keyCode == 256 && focusedRow >= 0) {
+//#else
+            //$$ if (event.key() == escapeKey && focusedRow >= 0) {
+//#endif
+                this.setFocused((GuiEventListener) null);
                 return true;
             }
         }
-        if (this.preview.isLayerPanelVisible() && this.preview.isLocalSchematic() && isLayerFieldFocused()) {
+        if (this.preview.isLayerPanelVisible()
+                && this.preview.isLocalSchematic()
+                && isLayerFieldFocused()) {
+//#if MC >= 12110 && MC < 260102
             if (key == 256) {
-                this.setFocused((net.minecraft.client.gui.Element) null);
+//#elseif MC < 12110
+            //$$ if (keyCode == 256) {
+//#else
+            //$$ if (event.key() == escapeKey) {
+//#endif
+                this.setFocused((GuiEventListener) null);
                 return true;
             }
         }
+//#if MC >= 12110 && MC < 260102
         if (key == 256) {
             // MaLib 的 ESC 处理可能直接 setScreen(parent)，这里先接管保存确认
+//#elseif MC < 12110
+        //$$ if (keyCode == 256) {
+//#else
+        //$$ if (event.key() == escapeKey) {
+            //$$ // MaLib 的 ESC 处理会直接 setScreen(parent)，绕过 onClose()；
+            //$$ // 这里统一接管，确保填充/替换的修改在退出前弹出保存确认。
+//#endif
             if (this.fillTool.requestClose()) {
                 return true;
             }
         }
+//#if MC >= 12110 && MC < 260102
         return super.keyPressed(input);
-    }
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$    @Override
-//$$    public boolean onKeyTyped(int keyCode, int scanCode, int modifiers) {
-//$$        if (this.fillTool.onKeyPressed(keyCode)) {
-//$$            return true;
-//$$        }
-//$$        if (this.preview.isSelectionUiVisible()) {
-//$$            int focusedRow = getFocusedCornerRow();
-//$$            if (keyCode == 257 && focusedRow >= 0) {
-//$$                applyCornerFromFields(focusedRow + 1);
-//$$                return true;
-//$$            }
-//$$            if (keyCode == 256 && focusedRow >= 0) {
-//$$                this.setFocused((net.minecraft.client.gui.Element) null);
-//$$                return true;
-//$$            }
-//$$        }
-//$$        if (this.preview.isLayerPanelVisible() && this.preview.isLocalSchematic() && isLayerFieldFocused()) {
-//$$            if (keyCode == 256) {
-//$$                this.setFocused((net.minecraft.client.gui.Element) null);
-//$$                return true;
-//$$            }
-//$$        }
-//$$        if (keyCode == 256) {
-//$$            if (this.fillTool.requestClose()) {
-//$$                return true;
-//$$            }
-//$$        }
-//$$        return super.onKeyTyped(keyCode, scanCode, modifiers);
-//$$    }
+//#elseif MC < 12110
+        //$$ return super.onKeyTyped(keyCode, scanCode, modifiers);
+//#else
+        //$$ return super.keyPressed(event);
 //#endif
+//#if MC == 260400
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ protected void closeGui(boolean showParent) {
+        //$$ // MaLib 的 ESC 处理会直接 setScreen(parent)，绕过 onClose()；
+        //$$ // 这里统一接管，确保填充/替换的修改在退出前弹出保存确认。
+        //$$ if (this.fillTool.requestClose()) {
+            //$$ return;
+        //$$ }
+        //$$ super.closeGui(showParent);
+//#endif
+    }
 
     @Override
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public void close() {
-//#elseif MC == 11701
-//$$    public void onClose() {
-//#endif
+    public void onClose() {
         if (this.fillTool.requestClose()) {
             return;
         }
+//#if MC < 260200
         mc.setScreen(getParent());
+//#elseif MC >= 260200 && MC < 260400
+        //$$ mc.gui.setScreen(getParent());
+//#else
+        //$$ this.closeToParent();
+//#endif
     }
 
     /** 保存/放弃修改后正式关闭预览界面（同时释放预览渲染资源） */
@@ -889,7 +1112,11 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         this.internalScreenSwitch = false;
         preview.setFullScreen(false);
         preview.removed();
+//#if MC < 260200
         mc.setScreen(getParent());
+//#else
+        //$$ mc.gui.setScreen(getParent());
+//#endif
     }
 
     /** 标记即将临时切换到填充工具子界面，保留预览控件状态 */
@@ -899,9 +1126,7 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
 
     @Override
     public void removed() {
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        this.setFocused((net.minecraft.client.gui.Element) null);
-//#endif
+        this.setFocused((GuiEventListener) null);
         if (this.internalScreenSwitch) {
             // 临时打开方块选择/配置界面，保留预览控件及其渲染资源
             return;
@@ -909,8 +1134,4 @@ public class GuiSchematicPreviewFullscreen extends GuiBase {
         preview.setFullScreen(false);
         preview.removed();
     }
-
 }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-
-//#endif

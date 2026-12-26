@@ -1,43 +1,69 @@
 package com.litematlist.preview;
 
-import com.litematlist.PinyinSearch;
+//#if MC >= 260102
+//$$ import com.litematlist.util.I18n;
+//#endif
+import com.litematlist.util.PinyinSearch;
+//#if MC < 12001
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
+//#endif
+
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.DrawContext;
-//#elseif MC == 11701 || MC == 11904
-//$$import net.minecraft.client.util.math.MatrixStack;
+//#if MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.gui.Click;
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.input.KeyInput;
-//#endif
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-//#if MC == 11701
-//$$import net.minecraft.util.registry.Registry;
-//#else
-import net.minecraft.registry.Registries;
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.registry.RegistryKeys;
-//#endif
-//#if MC == 11701
-//$$import net.minecraft.text.LiteralText;
-//#else
-import net.minecraft.text.Text;
-//#endif
-import net.minecraft.util.Identifier;
 
+import net.minecraft.client.Minecraft;
+//#if MC >= 12001 && MC < 260102
+import net.minecraft.client.gui.GuiGraphics;
+//#elseif MC >= 260102
+//$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+//#if MC >= 12110
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+//#endif
+//#if MC < 260102
+import net.minecraft.client.resources.language.I18n;
+//#endif
+//#if MC >= 11904
+import net.minecraft.core.registries.BuiltInRegistries;
+//#else
+//$$ import net.minecraft.core.NonNullList;
+//$$ import net.minecraft.core.Registry;
+//$$ import net.minecraft.network.chat.TextComponent;
+//#endif
+//#if MC >= 12001 && MC < 12111
+import net.minecraft.core.registries.Registries;
+//#endif
+//#if MC >= 11904
+import net.minecraft.network.chat.Component;
+//#endif
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#else
+//$$ import net.minecraft.resources.Identifier;
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//$$ import net.minecraft.world.item.CreativeModeTab;
+//#endif
+//#if MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+//$$ import net.minecraft.world.item.CreativeModeTabs;
+//#endif
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+//#if MC >= 260300
+//$$ import org.lwjgl.sdl.SDLMouse;
+//$$
+//#endif
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -45,10 +71,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+//#if MC < 260102
 /**
  * 填充工具：全屏方块选择界面（带搜索栏，样式参考原材料配置的添加物品界面）。
  * 包含空气、水、岩浆等没有物品形式的方块。
  */
+//#else
+//$$ /**
+ //$$ * 26.x 填充工具：全屏方块选择界面（带搜索栏）。
+ //$$ * 包含空气、水、岩浆等没有物品形式的方块。
+ //$$ */
+//#endif
 public class FillBlockPickerScreen extends GuiBase {
 
     private static final int ICON_SIZE = 18;
@@ -68,7 +101,7 @@ public class FillBlockPickerScreen extends GuiBase {
     private final boolean skipStateConfig;
     private final List<BlockState> allBlocks = new ArrayList<>();
     private final List<BlockState> filteredBlocks = new ArrayList<>();
-    private TextFieldWidget searchField;
+    private EditBox searchField;
     private String searchText = "";
     private int scrollOffset;
 
@@ -76,126 +109,166 @@ public class FillBlockPickerScreen extends GuiBase {
         this(parent, onPick, false);
     }
 
+//#if MC < 260102
     /** skipStateConfig=true 时不打开方块属性配置界面，直接以默认方块状态回调（供材料列表添加物品使用） */
-    public FillBlockPickerScreen(Screen parent, Consumer<BlockState> onPick, boolean skipStateConfig) {
+//#endif
+    public FillBlockPickerScreen(
+            Screen parent, Consumer<BlockState> onPick, boolean skipStateConfig) {
         super();
         this.parent = parent;
         this.onPick = onPick;
         this.skipStateConfig = skipStateConfig;
+//#if MC < 260102
         // 包含空气、水、岩浆等没有物品形式的方块
-//#if MC == 11701
-//$$        for (Block block : Registry.BLOCK) {
-//$$            this.allBlocks.add(block.getDefaultState());
-//$$        }
+//#endif
+//#if MC >= 11904
+        for (Block block : BuiltInRegistries.BLOCK) {
 //#else
-        for (Block block : Registries.BLOCK) {
-            this.allBlocks.add(block.getDefaultState());
+        //$$ for (Block block : Registry.BLOCK) {
+//#endif
+            this.allBlocks.add(block.defaultBlockState());
         }
-//#endif
         Map<Item, Integer> creativeOrder = buildCreativeOrder();
-        this.allBlocks.sort(Comparator
-                .comparingInt((BlockState state) -> {
-                    Item item = state.getBlock().asItem();
-                    // 无物品形式的方块（花盆里的花、水、岩浆等）排在最前，和 1.21.8 的表现保持一致
-                    return item == Items.AIR ? Integer.MIN_VALUE
-                            : creativeOrder.getOrDefault(item, Integer.MAX_VALUE);
-                })
-                .thenComparingInt(state -> {
-//#if MC == 11701
-//$$                    return Registry.ITEM.getRawId(state.getBlock().asItem());
-//#else
-                    return Registries.ITEM.getRawId(state.getBlock().asItem());
+        this.allBlocks.sort(
+                Comparator.comparingInt(
+                                (BlockState state) -> {
+                                    Item item = state.getBlock().asItem();
+                                    // 无物品形式的方块（花盆里的花、水、岩浆等）排在最前，和 1.21.8 的表现保持一致
+                                    return item == Items.AIR
+                                            ? Integer.MIN_VALUE
+                                            : creativeOrder.getOrDefault(item, Integer.MAX_VALUE);
+                                })
+//#if MC < 260102
+                        .thenComparingInt(
+                                state -> {
 //#endif
-                }));
+//#if MC >= 11904 && MC < 260102
+                                    return BuiltInRegistries.ITEM.getId(state.getBlock().asItem());
+//#elseif MC == 11701
+                                    //$$ return Registry.ITEM.getId(state.getBlock().asItem());
+//#endif
+//#if MC < 260102
+                                }));
+//#else
+                        //$$ .thenComparing(
+                                //$$ state ->
+                                        //$$ BuiltInRegistries.BLOCK
+                                                //$$ .getKey(state.getBlock())
+                                                //$$ .toString()));
+//#endif
         this.filterBlocks("");
     }
 
-    /** 创造模式物品栏顺序：物品 → 排序位置 */
     private static Map<Item, Integer> buildCreativeOrder() {
         Map<Item, Integer> order = new HashMap<>();
-        MinecraftClient client = MinecraftClient.getInstance();
-        try {
-//#if MC == 12111
-//$$        if (client.world != null && client.player != null) {
-//$$            // 1.21.11 的物品栏内容需要先刷新，否则 getDisplayStacks() 为空
-//$$            try {
-//$$                net.minecraft.item.ItemGroups.updateDisplayContext(
-//$$                        client.world.getEnabledFeatures(),
-//$$                        client.player.isCreativeLevelTwoOp(),
-//$$                        client.world.getRegistryManager());
-//$$            } catch (Throwable ignored) {
-//$$            }
-//$$            int groupIndex = 0;
-//$$            for (net.minecraft.item.ItemGroup group : net.minecraft.item.ItemGroups.getGroups()) {
-//$$                try {
-//$$                    int itemIndex = 0;
-//$$                    for (ItemStack stack : group.getDisplayStacks()) {
-//$$                        if (!order.containsKey(stack.getItem())) {
-//$$                            order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
-//$$                        }
-//$$                        itemIndex++;
-//$$                    }
-//$$                } catch (Throwable ignored) {
-//$$                }
-//$$                groupIndex++;
-//$$            }
-//$$        }
-//#elseif MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
-        if (client.world != null) {
-            var registry = client.world.getRegistryManager().getOptional(RegistryKeys.ITEM_GROUP);
-            if (registry.isPresent()) {
-                int groupIndex = 0;
-                for (var group : registry.get()) {
-                    try {
-                        int itemIndex = 0;
-                        for (ItemStack stack : group.getDisplayStacks()) {
-                            if (!order.containsKey(stack.getItem())) {
-                                order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
-                            }
-                            itemIndex++;
-                        }
-                    } catch (Throwable ignored) {
-                        // 未构建物品栏内容的组直接跳过
-                    }
-                    groupIndex++;
-                }
-            }
-        }
-//#elseif MC == 11904
-//$$        int groupIndex = 0;
-//$$        for (net.minecraft.item.ItemGroup group : net.minecraft.item.ItemGroups.getGroups()) {
-//$$            try {
-//$$                int itemIndex = 0;
-//$$                for (ItemStack stack : group.getDisplayStacks()) {
-//$$                    if (!order.containsKey(stack.getItem())) {
-//$$                        order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
-//$$                    }
-//$$                    itemIndex++;
-//$$                }
-//$$            } catch (Throwable ignored) {
-//$$            }
-//$$            groupIndex++;
-//$$        }
-//#elseif MC == 11701
-//$$        int groupIndex = 0;
-//$$        for (net.minecraft.item.ItemGroup group : net.minecraft.item.ItemGroup.GROUPS) {
-//$$            try {
-//$$                net.minecraft.util.collection.DefaultedList<ItemStack> stacks = net.minecraft.util.collection.DefaultedList.of();
-//$$                group.appendStacks(stacks);
-//$$                int itemIndex = 0;
-//$$                for (ItemStack stack : stacks) {
-//$$                    if (!order.containsKey(stack.getItem())) {
-//$$                        order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
-//$$                    }
-//$$                    itemIndex++;
-//$$                }
-//$$            } catch (Throwable ignored) {
-//$$            }
-//$$            groupIndex++;
-//$$        }
+        Minecraft client = Minecraft.getInstance();
+//#if MC >= 260102
+        //$$ if (client.level == null) {
+            //$$ return order;
+        //$$ }
 //#endif
+        try {
+//#if MC >= 260102
+            //$$ CreativeModeTab.ItemDisplayParameters params =
+                    //$$ new CreativeModeTab.ItemDisplayParameters(
+                            //$$ client.level.enabledFeatures(),
+                            //$$ client.player != null && client.player.canUseGameMasterBlocks(),
+                            //$$ client.level.registryAccess());
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+            //$$ int groupIndex = 0;
+//#endif
+//#if MC == 11701
+            //$$ for (CreativeModeTab group : CreativeModeTab.TABS) {
+//#elseif MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+            //$$ for (CreativeModeTab group : CreativeModeTabs.allTabs()) {
+//#elseif MC == 12111
+            //$$ if (client.level != null && client.player != null) {
+                //$$ // 1.21.11 的物品栏内容需要先刷新，否则 getDisplayStacks() 为空
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                //$$ try {
+//#endif
+//#if MC == 11701
+                    //$$ NonNullList<ItemStack> stacks = NonNullList.create();
+                    //$$ group.fillItemList(stacks);
+//#elseif MC >= 260102
+                    //$$ group.buildContents(params);
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                    //$$ int itemIndex = 0;
+//#endif
+//#if MC == 11701
+                    //$$ for (ItemStack stack : stacks) {
+//#elseif MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                    //$$ for (ItemStack stack : group.getDisplayItems()) {
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                        //$$ if (!order.containsKey(stack.getItem())) {
+                            //$$ order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
+                        //$$ }
+                        //$$ itemIndex++;
+                    //$$ }
+//#elseif MC == 12111
+                    //$$ CreativeModeTabs.tryRebuildTabContents(
+                            //$$ client.level.enabledFeatures(),
+                            //$$ client.player.canUseGameMasterBlocks(),
+                            //$$ client.level.registryAccess());
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                //$$ } catch (Throwable ignored) {
+                //$$ }
+//#endif
+//#if MC >= 12001 && MC < 12111
+            if (client.level != null) {
+//#elseif MC == 11701 || MC == 11904 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                //$$ groupIndex++;
+//#endif
+//#if MC >= 12104 && MC < 12111
+                var registry = client.level.registryAccess().lookup(Registries.CREATIVE_MODE_TAB);
+//#elseif MC >= 12001 && MC < 12104
+                //$$ var registry = client.level.registryAccess().registry(Registries.CREATIVE_MODE_TAB);
+//#endif
+//#if MC >= 12001 && MC < 12111
+                if (registry.isPresent()) {
+                    int groupIndex = 0;
+                    for (var group : registry.get()) {
+                        try {
+                            int itemIndex = 0;
+                            for (ItemStack stack : group.getDisplayItems()) {
+                                if (!order.containsKey(stack.getItem())) {
+                                    order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
+                                }
+                                itemIndex++;
+                            }
+                        } catch (Throwable ignored) {
+
+                        }
+                        groupIndex++;
+                    }
+//#elseif MC == 12111
+                //$$ int groupIndex = 0;
+                //$$ for (CreativeModeTab group : CreativeModeTabs.allTabs()) {
+                    //$$ try {
+                        //$$ int itemIndex = 0;
+                        //$$ for (ItemStack stack : group.getDisplayItems()) {
+                            //$$ if (!order.containsKey(stack.getItem())) {
+                                //$$ order.put(stack.getItem(), groupIndex * 10000 + itemIndex);
+                            //$$ }
+                            //$$ itemIndex++;
+                        //$$ }
+                    //$$ } catch (Throwable ignored) {
+                    //$$ }
+                    //$$ groupIndex++;
+//#endif
+//#if MC >= 12001 && MC < 260102
+                }
+//#endif
+            }
         } catch (Throwable ignored) {
+//#if MC < 260102
             // 创造模式物品栏不可用时保持空映射，排序退回注册表顺序
+//#endif
         }
         return order;
     }
@@ -204,25 +277,40 @@ public class FillBlockPickerScreen extends GuiBase {
     public void initGui() {
         super.initGui();
         int fieldX = SEARCH_X + SEARCH_ICON_SIZE + 2;
-//#if MC == 11701
-//$$        this.searchField = new TextFieldWidget(this.textRenderer, fieldX + 4, SEARCH_Y + 2, 94, 12,
-//$$                new LiteralText(""));
+        this.searchField =
+//#if MC >= 11904 && MC < 260102
+                new EditBox(this.font, fieldX + 4, SEARCH_Y + 2, 94, 12, Component.literal(""));
+//#elseif MC == 11701
+                //$$ new EditBox(this.font, fieldX + 4, SEARCH_Y + 2, 94, 12, new TextComponent(""));
 //#else
-        this.searchField = new TextFieldWidget(this.textRenderer, fieldX + 4, SEARCH_Y + 2, 94, 12,
-                Text.literal(""));
+                //$$ new EditBox(this.font, fieldX + 4, SEARCH_Y + 2, 94, 12, Component.empty());
 //#endif
         this.searchField.setMaxLength(100);
-        this.searchField.setDrawsBackground(false);
-        this.searchField.setText(this.searchText);
-        this.searchField.setChangedListener(this::onSearchChanged);
-        this.addSelectableChild(this.searchField);
+        this.searchField.setBordered(false);
+        this.searchField.setValue(this.searchText);
+        this.searchField.setResponder(this::onSearchChanged);
+//#if MC < 260102
+        this.addWidget(this.searchField);
+//#else
+        //$$ this.addRenderableWidget(this.searchField);
+//#endif
 
         String backLabel = tr("litematlist.preview.fill.back");
-        int backWidth = this.textRenderer.getWidth(backLabel) + 20;
+        int backWidth = this.font.width(backLabel) + 20;
         ButtonGeneric backBtn = new ButtonGeneric(20, this.height - 30, backWidth, 20, backLabel);
         backBtn.setRenderDefaultBackground(true);
-        this.addButton(backBtn, (IButtonActionListener) (b, mb) ->
-                MinecraftClient.getInstance().setScreen(this.parent));
+        this.addButton(
+                backBtn,
+//#if MC < 260200
+                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(this.parent));
+//#else
+                //$$ (IButtonActionListener)
+//#endif
+//#if MC == 260200
+                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(this.parent));
+//#elseif MC >= 260300
+                        //$$ (b, mb) -> Minecraft.getInstance().gui.setScreen(this.parent));
+//#endif
     }
 
     private void onSearchChanged(String text) {
@@ -235,10 +323,12 @@ public class FillBlockPickerScreen extends GuiBase {
         this.filteredBlocks.clear();
         for (BlockState state : this.allBlocks) {
             Block block = state.getBlock();
-//#if MC == 11701
-//$$            Identifier id = Registry.BLOCK.getId(block);
+//#if MC >= 11904 && MC < 12111
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+//#elseif MC == 11701
+            //$$ ResourceLocation id = Registry.BLOCK.getKey(block);
 //#else
-            Identifier id = Registries.BLOCK.getId(block);
+            //$$ Identifier id = BuiltInRegistries.BLOCK.getKey(block);
 //#endif
             if (PinyinSearch.matches(text, block.getName().getString(), id.toString())) {
                 this.filteredBlocks.add(state);
@@ -247,47 +337,75 @@ public class FillBlockPickerScreen extends GuiBase {
     }
 
     @Override
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public void render(DrawContext drawContext, int mouseX, int mouseY, float partialTicks) {
-//#elseif MC == 11701 || MC == 11904
-//$$    public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
+//#if MC >= 12001 && MC < 260102
+    public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC < 12001
+    //$$ public void render(PoseStack matrices, int mouseX, int mouseY, float partialTicks) {
+        //$$ this.renderBackground(matrices);
+        //$$ super.render(matrices, mouseX, mouseY, partialTicks);
+        //$$ PreviewOverlay overlay = new PreviewOverlay(matrices);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
         this.renderBackground(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        this.renderBackground(matrices);
 //#elseif MC == 12001
-//$$        this.renderBackground(drawContext);
+        //$$ this.renderBackground(drawContext);
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
         PreviewOverlay overlay = new PreviewOverlay(drawContext);
-//#elseif MC == 11701 || MC == 11904
-//$$        super.render(matrices, mouseX, mouseY, partialTicks);
-//$$        PreviewOverlay overlay = new PreviewOverlay(matrices);
 //#endif
+//#if MC < 260102
 
         // 搜索图标 + 黑底白框搜索栏（与添加物品界面一致）
-        overlay.texture("textures/gui/search.png", SEARCH_X, SEARCH_Y, SEARCH_ICON_SIZE, SEARCH_ICON_SIZE);
+//#elseif MC >= 260102 && MC < 260400
+    //$$ public void extractRenderState(
+            //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
+        //$$ this.extractBackground(gfx, mouseX, mouseY, partialTicks);
+        //$$ super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
+//#else
+    //$$ public void extractRenderState(GuiGraphicsExtractor gfx) {
+        //$$ int mouseX = gfx.mouseX();
+        //$$ int mouseY = gfx.mouseY();
+        //$$ float partialTicks = gfx.partialTicks();
+        //$$ this.extractBackground(gfx);
+        //$$ super.extractRenderState(gfx);
+//#endif
+//#if MC >= 260102
+        //$$ GuiContext ctx = GuiContext.fromGuiGraphics(gfx);
+        //$$ PreviewOverlay overlay = new PreviewOverlay(ctx);
+//$$
+//#endif
+        overlay.texture(
+                "textures/gui/search.png", SEARCH_X, SEARCH_Y, SEARCH_ICON_SIZE, SEARCH_ICON_SIZE);
         int fieldX = SEARCH_X + SEARCH_ICON_SIZE + 2;
-        overlay.fill(fieldX - 1, SEARCH_Y - 1, fieldX + SEARCH_W + 1, SEARCH_Y + SEARCH_H + 1, 0xFFFFFFFF);
+        overlay.fill(
+                fieldX - 1,
+                SEARCH_Y - 1,
+                fieldX + SEARCH_W + 1,
+                SEARCH_Y + SEARCH_H + 1,
+                0xFFFFFFFF);
         overlay.fill(fieldX, SEARCH_Y, fieldX + SEARCH_W, SEARCH_Y + SEARCH_H, 0xFF000000);
         if (this.searchField != null) {
-            String text = this.searchField.getText();
+            String text = this.searchField.getValue();
             if (text.isEmpty()) {
-                overlay.text(tr("litematlist.search.placeholder"), fieldX + 4, SEARCH_Y + 2, 0x80FFFFFF, false);
+                overlay.text(
+                        tr("litematlist.search.placeholder"),
+                        fieldX + 4,
+                        SEARCH_Y + 2,
+                        0x80FFFFFF,
+                        false);
             } else {
                 overlay.text(text, fieldX + 4, SEARCH_Y + 2, 0xFFFFFFFF, false);
             }
             if (this.searchField.isFocused() && System.currentTimeMillis() % 1000 < 500) {
-                int cursor = this.searchField.getCursor();
+                int cursor = this.searchField.getCursorPosition();
                 String before = text.substring(0, Math.min(cursor, text.length()));
                 int cursorX = fieldX + 4 + overlay.textWidth(before);
-                overlay.fill(cursorX, SEARCH_Y + 1, cursorX + 1, SEARCH_Y + SEARCH_H - 1, 0xFFFFFFFF);
+                overlay.fill(
+                        cursorX, SEARCH_Y + 1, cursorX + 1, SEARCH_Y + SEARCH_H - 1, 0xFFFFFFFF);
             }
         }
 
-        // 方块图标网格
         int maxRows = Math.max(1, (this.height - GRID_TOP - 40) / CELL);
         int startIndex = this.scrollOffset * ITEMS_PER_ROW;
         BlockState hovered = null;
@@ -301,7 +419,8 @@ public class FillBlockPickerScreen extends GuiBase {
             int x = GRID_LEFT + column * CELL;
             int y = GRID_TOP + row * CELL;
             BlockState state = this.filteredBlocks.get(index);
-            boolean hover = mouseX >= x && mouseX < x + ICON_SIZE && mouseY >= y && mouseY < y + ICON_SIZE;
+            boolean hover =
+                    mouseX >= x && mouseX < x + ICON_SIZE && mouseY >= y && mouseY < y + ICON_SIZE;
             overlay.fill(x, y, x + ICON_SIZE, y + ICON_SIZE, hover ? 0x60FFFFFF : 0x40000000);
             ItemStack stack = new ItemStack(state.getBlock().asItem());
             if (!stack.isEmpty()) {
@@ -315,10 +434,12 @@ public class FillBlockPickerScreen extends GuiBase {
         }
 
         if (hovered != null) {
-//#if MC == 11701
-//$$            Identifier id = Registry.BLOCK.getId(hovered.getBlock());
+//#if MC >= 11904 && MC < 12111
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(hovered.getBlock());
+//#elseif MC == 11701
+            //$$ ResourceLocation id = Registry.BLOCK.getKey(hovered.getBlock());
 //#else
-            Identifier id = Registries.BLOCK.getId(hovered.getBlock());
+            //$$ Identifier id = BuiltInRegistries.BLOCK.getKey(hovered.getBlock());
 //#endif
             String tooltip = hovered.getBlock().getName().getString() + " (" + id + ")";
             drawTooltip(overlay, tooltip, mouseX, mouseY);
@@ -326,52 +447,63 @@ public class FillBlockPickerScreen extends GuiBase {
     }
 
     private static void drawTooltip(PreviewOverlay overlay, String text, int mouseX, int mouseY) {
-        int screenWidth = MinecraftClient.getInstance().getWindow().getScaledWidth();
+        int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
         int width = overlay.textWidth(text) + 8;
         int x = Math.min(mouseX + 8, screenWidth - width - 2);
         int y = mouseY + 12;
+//#if MC < 260102
         // 旧版本物品图标以更高 z 绘制，提示需再抬高一层，避免被方块图标盖住
         overlay.pushAboveItems();
+//#endif
         overlay.fill(x, y, x + width, y + 12, 0xF0000000);
         overlay.fill(x, y, x + width, y + 1, 0xFF55FFFF);
         overlay.text(text, x + 4, y + 3, 0xFFFFFFFF, false);
+//#if MC < 260102
         overlay.popAboveItems();
     }
 
-    // ==================== 输入 ====================
-
-//#if MC == 12110 || MC == 12111
     @Override
-    public boolean onMouseClicked(Click click, boolean doubleClick) {
-        return handleClick((int) click.x(), (int) click.y(), click.button(), click, doubleClick);
-    }
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$    @Override
-//$$    public boolean onMouseClicked(int mouseX, int mouseY, int mouseButton) {
-//$$        return handleClick(mouseX, mouseY, mouseButton, null, false);
-//$$    }
-//#else
-//$$    @Override
-//$$    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-//$$        return handleClick((int) mouseX, (int) mouseY, mouseButton, null, false);
-//$$    }
 //#endif
+//#if MC >= 12110 && MC < 260102
+    public boolean onMouseClicked(MouseButtonEvent click, boolean doubleClick) {
+        return handleClick((int) click.x(), (int) click.y(), click.button(), click, doubleClick);
+//#elseif MC < 12101
+    //$$ public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        //$$ return handleClick((int) mouseX, (int) mouseY, mouseButton, null, false);
+//#elseif MC >= 12101 && MC < 12110
+    //$$ public boolean onMouseClicked(int mouseX, int mouseY, int mouseButton) {
+        //$$ return handleClick(mouseX, mouseY, mouseButton, null, false);
+//#endif
+//#if MC < 260102
+    }
 
-    private boolean handleClick(int mouseX, int mouseY, int button, Object click, boolean doubleClick) {
-//#if MC == 12110 || MC == 12111
-        if (super.onMouseClicked((Click) click, doubleClick)) {
+    private boolean handleClick(
+            int mouseX, int mouseY, int button, Object click, boolean doubleClick) {
+//#endif
+//#if MC >= 12110 && MC < 260102
+        if (super.onMouseClicked((MouseButtonEvent) click, doubleClick)) {
+//#elseif MC < 12101
+        //$$ if (super.mouseClicked(mouseX, mouseY, button)) {
+//#elseif MC >= 12101 && MC < 12110
+        //$$ if (super.onMouseClicked(mouseX, mouseY, button)) {
+//#else
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean onMouseClicked(MouseButtonEvent event, boolean isDrag) {
+        //$$ int mouseX = (int) event.x();
+        //$$ int mouseY = (int) event.y();
+        //$$ if (super.onMouseClicked(event, isDrag)) {
+//#endif
             return true;
         }
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (super.onMouseClicked(mouseX, mouseY, button)) {
-//$$            return true;
-//$$        }
-//#else
-//$$        if (super.mouseClicked(mouseX, mouseY, button)) {
-//$$            return true;
-//$$        }
-//#endif
+//#if MC < 260102
         if (button != 0 || mouseX < GRID_LEFT || mouseY < GRID_TOP) {
+//#elseif MC >= 260102 && MC < 260300
+        //$$ if (event.button() != 0 || mouseX < GRID_LEFT || mouseY < GRID_TOP) {
+//#else
+        //$$ if (event.button() != SDLMouse.SDL_BUTTON_LEFT || mouseX < GRID_LEFT || mouseY < GRID_TOP) {
+//#endif
             return false;
         }
         int column = (mouseX - GRID_LEFT) / CELL;
@@ -387,55 +519,84 @@ public class FillBlockPickerScreen extends GuiBase {
         if (this.skipStateConfig || state.getProperties().isEmpty()) {
             this.onPick.accept(state);
         } else {
-            MinecraftClient.getInstance().setScreen(new FillBlockStateConfigScreen(this, state, this.onPick));
+            Minecraft.getInstance()
+//#if MC >= 260300
+                    //$$ .gui
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260300 || MC == 260400
+                    .setScreen(new FillBlockStateConfigScreen(this, state, this.onPick));
+//#else
+                    //$$ .setScreenAndShow(new FillBlockStateConfigScreen(this, state, this.onPick));
+//#endif
         }
         return true;
     }
 
     @Override
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+//#if MC >= 12101
+    public boolean mouseScrolled(
+            double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+//#else
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
 //#endif
         int maxRows = Math.max(1, (this.height - GRID_TOP - 40) / CELL);
         int totalRows = (this.filteredBlocks.size() + ITEMS_PER_ROW - 1) / ITEMS_PER_ROW;
         int maxScroll = Math.max(0, totalRows - maxRows);
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        this.scrollOffset = Math.max(0, Math.min(maxScroll,
-                this.scrollOffset - (int) Math.signum(verticalAmount)));
+        this.scrollOffset =
+//#if MC >= 12101
+                Math.max(
+                        0,
+                        Math.min(maxScroll, this.scrollOffset - (int) Math.signum(verticalAmount)));
 //#else
-//$$        this.scrollOffset = Math.max(0, Math.min(maxScroll,
-//$$                this.scrollOffset - (int) Math.signum(amount)));
+                //$$ Math.max(0, Math.min(maxScroll, this.scrollOffset - (int) Math.signum(amount)));
 //#endif
         return true;
     }
 
-//#if MC == 12110 || MC == 12111
     @Override
-    public boolean keyPressed(KeyInput input) {
+//#if MC >= 12110 && MC < 260102
+    public boolean keyPressed(KeyEvent input) {
         if (input.key() == 256) {
-            MinecraftClient.getInstance().setScreen(this.parent);
+//#elseif MC < 12110
+    //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        //$$ if (keyCode == 256) {
+//#else
+    //$$ public boolean keyPressed(KeyEvent event) {
+        //$$ if (event.key() == PreviewKeyCodes.ESCAPE) {
+//#endif
+//#if MC < 260200
+            Minecraft.getInstance().setScreen(this.parent);
+//#elseif MC == 260200
+            //$$ Minecraft.getInstance().setScreenAndShow(this.parent);
+//#else
+            //$$ Minecraft.getInstance().gui.setScreen(this.parent);
+//#endif
             return true;
         }
+//#if MC >= 12110 && MC < 260102
         return super.keyPressed(input);
-    }
-//#else
-//$$    @Override
-//$$    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-//$$        if (keyCode == 256) {
-//$$            MinecraftClient.getInstance().setScreen(this.parent);
-//$$            return true;
-//$$        }
-//$$        return super.keyPressed(keyCode, scanCode, modifiers);
-//$$    }
+//#elseif MC < 12110
+        //$$ return super.keyPressed(keyCode, scanCode, modifiers);
 //#endif
+//#if MC < 260102
+    }
 
     /** 无物品形式的方块（空气/水/岩浆等）用地图颜色色块代替物品图标 */
+//#else
+        //$$ return super.keyPressed(event);
+    //$$ }
+//$$
+//#endif
     private static void drawBlockSwatch(PreviewOverlay overlay, BlockState state, int x, int y) {
-        int color = 0xFF000000 | state.getBlock().getDefaultMapColor().color;
+//#if MC >= 12001
+        int color = 0xFF000000 | state.getBlock().defaultMapColor().col;
+//#else
+        //$$ int color = 0xFF000000 | state.getBlock().defaultMaterialColor().col;
+//#endif
         if ((color & 0xFFFFFF) == 0) {
-            // 空气等透明方块：棋盘格
+//#if MC < 260102
+
+//#endif
             overlay.fill(x, y, x + 8, y + 8, 0xFFC0C0C0);
             overlay.fill(x + 8, y + 8, x + 16, y + 16, 0xFFC0C0C0);
             overlay.fill(x + 8, y, x + 16, y + 8, 0xFF808080);
@@ -450,6 +611,10 @@ public class FillBlockPickerScreen extends GuiBase {
     }
 
     private static String tr(String key) {
-        return net.minecraft.client.resource.language.I18n.translate(key);
+//#if MC < 260102
+        return I18n.get(key);
+//#else
+        //$$ return I18n.tr(key);
+//#endif
     }
 }

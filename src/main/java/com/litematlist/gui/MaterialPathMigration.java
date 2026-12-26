@@ -1,6 +1,6 @@
 package com.litematlist.gui;
 
-import com.litematlist.LitematListMod;
+import com.litematlist.stocking.StockingManager;
 
 import java.nio.file.Path;
 import java.util.Map;
@@ -13,8 +13,7 @@ import java.util.Map;
  */
 public final class MaterialPathMigration {
 
-    private MaterialPathMigration() {
-    }
+    private MaterialPathMigration() {}
 
     public static void onPathRenamed(Path oldPath, Path newPath) {
         MaterialDataStore.ensurePersistenceLoaded();
@@ -40,8 +39,8 @@ public final class MaterialPathMigration {
         if (oldKey.equals(MaterialDataStore.playerControlPlusUploaded)) {
             MaterialDataStore.playerControlPlusUploaded = newKey;
         }
+        StockingManager.onPathRenamed(oldKey, newKey);
         MaterialDataStore.savePersistence();
-        LitematListMod.LOGGER.info("[MaterialPathMigration] 已迁移路径数据: {} -> {}", oldKey, newKey);
     }
 
     private static <V> void migratePathKey(Map<Path, V> map, Path oldPath, Path newPath) {

@@ -1,34 +1,43 @@
 package com.litematlist.gui;
-//#if MC == 11701
-//$$import net.minecraft.text.LiteralText;
+
+import com.litematlist.LitematListMod;
+import com.litematlist.util.I18n;
+//#if MC < 12001
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
 //#endif
 
-import com.litematlist.I18n;
-import com.litematlist.LitematListMod;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-import net.minecraft.client.MinecraftClient;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.DrawContext;
-//#endif
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-import java.net.URI;
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.gui.DrawableHelper;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.util.math.MatrixStack;
+//#if MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
 
-/**
- * 新建项目界面 —— 输入项目名称。
- */
+import net.minecraft.client.Minecraft;
+//#if MC >= 12001 && MC < 260102
+import net.minecraft.client.gui.GuiGraphics;
+//#elseif MC < 12001
+//$$ import net.minecraft.client.gui.GuiComponent;
+//#else
+//$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+//#if MC == 11701
+//$$ import net.minecraft.network.chat.TextComponent;
+//#elseif MC >= 260102
+//$$ import net.minecraft.network.chat.Style;
+//#endif
+//#if MC >= 12101
+
+import java.net.URI;
+//#endif
+
 public class ProjectCreateScreen extends GuiBase {
 
     private final GuiBase parent;
-    private TextFieldWidget textField;
+    private EditBox textField;
     private boolean duplicateName = false;
 
     public ProjectCreateScreen(GuiBase parent) {
@@ -45,61 +54,109 @@ public class ProjectCreateScreen extends GuiBase {
         int fieldX = this.width / 2 - fieldWidth / 2;
         int fieldY = this.height / 2 - 20;
 
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        this.textField = new TextFieldWidget(this.textRenderer, fieldX, fieldY, fieldWidth, 20, Text.empty());
-//#elseif MC == 11701
-//$$        this.textField = new TextFieldWidget(this.textRenderer, fieldX, fieldY, fieldWidth, 20, LiteralText.EMPTY);
+//#if MC >= 11904
+        this.textField = new EditBox(this.font, fieldX, fieldY, fieldWidth, 20, Component.empty());
+//#else
+        //$$ this.textField =
+                //$$ new EditBox(this.font, fieldX, fieldY, fieldWidth, 20, TextComponent.EMPTY);
 //#endif
         this.textField.setMaxLength(50);
-        this.textField.setDrawsBackground(false);
-        this.addSelectableChild(this.textField);
+        this.textField.setBordered(false);
+//#if MC < 260102
+        this.addWidget(this.textField);
+//#else
+        //$$ this.addRenderableWidget(this.textField);
+//#endif
 
         int buttonY = this.height - 38;
 
-        ButtonGeneric confirmBtn = new ButtonGeneric(this.width / 2 - 85, buttonY, 80, 20,
-                I18n.tr("litematlist.button.confirm"));
+        ButtonGeneric confirmBtn =
+                new ButtonGeneric(
+                        this.width / 2 - 85,
+                        buttonY,
+                        80,
+                        20,
+                        I18n.tr("litematlist.button.confirm"));
         confirmBtn.setRenderDefaultBackground(true);
         this.addButton(confirmBtn, (IButtonActionListener) (b, mb) -> confirmCreate());
 
-        ButtonGeneric cancelBtn = new ButtonGeneric(this.width / 2 + 5, buttonY, 80, 20,
-                I18n.tr("litematlist.button.cancel"));
+        ButtonGeneric cancelBtn =
+                new ButtonGeneric(
+                        this.width / 2 + 5, buttonY, 80, 20, I18n.tr("litematlist.button.cancel"));
         cancelBtn.setRenderDefaultBackground(true);
-        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) ->
-                MinecraftClient.getInstance().setScreen(new MaterialListScreen()));
+        this.addButton(
+                cancelBtn,
+                (IButtonActionListener)
+//#if MC < 260102
+                        (b, mb) -> Minecraft.getInstance().setScreen(new MaterialListScreen()));
+//#else
+                        //$$ (b, mb) ->
+                                //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen()));
+//#endif
     }
 
     private void confirmCreate() {
-        String name = this.textField.getText().trim();
+        String name = this.textField.getValue().trim();
         if (name.isEmpty()) return;
         // 阻止保留名称（与导出目录重名）：rawmaterials / project / treetable
-        if ("rawmaterials".equalsIgnoreCase(name) || "project".equalsIgnoreCase(name) || "treetable".equalsIgnoreCase(name)) {
-            MinecraftClient client = MinecraftClient.getInstance();
+        if ("rawmaterials".equalsIgnoreCase(name)
+                || "project".equalsIgnoreCase(name)
+                || "treetable".equalsIgnoreCase(name)) {
+            Minecraft client = Minecraft.getInstance();
             if (client.player != null) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                Text msg1 = Text.literal("§cMINGYUNTIANS阻止了你创建此文件夹");
-//#elseif MC == 11701
-//$$                Text msg1 = new LiteralText("§cMINGYUNTIANS阻止了你创建此文件夹");
+//#if MC >= 11904
+                Component msg1 = Component.literal("§cMINGYUNTIANS阻止了你创建此文件夹");
+//#else
+                //$$ Component msg1 = new TextComponent("§cMINGYUNTIANS阻止了你创建此文件夹");
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                Text link = Text.literal(" §b§u点击进入我的空间")
-//#elseif MC == 11701
-//$$                Text link = new LiteralText(" §b§u点击进入我的空间")
+                Component link =
+//#if MC >= 11904
+                        Component.literal(" §b§u点击进入我的空间")
+//#else
+                        //$$ new TextComponent(" §b§u点击进入我的空间")
 //#endif
-                        .styled(style -> style
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                                .withClickEvent(new net.minecraft.text.ClickEvent.OpenUrl(URI.create("https://space.bilibili.com/388648945")))
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                                .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.OPEN_URL, "https://space.bilibili.com/388648945"))
-//#elseif MC == 12101 || MC == 12104
-//$$                                .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.OPEN_URL, URI.create("https://space.bilibili.com/388648945").toString()))
+//#if MC < 260102
+                                .withStyle(
+                                        style ->
+                                                style.withClickEvent(
 //#endif
-                                .withUnderline(true));
-                client.player.sendMessage(msg1.copy().append(link), false);
+//#if MC < 12108
+                                                                //$$ new ClickEvent(
+                                                                        //$$ ClickEvent.Action.OPEN_URL,
+//#endif
+//#if MC >= 12108 && MC < 260102
+                                                                new ClickEvent.OpenUrl(
+//#elseif MC < 12101
+                                                                        //$$ "https://space.bilibili.com/388648945"))
+//#endif
+//#if MC >= 12101 && MC < 260102
+                                                                        URI.create(
+//#endif
+//#if MC >= 12108 && MC < 260102
+                                                                                "https://space.bilibili.com/388648945")))
+//#elseif MC >= 12101 && MC < 12108
+                                                                                        //$$ "https://space.bilibili.com/388648945")
+                                                                                //$$ .toString()))
+//#endif
+//#if MC < 260102
+                                                        .withUnderlined(true));
+                client.player.displayClientMessage(msg1.copy().append(link), false);
+//#else
+                                //$$ .copy()
+                                //$$ .setStyle(
+                                        //$$ Style.EMPTY
+                                                //$$ .withClickEvent(
+                                                        //$$ new ClickEvent.OpenUrl(
+                                                                //$$ URI.create(
+                                                                        //$$ "https://space.bilibili.com/388648945")))
+                                                //$$ .withUnderlined(true));
+                //$$ client.player.sendSystemMessage(msg1.copy().append(link));
+//#endif
             }
             LitematListMod.LOGGER.warn("阻止创建名为 'rawmaterials' 的项目文件夹");
             return;
         }
-        // 检测同名项目
+
         for (MaterialListScreen.LoadedEntry entry : MaterialListScreen.getLoadedEntries()) {
             if (entry.isProject && entry.name().equals(name)) {
                 duplicateName = true;
@@ -108,149 +165,179 @@ public class ProjectCreateScreen extends GuiBase {
         }
         duplicateName = false;
         MaterialListScreen.createProject(name);
-        MinecraftClient.getInstance().setScreen(new MaterialListScreen());
+//#if MC < 260102
+        Minecraft.getInstance().setScreen(new MaterialListScreen());
     }
 
     @Override
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public void render(DrawContext drawContext, int mouseX, int mouseY, float partialTicks) {
-//#elseif MC == 11701 || MC == 11904
-//$$    public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
+    public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC < 12001
+    //$$ public void render(PoseStack matrices, int mouseX, int mouseY, float partialTicks) {
+        //$$ this.renderBackground(matrices);
+        //$$ super.render(matrices, mouseX, mouseY, partialTicks);
+//#endif
+//#if MC >= 12101 && MC < 260102
         this.renderBackground(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        this.renderBackground(matrices);
 //#elseif MC == 12001
-//$$        this.renderBackground(drawContext);
+        //$$ this.renderBackground(drawContext);
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        super.render(matrices, mouseX, mouseY, partialTicks);
+//#elseif MC >= 260102
+        //$$ Minecraft.getInstance().setScreenAndShow(new MaterialListScreen());
+    //$$ }
+//$$
+    //$$ @Override
+//#endif
+//#if MC >= 260102 && MC < 260400
+    //$$ public void extractRenderState(
+            //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC == 260400
+    //$$ public void extractRenderState(GuiGraphicsExtractor gfx) {
+        //$$ int mouseX = gfx.mouseX();
+        //$$ int mouseY = gfx.mouseY();
+        //$$ float partialTicks = gfx.partialTicks();
+//#endif
+//#if MC >= 260102
+        //$$ GuiContext ctx = GuiContext.fromGuiGraphics(gfx);
+//#endif
+//#if MC >= 260102 && MC < 260400
+        //$$ this.extractBackground(gfx, mouseX, mouseY, partialTicks);
+        //$$ super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
+//#elseif MC == 260400
+        //$$ this.extractBackground(gfx);
+        //$$ super.extractRenderState(gfx);
 //#endif
 
-        // 提示文字
         String hint = I18n.tr("litematlist.title.enter_project_name");
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawCenteredTextWithShadow(this.textRenderer, hint,
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                this.width / 2, this.height / 2 - 40, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$        this.textRenderer.drawWithShadow(matrices, hint, this.width / 2 - this.textRenderer.getWidth(hint) / 2, this.height / 2 - 40, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+        drawContext.drawCenteredString(
+                this.font, hint, this.width / 2, this.height / 2 - 40, 0xFFFFFFFF);
+//#elseif MC < 12001
+        //$$ this.font.drawShadow(
+                //$$ matrices,
+                //$$ hint,
+                //$$ this.width / 2 - this.font.width(hint) / 2,
+                //$$ this.height / 2 - 40,
+                //$$ 0xFFFFFFFF);
+//#else
+        //$$ ctx.drawCenteredString(this.font, hint, this.width / 2, this.height / 2 - 40, 0xFFFFFFFF);
 //#endif
 
-        // 重名提示
         if (duplicateName) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawCenteredTextWithShadow(this.textRenderer, "该文件夹名称已存在",
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawCenteredString(
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices,
+                    //$$ "该文件夹名称已存在",
+                    //$$ this.width / 2 - this.font.width("该文件夹名称已存在") / 2,
+                    //$$ this.height / 2 - 52,
+                    //$$ 0xFFFF5555);
+//#else
+            //$$ ctx.drawCenteredString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    this.width / 2, this.height / 2 - 52, 0xFFFF5555);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, "该文件夹名称已存在", this.width / 2 - this.textRenderer.getWidth("该文件夹名称已存在") / 2, this.height / 2 - 52, 0xFFFF5555);
+//#if MC >= 12001
+                    this.font, "该文件夹名称已存在", this.width / 2, this.height / 2 - 52, 0xFFFF5555);
 //#endif
         }
 
         if (this.textField != null) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
             int x1 = this.textField.getX() - 2;
-//#elseif MC == 11701
-//$$            int x1 = this.textField.x - 2;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int y1 = this.textField.getY() - 2;
-//#elseif MC == 11701
-//$$            int y1 = this.textField.y - 2;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int x2 = this.textField.getX() + this.textField.getWidth() + 2;
-//#elseif MC == 11701
-//$$            int x2 = this.textField.x + this.textField.getWidth() + 2;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int y2 = this.textField.getY() + this.textField.getHeight() + 2;
-//#elseif MC == 11701
-//$$            int y2 = this.textField.y + this.textField.getHeight() + 2;
-//#endif
-            // 白色边框
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(x1, y1, x2, y1 + 1, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, x1, y1, x2, y1 + 1, 0xFFFFFFFF);
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(x1, y2 - 1, x2, y2, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, x1, y2 - 1, x2, y2, 0xFFFFFFFF);
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(x1, y1, x1 + 1, y2, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, x1, y1, x1 + 1, y2, 0xFFFFFFFF);
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(x2 - 1, y1, x2, y2, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, x2 - 1, y1, x2, y2, 0xFFFFFFFF);
-//#endif
-            // 半透明填充
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0x4D000000);
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(this.textField.getX(), this.textField.getY(),
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    this.textField.getX() + this.textField.getWidth(),
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    this.textField.getY() + this.textField.getHeight(), 0x4D333333);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0x4D000000);
-//#endif
-//#if MC == 11701
-//$$            DrawableHelper.fill(matrices, this.textField.x, this.textField.y, this.textField.x + this.textField.getWidth(), this.textField.y + this.textField.getHeight(), 0x4D333333);
-//#elseif MC == 11904
-//$$            DrawableHelper.fill(matrices, this.textField.getX(), this.textField.getY(), this.textField.getX() + this.textField.getWidth(), this.textField.getY() + this.textField.getHeight(), 0x4D333333);
+//#else
+            //$$ int x1 = this.textField.x - 2;
+            //$$ int y1 = this.textField.y - 2;
+            //$$ int x2 = this.textField.x + this.textField.getWidth() + 2;
+            //$$ int y2 = this.textField.y + this.textField.getHeight() + 2;
 //#endif
 
-            String text = this.textField.getText();
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12001
+            //$$ GuiComponent.fill(matrices, x1, y1, x2, y1 + 1, 0xFFFFFFFF);
+            //$$ GuiComponent.fill(matrices, x1, y2 - 1, x2, y2, 0xFFFFFFFF);
+            //$$ GuiComponent.fill(matrices, x1, y1, x1 + 1, y2, 0xFFFFFFFF);
+            //$$ GuiComponent.fill(matrices, x2 - 1, y1, x2, y2, 0xFFFFFFFF);
+//$$
+            //$$ GuiComponent.fill(matrices, x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0x4D000000);
+            //$$ GuiComponent.fill(
+                    //$$ matrices,
+//#endif
+//#if MC >= 12001 && MC < 260102
+            drawContext.fill(x1, y1, x2, y1 + 1, 0xFFFFFFFF);
+            drawContext.fill(x1, y2 - 1, x2, y2, 0xFFFFFFFF);
+            drawContext.fill(x1, y1, x1 + 1, y2, 0xFFFFFFFF);
+            drawContext.fill(x2 - 1, y1, x2, y2, 0xFFFFFFFF);
+
+            drawContext.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0x4D000000);
+            drawContext.fill(
+//#elseif MC == 11701
+                    //$$ this.textField.x,
+                    //$$ this.textField.y,
+                    //$$ this.textField.x + this.textField.getWidth(),
+                    //$$ this.textField.y + this.textField.getHeight(),
+//#elseif MC >= 260102
+            //$$ ctx.fill(x1, y1, x2, y1 + 1, 0xFFFFFFFF);
+            //$$ ctx.fill(x1, y2 - 1, x2, y2, 0xFFFFFFFF);
+            //$$ ctx.fill(x1, y1, x1 + 1, y2, 0xFFFFFFFF);
+            //$$ ctx.fill(x2 - 1, y1, x2, y2, 0xFFFFFFFF);
+//$$
+            //$$ ctx.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0x4D000000);
+            //$$ ctx.fill(
+//#endif
+//#if MC >= 11904
+                    this.textField.getX(),
+                    this.textField.getY(),
+                    this.textField.getX() + this.textField.getWidth(),
+                    this.textField.getY() + this.textField.getHeight(),
+//#endif
+                    0x4D333333);
+
+            String text = this.textField.getValue();
+//#if MC >= 11904
             int textX = this.textField.getX() + 4;
-//#elseif MC == 11701
-//$$            int textX = this.textField.x + 4;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int textY = this.textField.getY() + (this.textField.getHeight() - 8) / 2;
-//#elseif MC == 11701
-//$$            int textY = this.textField.y + (this.textField.getHeight() - 8) / 2;
+//#else
+            //$$ int textX = this.textField.x + 4;
+            //$$ int textY = this.textField.y + (this.textField.getHeight() - 8) / 2;
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawText(this.textRenderer, text, textX, textY, 0xFFFFFFFF, false);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.draw(matrices, text, textX, textY, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(this.font, text, textX, textY, 0xFFFFFFFF, false);
+//#elseif MC < 12001
+            //$$ this.font.draw(matrices, text, textX, textY, 0xFFFFFFFF);
+//#else
+            //$$ ctx.drawString(this.font, text, textX, textY, 0xFFFFFFFF);
 //#endif
 
             if (this.textField.isFocused() && System.currentTimeMillis() % 1000 < 500) {
-                int cursorPos = this.textField.getCursor();
+                int cursorPos = this.textField.getCursorPosition();
                 String beforeCursor = text.substring(0, Math.min(cursorPos, text.length()));
-                int cursorX = textX + this.textRenderer.getWidth(beforeCursor);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.fill(cursorX, this.textField.getY() + 2,
+                int cursorX = textX + this.font.width(beforeCursor);
+//#if MC >= 12001 && MC < 260102
+                drawContext.fill(
+//#elseif MC < 12001
+                //$$ GuiComponent.fill(
+                        //$$ matrices,
+//#else
+                //$$ ctx.fill(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        cursorX + 1, this.textField.getY() + this.textField.getHeight() - 2, 0xFFFFFFFF);
+                        cursorX,
+//#if MC >= 11904
+                        this.textField.getY() + 2,
+//#else
+                        //$$ this.textField.y + 2,
 //#endif
-//#if MC == 11701
-//$$                DrawableHelper.fill(matrices, cursorX, this.textField.y + 2, cursorX + 1, this.textField.y + this.textField.getHeight() - 2, 0xFFFFFFFF);
-//#elseif MC == 11904
-//$$                DrawableHelper.fill(matrices, cursorX, this.textField.getY() + 2, cursorX + 1, this.textField.getY() + this.textField.getHeight() - 2, 0xFFFFFFFF);
+                        cursorX + 1,
+//#if MC >= 11904
+                        this.textField.getY() + this.textField.getHeight() - 2,
+//#else
+                        //$$ this.textField.y + this.textField.getHeight() - 2,
 //#endif
+                        0xFFFFFFFF);
             }
         }
     }
@@ -259,10 +346,10 @@ public class ProjectCreateScreen extends GuiBase {
     public void removed() {
         super.removed();
         if (this.textField != null) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
             this.textField.setFocused(false);
-//#elseif MC == 11701
-//$$            this.setFocused(null);
+//#else
+            //$$ this.setFocused(null);
 //#endif
         }
     }

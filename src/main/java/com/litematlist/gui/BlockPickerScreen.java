@@ -1,61 +1,52 @@
 package com.litematlist.gui;
-//#if MC == 11701
-//$$import net.minecraft.text.LiteralText;
+
+import com.litematlist.util.I18n;
+import com.litematlist.util.PinyinSearch;
+//#if MC < 12001
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
 //#endif
 
-import com.litematlist.I18n;
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$import com.litematlist.PinyinSearch;
-//#endif
-//#if MC == 12111
-//$$import com.litematlist.PinyinSearch;
-//#endif
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-import fi.dy.masa.malilib.gui.widgets.WidgetSearchBar;
-import net.minecraft.client.MinecraftClient;
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.gui.Click;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$
+//#if MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.DrawContext;
-//#endif
-import net.minecraft.client.gui.widget.TextFieldWidget;
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.input.CharInput;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.input.KeyInput;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//#endif
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-//#if MC == 12110
-import com.litematlist.PinyinSearch;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.registry.Registries;
-//#elseif MC == 11701
-//$$import net.minecraft.util.registry.Registry;
-//#endif
-import net.minecraft.text.Text;
 
-import java.util.*;
+import net.minecraft.client.Minecraft;
+//#if MC >= 12001 && MC < 260102
+import net.minecraft.client.gui.GuiGraphics;
+//#elseif MC < 12001
+//$$ import net.minecraft.client.gui.GuiComponent;
+//#else
+//$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
+import net.minecraft.client.gui.components.EditBox;
+//#if MC == 11701
+//$$ import net.minecraft.core.Registry;
+//$$ import net.minecraft.network.chat.TextComponent;
+//#elseif MC >= 260102
+//$$ import net.minecraft.client.gui.components.events.GuiEventListener;
+//#endif
+//#if MC >= 12110
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+//#endif
+//#if MC >= 11904
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+//#endif
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.gui.DrawableHelper;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.util.math.MatrixStack;
-//#endif
 
 /**
  * 方块选择器 —— 参照投影的方块选择界面。
@@ -74,7 +65,7 @@ public class BlockPickerScreen extends GuiBase {
     private static final int CELL_SIZE = 22;
     private static final int GRID_TOP = 50;
     private static final int GRID_LEFT = 12;
-    private TextFieldWidget searchField;
+    private EditBox searchField;
     private String searchText = "";
     private int hoveredIdx = -1;
 
@@ -94,10 +85,10 @@ public class BlockPickerScreen extends GuiBase {
 
     private static List<Item> buildBlockList(Set<Item> allowedItems) {
         List<Item> list = new ArrayList<>();
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        for (Item item : Registries.ITEM) {
-//#elseif MC == 11701
-//$$        for (Item item : Registry.ITEM) {
+//#if MC >= 11904
+        for (Item item : BuiltInRegistries.ITEM) {
+//#else
+        //$$ for (Item item : Registry.ITEM) {
 //#endif
             if (item != Items.AIR) {
                 if (allowedItems == null || allowedItems.contains(item)) {
@@ -105,11 +96,15 @@ public class BlockPickerScreen extends GuiBase {
                 }
             }
         }
+//#if MC < 260102
         // 按创造模式物品栏顺序排序（注册顺序）
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        list.sort(Comparator.comparingInt(item -> Registries.ITEM.getRawId(item)));
+//#endif
+//#if MC >= 11904 && MC < 260102
+        list.sort(Comparator.comparingInt(item -> BuiltInRegistries.ITEM.getId(item)));
 //#elseif MC == 11701
-//$$        list.sort(Comparator.comparingInt(item -> Registry.ITEM.getRawId(item)));
+        //$$ list.sort(Comparator.comparingInt(item -> Registry.ITEM.getId(item)));
+//#else
+        //$$ list.sort(Comparator.comparing(item -> item.getName(new ItemStack(item)).getString()));
 //#endif
         return list;
     }
@@ -118,30 +113,35 @@ public class BlockPickerScreen extends GuiBase {
     public void initGui() {
         super.initGui();
 
-        // 搜索框
-        this.searchField = new TextFieldWidget(
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                this.textRenderer, 12, 24, this.width - 24, 20, Text.empty());
-//#elseif MC == 11701
-//$$                this.textRenderer, 12, 24, this.width - 24, 20, LiteralText.EMPTY);
+//#if MC >= 11904
+        this.searchField = new EditBox(this.font, 12, 24, this.width - 24, 20, Component.empty());
+//#else
+        //$$ this.searchField = new EditBox(this.font, 12, 24, this.width - 24, 20, TextComponent.EMPTY);
 //#endif
         this.searchField.setMaxLength(50);
-        this.searchField.setText(searchText);
-        this.searchField.setChangedListener(this::onSearchChanged);
-        this.addSelectableChild(this.searchField);
+        this.searchField.setValue(searchText);
+        this.searchField.setResponder(this::onSearchChanged);
+//#if MC < 260102
+        this.addWidget(this.searchField);
+//#else
+        //$$ this.addRenderableWidget(this.searchField);
+//#endif
 
-        // 网格参数
         this.columns = Math.max(1, (this.width - 24) / CELL_SIZE);
         int gridHeight = this.height - GRID_TOP - 44;
         this.visibleRows = Math.max(1, gridHeight / CELL_SIZE);
 
-        // 底部按钮
         int buttonY = this.height - 38;
-        ButtonGeneric cancelBtn = new ButtonGeneric(
-                this.width / 2 - 60, buttonY, 120, 20, "取消");
+        ButtonGeneric cancelBtn = new ButtonGeneric(this.width / 2 - 60, buttonY, 120, 20, "取消");
         cancelBtn.setRenderDefaultBackground(true);
-        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) ->
-                MinecraftClient.getInstance().setScreen(parent));
+        this.addButton(
+                cancelBtn,
+//#if MC < 260102
+                (IButtonActionListener) (b, mb) -> Minecraft.getInstance().setScreen(parent));
+//#else
+                //$$ (IButtonActionListener)
+                        //$$ (b, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
+//#endif
     }
 
     private void onSearchChanged(String text) {
@@ -149,80 +149,115 @@ public class BlockPickerScreen extends GuiBase {
         if (text.isEmpty()) {
             this.filteredBlocks = new ArrayList<>(allBlocks);
         } else {
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
             // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
-            this.filteredBlocks = allBlocks.stream()
-                    .filter(item -> PinyinSearch.matches(text, item.getName().getString(),
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                            Registries.ITEM.getId(item).toString()))
-//#elseif MC == 11701
-//$$                            Registry.ITEM.getId(item).toString()))
 //#endif
-                    .collect(Collectors.toList());
+            this.filteredBlocks =
+                    allBlocks.stream()
+                            .filter(
+                                    item ->
+                                            PinyinSearch.matches(
+                                                    text,
+//#if MC < 12104
+                                                    //$$ item.getDescription().getString(),
+//#endif
+//#if MC >= 12104 && MC < 260102
+                                                    item.getName().getString(),
+//#elseif MC == 11701
+                                                    //$$ Registry.ITEM.getKey(item).toString()))
+//#elseif MC >= 260102
+                                                    //$$ item.getName(new ItemStack(item)).getString(),
+//#endif
+//#if MC >= 11904
+                                                    BuiltInRegistries.ITEM.getKey(item).toString()))
+//#endif
+                            .collect(Collectors.toList());
         }
         this.scrollOffset = 0;
     }
 
     @Override
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public void render(DrawContext drawContext, int mouseX, int mouseY, float partialTicks) {
-//#elseif MC == 11701 || MC == 11904
-//$$    public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
+//#if MC >= 12001 && MC < 260102
+    public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC < 12001
+    //$$ public void render(PoseStack matrices, int mouseX, int mouseY, float partialTicks) {
+        //$$ this.renderBackground(matrices);
+        //$$ super.render(matrices, mouseX, mouseY, partialTicks);
+//$$
+        //$$ this.font.drawShadow(
+                //$$ matrices,
+                //$$ this.title,
+                //$$ this.width / 2 - this.font.width(this.title) / 2,
+                //$$ 8,
+                //$$ 0xFFFFFFFF);
+//$$
+        //$$ this.searchField.render(matrices, mouseX, mouseY, partialTicks);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
         this.renderBackground(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        this.renderBackground(matrices);
 //#elseif MC == 12001
-//$$        this.renderBackground(drawContext);
+        //$$ this.renderBackground(drawContext);
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
         super.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        super.render(matrices, mouseX, mouseY, partialTicks);
-//#endif
 
-        // 标题
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawCenteredTextWithShadow(
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                this.textRenderer, this.title, this.width / 2, 8, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$        this.textRenderer.drawWithShadow(matrices, this.title, this.width / 2 - this.textRenderer.getWidth(this.title) / 2, 8, 0xFFFFFFFF);
-//#endif
+        drawContext.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
 
-        // 搜索框
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         this.searchField.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        this.searchField.render(matrices, mouseX, mouseY, partialTicks);
+//#elseif MC >= 260102 && MC < 260400
+    //$$ public void extractRenderState(
+            //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC == 260400
+    //$$ public void extractRenderState(GuiGraphicsExtractor gfx) {
+        //$$ int mouseX = gfx.mouseX();
+        //$$ int mouseY = gfx.mouseY();
+        //$$ float partialTicks = gfx.partialTicks();
+//#endif
+//#if MC >= 260102
+        //$$ GuiContext ctx = GuiContext.fromGuiGraphics(gfx);
+//#endif
+//#if MC >= 260102 && MC < 260400
+        //$$ this.extractBackground(gfx, mouseX, mouseY, partialTicks);
+        //$$ super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
+//#elseif MC == 260400
+        //$$ this.extractBackground(gfx);
+        //$$ super.extractRenderState(gfx);
+//#endif
+//#if MC >= 260102
+//$$
+        //$$ ctx.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFFFFFFF);
+//$$
+//#endif
+//#if MC >= 260102 && MC < 260400
+        //$$ this.searchField.extractWidgetRenderState(gfx, mouseX, mouseY, partialTicks);
+//#elseif MC == 260400
+        //$$ this.searchField.extractWidgetRenderState(gfx);
 //#endif
 
-        // 搜索提示
-        if (this.searchField.isFocused() && this.searchField.getText().isEmpty()) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer,
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    "搜索方块...", 16, 29, 0x80FFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, "搜索方块...", 16, 29, 0x80FFFFFF);
+        if (this.searchField.isFocused() && this.searchField.getValue().isEmpty()) {
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(this.font, "搜索方块...", 16, 29, 0x80FFFFFF);
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(matrices, "搜索方块...", 16, 29, 0x80FFFFFF);
+//#else
+            //$$ ctx.drawString(this.font, "搜索方块...", 16, 29, 0x80FFFFFF);
 //#endif
         }
 
-        // 网格背景
         int gridHeight = visibleRows * CELL_SIZE;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.fill(GRID_LEFT - 2, GRID_TOP - 2,
+//#if MC >= 12001 && MC < 260102
+        drawContext.fill(
+//#elseif MC < 12001
+        //$$ GuiComponent.fill(
+                //$$ matrices,
+//#else
+        //$$ ctx.fill(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                GRID_LEFT + columns * CELL_SIZE + 2, GRID_TOP + gridHeight + 2, 0x40000000);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$        DrawableHelper.fill(matrices, GRID_LEFT - 2, GRID_TOP - 2, GRID_LEFT + columns * CELL_SIZE + 2, GRID_TOP + gridHeight + 2, 0x40000000);
-//#endif
+                GRID_LEFT - 2,
+                GRID_TOP - 2,
+                GRID_LEFT + columns * CELL_SIZE + 2,
+                GRID_TOP + gridHeight + 2,
+                0x40000000);
 
         int totalCells = columns * visibleRows;
         int maxIdx = Math.min(filteredBlocks.size(), scrollOffset + totalCells);
@@ -238,82 +273,132 @@ public class BlockPickerScreen extends GuiBase {
 
             Item item = filteredBlocks.get(i);
 
-            // 悬停高亮
-            if (mouseX >= cx && mouseX < cx + CELL_SIZE
-                    && mouseY >= cy && mouseY < cy + CELL_SIZE) {
+            if (mouseX >= cx
+                    && mouseX < cx + CELL_SIZE
+                    && mouseY >= cy
+                    && mouseY < cy + CELL_SIZE) {
                 hoveredIdx = i;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.fill(cx, cy, cx + CELL_SIZE, cy + CELL_SIZE, 0x60FFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                DrawableHelper.fill(matrices, cx, cy, cx + CELL_SIZE, cy + CELL_SIZE, 0x60FFFFFF);
+//#if MC < 12001
+                //$$ GuiComponent.fill(matrices, cx, cy, cx + CELL_SIZE, cy + CELL_SIZE, 0x60FFFFFF);
+            //$$ }
+//$$
+            //$$ Minecraft.getInstance()
+                    //$$ .getItemRenderer()
 //#endif
+//#if MC >= 12001 && MC < 260102
+                drawContext.fill(cx, cy, cx + CELL_SIZE, cy + CELL_SIZE, 0x60FFFFFF);
             }
 
-            // 方块图标
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawItem(new ItemStack(item), cx + 3, cy + 3);
+            drawContext.renderItem(new ItemStack(item), cx + 3, cy + 3);
 //#elseif MC == 11701
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(new ItemStack(item), cx + 3, cy + 3);
+                    //$$ .renderAndDecorateFakeItem(new ItemStack(item), cx + 3, cy + 3);
 //#elseif MC == 11904
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, new ItemStack(item), cx + 3, cy + 3);
+                    //$$ .renderAndDecorateFakeItem(matrices, new ItemStack(item), cx + 3, cy + 3);
+//#else
+                //$$ ctx.fill(cx, cy, cx + CELL_SIZE, cy + CELL_SIZE, 0x60FFFFFF);
+            //$$ }
+//$$
+            //$$ ctx.renderItem(new ItemStack(item), cx + 3, cy + 3);
 //#endif
         }
 
-        // 滚动信息
         if (filteredBlocks.size() > totalCells) {
             String scrollInfo = "共 " + filteredBlocks.size() + " 个方块";
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawCenteredTextWithShadow(this.textRenderer,
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawCenteredString(
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices,
+                    //$$ scrollInfo,
+                    //$$ this.width / 2 - this.font.width(scrollInfo) / 2,
+                    //$$ GRID_TOP + gridHeight + 5,
+                    //$$ 0xFFFFFFFF);
+//#else
+            //$$ ctx.drawCenteredString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    scrollInfo, this.width / 2, GRID_TOP + gridHeight + 5, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, scrollInfo, this.width / 2 - this.textRenderer.getWidth(scrollInfo) / 2, GRID_TOP + gridHeight + 5, 0xFFFFFFFF);
+//#if MC >= 12001
+                    this.font, scrollInfo, this.width / 2, GRID_TOP + gridHeight + 5, 0xFFFFFFFF);
 //#endif
         }
 
-        // 悬停提示
         if (hoveredIdx >= 0 && hoveredIdx < filteredBlocks.size()) {
             Item item = filteredBlocks.get(hoveredIdx);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTooltip(this.textRenderer,
+//#if MC < 12001
+            //$$ this.renderTooltip(matrices, item.getDescription(), mouseX, mouseY);
+//#elseif MC >= 12001 && MC < 12104
+            //$$ drawContext.renderTooltip(this.font, item.getDescription(), mouseX, mouseY);
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    item.getName(), mouseX, mouseY);
+//#if MC < 12104
+        //$$ }
+    //$$ }
+//$$
+    //$$ @Override
 //#endif
-//#if MC == 11701 || MC == 11904
-//$$            this.renderTooltip(matrices, item.getName(), mouseX, mouseY);
+//#if MC >= 12108 && MC < 260102
+            drawContext.setTooltipForNextFrame(this.font, item.getName(), mouseX, mouseY);
+//#elseif MC < 12101
+    //$$ public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        //$$ if (super.mouseClicked(mouseX, mouseY, mouseButton)) return true;
+//$$
+        //$$ if (mouseButton == 0) {
+//#elseif MC == 12104
+            //$$ drawContext.renderTooltip(this.font, item.getName(), mouseX, mouseY);
 //#endif
+//#if MC >= 12104 && MC < 260102
         }
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean onMouseClicked(Click click, boolean isDrag) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean onMouseClicked(int mouseX, int mouseY, int button) {
 //#endif
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
+    public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (super.mouseClicked(mouseX, mouseY, mouseButton)) return true;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (super.onMouseClicked(mouseX, mouseY, button)) return true;
-//#endif
 
-//#if MC == 12110 || MC == 12111
         if (click.button() == 0 && !isDrag) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (mouseButton == 0) {
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (button == 0) {
+//#elseif MC >= 12101 && MC < 12110
+    //$$ public boolean onMouseClicked(int mouseX, int mouseY, int button) {
+        //$$ if (super.onMouseClicked(mouseX, mouseY, button)) return true;
+//$$
+        //$$ if (button == 0) {
+//#elseif MC >= 260102
+            //$$ String tip = item.getName(new ItemStack(item)).getString();
+            //$$ int tipW = this.font.width(tip) + 8;
+            //$$ int tipX = mouseX + 12;
+            //$$ int tipY = mouseY - 20;
+            //$$ if (tipX + tipW > this.width) tipX = this.width - tipW - 4;
+            //$$ if (tipY < 4) tipY = mouseY + 16;
+            //$$ ctx.fill(tipX, tipY, tipX + tipW, tipY + 16, 0xCC000000);
+            //$$ ctx.fill(tipX + 1, tipY + 1, tipX + tipW - 1, tipY + 15, 0xCC333333);
+            //$$ ctx.drawString(this.font, tip, tipX + 4, tipY + 4, 0xFFFFFFFF);
+        //$$ }
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean onMouseClicked(MouseButtonEvent event, boolean isDrag) {
+        //$$ // 显式聚焦搜索框，避免原版焦点状态不同步导致光标不显示
+        //$$ if (this.searchField != null
+                //$$ && event.x() >= this.searchField.getX()
+                //$$ && event.x() <= this.searchField.getX() + this.searchField.getWidth()
+                //$$ && event.y() >= this.searchField.getY()
+                //$$ && event.y() <= this.searchField.getY() + this.searchField.getHeight()) {
+            //$$ this.setFocused((GuiEventListener) this.searchField);
+            //$$ this.searchField.setFocused(true);
+        //$$ }
+        //$$ if (super.onMouseClicked(event, isDrag)) return true;
+//$$
+//#endif
+//#if MC >= 260102 && MC < 260300
+        //$$ if (event.button() == 0 && !isDrag) {
+//#elseif MC >= 260300
+        //$$ if (event.button() == 1 && !isDrag) { // 26.3 SDL：左键=1
 //#endif
             if (hoveredIdx >= 0 && hoveredIdx < filteredBlocks.size()) {
                 callback.accept(filteredBlocks.get(hoveredIdx));
-                MinecraftClient.getInstance().setScreen(parent);
+//#if MC < 260102
+                Minecraft.getInstance().setScreen(parent);
+//#else
+                //$$ Minecraft.getInstance().setScreenAndShow(parent);
+//#endif
                 return true;
             }
         }
@@ -321,21 +406,18 @@ public class BlockPickerScreen extends GuiBase {
     }
 
     @Override
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount,
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                  double verticalAmount) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+//#if MC >= 12101
+    public boolean mouseScrolled(
+            double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+//#else
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
 //#endif
         int totalCells = columns * visibleRows;
         if (mouseY >= GRID_TOP && mouseY <= GRID_TOP + visibleRows * CELL_SIZE) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             scrollOffset = Math.max(0, scrollOffset - (int) verticalAmount * columns);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            scrollOffset = Math.max(0, scrollOffset - (int) amount * columns);
+//#else
+            //$$ scrollOffset = Math.max(0, scrollOffset - (int) amount * columns);
 //#endif
             int maxOffset = Math.max(0, filteredBlocks.size() - totalCells);
             scrollOffset = Math.min(scrollOffset, maxOffset);
@@ -344,66 +426,78 @@ public class BlockPickerScreen extends GuiBase {
             }
             return true;
         }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        return super.mouseScrolled(mouseX, mouseY, amount);
+//#else
+        //$$ return super.mouseScrolled(mouseX, mouseY, amount);
 //#endif
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean keyPressed(KeyInput keyInput) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-//#endif
-        // ESC 退出
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
+    public boolean keyPressed(KeyEvent keyInput) {
+
         if (keyInput.key() == 256) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (keyCode == 256) {
+//#elseif MC < 12110
+    //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+//$$
+        //$$ if (keyCode == 256) {
 //#endif
-            MinecraftClient.getInstance().setScreen(parent);
+//#if MC < 260102
+            Minecraft.getInstance().setScreen(parent);
+//#else
+    //$$ public boolean keyPressed(KeyEvent event) {
+//$$
+//#endif
+//#if MC >= 260102 && MC < 260300
+        //$$ if (event.key() == 256) {
+//#elseif MC >= 260300
+        //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）
+//#endif
+//#if MC >= 260102
+            //$$ Minecraft.getInstance().setScreenAndShow(parent);
+//#endif
             return true;
         }
         if (this.searchField.isFocused()) {
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
             return this.searchField.keyPressed(keyInput);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            return this.searchField.keyPressed(keyCode, scanCode, modifiers);
-//#endif
         }
-//#if MC == 12110 || MC == 12111
         return super.keyPressed(keyInput);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        return super.keyPressed(keyCode, scanCode, modifiers);
-//#endif
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean charTyped(CharInput charInput) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean charTyped(char chr, int modifiers) {
+    public boolean charTyped(CharacterEvent charInput) {
+//#elseif MC < 12110
+            //$$ return this.searchField.keyPressed(keyCode, scanCode, modifiers);
+        //$$ }
+        //$$ return super.keyPressed(keyCode, scanCode, modifiers);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean charTyped(char chr, int modifiers) {
+//#else
+            //$$ return this.searchField.keyPressed(event);
+        //$$ }
+        //$$ return super.keyPressed(event);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean charTyped(CharacterEvent event) {
 //#endif
         if (this.searchField.isFocused()) {
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
             return this.searchField.charTyped(charInput);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            return this.searchField.charTyped(chr, modifiers);
-//#endif
         }
-//#if MC == 12110 || MC == 12111
         return super.charTyped(charInput);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        return super.charTyped(chr, modifiers);
+//#elseif MC < 12110
+            //$$ return this.searchField.charTyped(chr, modifiers);
+        //$$ }
+        //$$ return super.charTyped(chr, modifiers);
+//#else
+            //$$ return this.searchField.charTyped(event);
+        //$$ }
+        //$$ return super.charTyped(event);
 //#endif
     }
 }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//$$
-//#endif

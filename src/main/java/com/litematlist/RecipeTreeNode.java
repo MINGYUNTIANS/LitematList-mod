@@ -1,17 +1,28 @@
 package com.litematlist;
 
-import com.google.gson.*;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.registry.Registries;
-//#endif
-import net.minecraft.util.Identifier;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 
-import java.util.*;
 //#if MC == 11701
-//$$import net.minecraft.util.registry.Registry;
+//$$ import net.minecraft.core.Registry;
+//#elseif MC == 260102
+//$$ import net.minecraft.core.Holder;
 //#endif
+//#if MC >= 11904
+import net.minecraft.core.registries.BuiltInRegistries;
+//#endif
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#else
+//$$ import net.minecraft.resources.Identifier;
+//#endif
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 配方树节点：用于构建横向树状图，匹配示例JSON导出格式。
@@ -21,15 +32,17 @@ public class RecipeTreeNode {
 
     public String itemId;
     public final int count;
-    public String recipeType; // "base", "crafting_shaped", "crafting_shapeless", "smelting", "smithing", "stonecutting"
+    public String
+            recipeType; // "base", "crafting_shaped", "crafting_shapeless", "smelting", "smithing",
+                        // "stonecutting"
     public final List<RecipeDetail> recipes;
     public final List<RecipeTreeNode> subMaterials;
 
-    /** 备选配方类型列表（用于切换合成方式） */
     public List<String> alternativeRecipeTypes;
 
     /** 当前配方类型下可选的配方数量与当前序号（用于同类型多配方切换） */
     public int recipeVariantCount = 1;
+
     public int recipeVariantIndex = 0;
 
     /** 是否为通配物品的子材料（仅此类节点显示齿轮替换图标） */
@@ -38,8 +51,12 @@ public class RecipeTreeNode {
     /** 精确物品的完整堆叠（如带特殊瓦片的陶罐），用于渲染变种材质；无精确信息时为 null */
     public ItemStack exactStack;
 
-    public RecipeTreeNode(String itemId, int count, String recipeType,
-                          List<RecipeDetail> recipes, List<RecipeTreeNode> subMaterials) {
+    public RecipeTreeNode(
+            String itemId,
+            int count,
+            String recipeType,
+            List<RecipeDetail> recipes,
+            List<RecipeTreeNode> subMaterials) {
         this.itemId = itemId;
         this.count = count;
         this.recipeType = recipeType;
@@ -47,18 +64,26 @@ public class RecipeTreeNode {
         this.subMaterials = subMaterials != null ? subMaterials : new ArrayList<>();
     }
 
-    /** 基础材料节点（无配方） */
     public static RecipeTreeNode base(String itemId, int count) {
         return new RecipeTreeNode(itemId, count, "base", List.of(), List.of());
     }
 
     public Item getItem() {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        return Registries.ITEM.get(Identifier.of(itemId));
+//#if MC >= 12104 && MC < 12111
+        return BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(itemId));
 //#elseif MC == 11701
-//$$        return Registry.ITEM.get(Identifier.tryParse(itemId));
-//#elseif MC == 11904 || MC == 12001
-//$$        return Registries.ITEM.get(Identifier.tryParse(itemId));
+        //$$ return Registry.ITEM.get(ResourceLocation.tryParse(itemId));
+//#elseif MC >= 11904 && MC < 12101
+        //$$ return BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(itemId));
+//#elseif MC == 12101
+        //$$ return BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
+//#elseif MC == 12111
+        //$$ return BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId));
+//#elseif MC == 260102
+        //$$ return BuiltInRegistries.ITEM.get(Identifier.parse(itemId)).map(Holder::value).orElse(null);
+//#else
+        //$$ var ref = BuiltInRegistries.ITEM.get(Identifier.parse(itemId)).orElse(null);
+        //$$ return ref != null ? ref.value() : null;
 //#endif
     }
 
@@ -67,7 +92,6 @@ public class RecipeTreeNode {
         return subMaterials.isEmpty();
     }
 
-    /** 获取树的深度（包含当前节点） */
     public int getDepth() {
         if (subMaterials.isEmpty()) return 1;
         int maxSub = 0;
@@ -78,7 +102,6 @@ public class RecipeTreeNode {
         return 1 + maxSub;
     }
 
-    /** 获取指定层级的节点数（当前层=0） */
     public int getNodeCountAtLevel(int level) {
         if (level == 0) return 1;
         int total = 0;
@@ -88,7 +111,6 @@ public class RecipeTreeNode {
         return total;
     }
 
-    /** 获取所有节点（前序遍历） */
     public List<RecipeTreeNode> flatten() {
         List<RecipeTreeNode> result = new ArrayList<>();
         result.add(this);
@@ -98,7 +120,6 @@ public class RecipeTreeNode {
         return result;
     }
 
-    /** 修剪到指定深度，超出部分标记为基础材料 */
     public RecipeTreeNode trimToDepth(int maxDepth) {
         if (maxDepth <= 1) {
             return new RecipeTreeNode(itemId, count, "base", List.of(), List.of());
@@ -110,7 +131,6 @@ public class RecipeTreeNode {
         return new RecipeTreeNode(itemId, count, recipeType, recipes, trimmed);
     }
 
-    /** 序列化为JSON */
     public JsonObject toJson() {
         return toJson(Set.of());
     }
@@ -153,14 +173,14 @@ public class RecipeTreeNode {
     public static class RecipeDetail {
         public String type; // "shaped", "shapeless", "smelting", "smithing", "stonecutting"
         public String smithingType; // 仅smithing: "transform", "trim"
-        public RecipeSlot template; // 仅smithing
-        public RecipeSlot base; // 仅smithing
-        public RecipeSlot addition; // 仅smithing
-        public List<String> pattern; // 仅shaped
-        public Map<String, RecipeSlot> key; // 仅shaped
-        public List<RecipeSlot> ingredients; // 仅shapeless
+        public RecipeSlot template;
+        public RecipeSlot base;
+        public RecipeSlot addition;
+        public List<String> pattern;
+        public Map<String, RecipeSlot> key;
+        public List<RecipeSlot> ingredients;
         public int resultCount;
-        // smelting
+
         public RecipeSlot ingredient; // 仅smelting/stonecutting
         public int cookingTime;
         public float experience;

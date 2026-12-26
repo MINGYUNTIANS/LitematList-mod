@@ -1,109 +1,109 @@
 package com.litematlist.gui;
-//#if MC == 11701
-//$$import net.minecraft.text.TranslatableText;
-//#endif
-//#if MC == 11701
-//$$import net.minecraft.text.LiteralText;
+
+import com.litematlist.LitematListMod;
+import com.litematlist.LitematicReader;
+import com.litematlist.config.Configs;
+import com.litematlist.hud.MaterialListHudRenderer;
+import com.litematlist.material.MaterialAmounts;
+import com.litematlist.material.MaterialListExporter;
+import com.litematlist.material.upload.UploadedMaterials;
+import com.litematlist.preview.FillBlockPickerScreen;
+import com.litematlist.stocking.StockingManager;
+import com.litematlist.util.I18n;
+import com.litematlist.util.PinyinSearch;
+import com.litematlist.util.TextWidthUtils;
+//#if MC < 12001
+//$$ import com.mojang.blaze3d.systems.RenderSystem;
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
+//#elseif MC >= 260102 && MC < 260300
+//$$ import com.mojang.blaze3d.textures.GpuSampler;
+//$$ import com.mojang.blaze3d.textures.GpuTextureView;
+//#elseif MC >= 260300
+//$$ import com.mojang.renderpearl.api.textures.GpuSampler;
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
 //#endif
 
-import com.litematlist.I18n;
-import com.litematlist.LitematicReader;
-import com.litematlist.LitematListMod;
-//#if MC == 12110 || MC == 12111
-import com.litematlist.MaterialListExporter;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import com.litematlist.MaterialListImporter;
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$import com.litematlist.MaterialListExporter;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import com.litematlist.TextWidthUtils;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$import com.litematlist.MaterialListImporter;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import com.litematlist.MaterialListExporter;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108
-//$$import com.litematlist.PinyinSearch;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$import com.litematlist.TextWidthUtils;
-//#endif
-import com.litematlist.config.Configs;
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$import com.litematlist.PinyinSearch;
-//#endif
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
+//#if MC >= 260102
+//$$ import fi.dy.masa.malilib.render.GuiContext;
+//#endif
 import fi.dy.masa.malilib.util.InventoryUtils;
-import net.minecraft.client.MinecraftClient;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.DrawContext;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.gui.DrawableHelper;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import com.mojang.blaze3d.systems.RenderSystem;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.util.math.MatrixStack;
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.gui.Click;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//#endif
-import net.minecraft.client.gui.widget.TextFieldWidget;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gl.RenderPipelines;
-//#elseif MC == 12104
-//$$import net.minecraft.client.render.RenderLayer;
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.input.KeyInput;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//#endif
-//#if MC == 12110 || MC == 12111
-import net.minecraft.client.input.CharInput;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//#endif
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.BlockState;
-//#if MC == 12110 || MC == 12111
-import com.litematlist.PinyinSearch;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.registry.Registries;
-//#elseif MC == 11701
-//$$import net.minecraft.util.registry.Registry;
-//#endif
-import net.minecraft.text.Text;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.util.Identifier;
 
-import java.io.*;
-import java.nio.charset.StandardCharsets;
+import net.minecraft.client.Minecraft;
+//#if MC >= 12001 && MC < 260102
+import net.minecraft.client.gui.GuiGraphics;
+//#elseif MC < 12001
+//$$ import net.minecraft.client.gui.GuiComponent;
+//#else
+//$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
+//#if MC == 260400
+//$$ import net.minecraft.client.gui.GuiPipeline;
+//#endif
+import net.minecraft.client.gui.components.EditBox;
+//#if MC == 11701
+//$$ import net.minecraft.core.Registry;
+//#elseif MC == 12104
+//$$ import net.minecraft.client.renderer.RenderType;
+//#elseif MC >= 260102
+//$$ import net.minecraft.client.gui.render.TextureSetup;
+//#endif
+//#if MC >= 12110
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+//#endif
+//#if MC >= 12108 && MC < 260400
+import net.minecraft.client.renderer.RenderPipelines;
+//#endif
+//#if MC >= 260102
+//$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
+//#endif
+//#if MC >= 11904
+import net.minecraft.core.registries.BuiltInRegistries;
+//#endif
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+//#if MC == 11701
+//$$ import net.minecraft.network.chat.TextComponent;
+//$$ import net.minecraft.network.chat.TranslatableComponent;
+//#endif
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#else
+//$$ import net.minecraft.resources.Identifier;
+//#endif
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+//#if MC >= 260102
+//$$
+//$$ import org.apache.commons.lang3.tuple.Pair;
+//$$ import org.joml.Matrix3x2f;
+//#endif
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
 /**
  * 项目总材料列表 —— 合并项目内所有材料列表，支持共享忽略/置顶状态和来源明细展开。
  */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$/**
-//$$ * 椤圭洰鎬绘潗鏂欏垪琛?鈥斺€?鍚堝苟椤圭洰鍐呮墍鏈夋潗鏂欏垪琛紝鏀寔鍏变韩蹇界暐/缃《鐘舵€佸拰鏉ユ簮鏄庣粏灞曞紑銆? */
 //#endif
 public class ProjectSummaryScreen extends GuiBase {
 
@@ -122,150 +122,172 @@ public class ProjectSummaryScreen extends GuiBase {
     private int hoveredRow = -1;
     private int hoveredColumn = -1;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 拖拽重排 ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 鎷栨嫿閲嶆帓 ----
-//#endif
     private int draggedRow = -1;
     private int dragStartY = 0;
     private boolean isDragging = false;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private int draggedSubIndex = -1;    // 子项拖拽：当前拖拽的可见子项索引
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
+    private int draggedSubIndex = -1; // 子项拖拽：当前拖拽的可见子项索引
     private int draggedSubParentIdx = -1; // 子项拖拽：父 MergedRow 的显示索引
+//#else
+    //$$ private int draggedSubIndex = -1;
+    //$$ private int draggedSubParentIdx = -1;
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 忽略/展开时序保护 ----
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private int draggedSubIndex = -1;    // 瀛愰」鎷栨嫿锛氬綋鍓嶆嫋鎷界殑鍙瀛愰」绱㈠紩
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private int draggedSubParentIdx = -1; // 瀛愰」鎷栨嫿锛氱埗 MergedRow 鐨勬樉绀虹储寮?
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 蹇界暐/灞曞紑鏃跺簭淇濇姢 ----
-//#endif
     private boolean ignoreJustClicked = false;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 已忽略 ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 宸插拷鐣?----
-//#endif
     private final Set<String> currentIgnored = new HashSet<>();
-    /** 手动添加来源被忽略的键（manualKey + "|" + 物品键），仅对当前界面生效 */
-    private static final Set<String> manuallyIgnored = new HashSet<>();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private final Set<String> expandedItems = new HashSet<>(); // 记录展开的物品（稳定键）
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 隐藏不缺材料 ----
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private final Set<String> expandedItems = new HashSet<>(); // 璁板綍灞曞紑鐨勭墿鍝?
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 闅愯棌涓嶇己鏉愭枡 ----
-//#endif
+    private final Set<String> expandedItems = new HashSet<>();
+
     private boolean hideNoMissing = MaterialDataStore.persistedHideNoMissing;
     private int hideBtnX, hideBtnY, hideBtnW;
     private String hideBtnLabel = "";
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 标记材料 ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 鏍囪鏉愭枡 ----
+//#if MC < 12111
+    private static final ResourceLocation PIN_EMPTY =
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier PIN_EMPTY = Identifier.of("litematlist", "textures/gui/pin/empty.png");
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath("litematlist", "textures/gui/pin/empty.png");
 //#elseif MC == 11701
-//$$    private static final Identifier PIN_EMPTY = new Identifier("litematlist", "textures/gui/pin/empty.png");
+            //$$ new ResourceLocation("litematlist", "textures/gui/pin/empty.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/pin/empty.png");
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier PIN_FAVORITE = Identifier.of("litematlist", "textures/gui/pin/favorite.png");
-//#elseif MC == 11701
-//$$    private static final Identifier PIN_FAVORITE = new Identifier("litematlist", "textures/gui/pin/favorite.png");
+//#if MC < 12111
+    private static final ResourceLocation PIN_FAVORITE =
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier PIN_HOVERED_EMPTY = Identifier.of("litematlist", "textures/gui/pin/hovered_empty.png");
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath("litematlist", "textures/gui/pin/favorite.png");
 //#elseif MC == 11701
-//$$    private static final Identifier PIN_HOVERED_EMPTY = new Identifier("litematlist", "textures/gui/pin/hovered_empty.png");
+            //$$ new ResourceLocation("litematlist", "textures/gui/pin/favorite.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/pin/favorite.png");
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier PIN_HOVERED_FAVORITE = Identifier.of("litematlist", "textures/gui/pin/hovered_favorite.png");
+//#if MC < 12111
+    private static final ResourceLocation PIN_HOVERED_EMPTY =
+//#endif
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath(
+                    "litematlist", "textures/gui/pin/hovered_empty.png");
 //#elseif MC == 11701
-//$$    private static final Identifier PIN_HOVERED_FAVORITE = new Identifier("litematlist", "textures/gui/pin/hovered_favorite.png");
+            //$$ new ResourceLocation("litematlist", "textures/gui/pin/hovered_empty.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/pin/hovered_empty.png");
+//#endif
+//#if MC < 12111
+    private static final ResourceLocation PIN_HOVERED_FAVORITE =
+//#endif
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath(
+                    "litematlist", "textures/gui/pin/hovered_favorite.png");
+//#elseif MC == 11701
+            //$$ new ResourceLocation("litematlist", "textures/gui/pin/hovered_favorite.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/pin/hovered_favorite.png");
+//#else
+    //$$ private static final Identifier PIN_EMPTY =
+            //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/pin/empty.png");
+    //$$ private static final Identifier PIN_FAVORITE =
+            //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/pin/favorite.png");
+    //$$ private static final Identifier PIN_HOVERED_EMPTY =
+            //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/pin/hovered_empty.png");
+    //$$ private static final Identifier PIN_HOVERED_FAVORITE =
+            //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/pin/hovered_favorite.png");
 //#endif
     private boolean allowPin = MaterialDataStore.persistedAllowPin;
     private int pinBtnX, pinBtnY, pinBtnW;
     private String pinBtnLabel = "";
     private final Set<String> currentPinned = new HashSet<>();
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 展开/折叠图标 ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 灞曞紑/鎶樺彔鍥炬爣 ----
+//#if MC < 12111
+    private static final ResourceLocation EXPAND_NORMAL =
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier EXPAND_NORMAL = Identifier.of("litematlist", "textures/gui/expand/expand_normal.png");
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath(
+                    "litematlist", "textures/gui/expand/expand_normal.png");
 //#elseif MC == 11701
-//$$    private static final Identifier EXPAND_NORMAL = new Identifier("litematlist", "textures/gui/expand/expand_normal.png");
+            //$$ new ResourceLocation("litematlist", "textures/gui/expand/expand_normal.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/expand/expand_normal.png");
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier EXPAND_HOVERED = Identifier.of("litematlist", "textures/gui/expand/expand_hovered.png");
-//#elseif MC == 11701
-//$$    private static final Identifier EXPAND_HOVERED = new Identifier("litematlist", "textures/gui/expand/expand_hovered.png");
+//#if MC < 12111
+    private static final ResourceLocation EXPAND_HOVERED =
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier COLLAPSE_NORMAL = Identifier.of("litematlist", "textures/gui/expand/collapse_normal.png");
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath(
 //#elseif MC == 11701
-//$$    private static final Identifier COLLAPSE_NORMAL = new Identifier("litematlist", "textures/gui/expand/collapse_normal.png");
+            //$$ new ResourceLocation("litematlist", "textures/gui/expand/expand_hovered.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/expand/expand_hovered.png");
+//#else
+    //$$ private static final Identifier EXPAND_NORMAL =
+            //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/expand/expand_normal.png");
+    //$$ private static final Identifier EXPAND_HOVERED =
+            //$$ Identifier.fromNamespaceAndPath(
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier COLLAPSE_HOVERED = Identifier.of("litematlist", "textures/gui/expand/collapse_hovered.png");
-//#elseif MC == 11701
-//$$    private static final Identifier COLLAPSE_HOVERED = new Identifier("litematlist", "textures/gui/expand/collapse_hovered.png");
+//#if MC >= 12101
+                    "litematlist", "textures/gui/expand/expand_hovered.png");
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static final Identifier SEARCH_ICON = Identifier.of("litematlist", "textures/gui/search.png");
+//#if MC < 12111
+    private static final ResourceLocation COLLAPSE_NORMAL =
+//#endif
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath(
 //#elseif MC == 11701
-//$$    private static final Identifier SEARCH_ICON = new Identifier("litematlist", "textures/gui/search.png");
+            //$$ new ResourceLocation("litematlist", "textures/gui/expand/collapse_normal.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/expand/collapse_normal.png");
+//#else
+    //$$ private static final Identifier COLLAPSE_NORMAL =
+            //$$ Identifier.fromNamespaceAndPath(
+//#endif
+//#if MC >= 12101
+                    "litematlist", "textures/gui/expand/collapse_normal.png");
+//#endif
+//#if MC < 12111
+    private static final ResourceLocation COLLAPSE_HOVERED =
+//#endif
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath(
+//#elseif MC == 11701
+            //$$ new ResourceLocation("litematlist", "textures/gui/expand/collapse_hovered.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/expand/collapse_hovered.png");
+//#else
+    //$$ private static final Identifier COLLAPSE_HOVERED =
+            //$$ Identifier.fromNamespaceAndPath(
+//#endif
+//#if MC >= 12101
+                    "litematlist", "textures/gui/expand/collapse_hovered.png");
+//#endif
+//#if MC < 12111
+    private static final ResourceLocation SEARCH_ICON =
+//#endif
+//#if MC >= 12101 && MC < 12111
+            ResourceLocation.fromNamespaceAndPath("litematlist", "textures/gui/search.png");
+//#elseif MC == 11701
+            //$$ new ResourceLocation("litematlist", "textures/gui/search.png");
+//#elseif MC >= 11904 && MC < 12101
+            //$$ ResourceLocation.tryBuild("litematlist", "textures/gui/search.png");
+//#else
+    //$$ private static final Identifier SEARCH_ICON =
+            //$$ Identifier.fromNamespaceAndPath("litematlist", "textures/gui/search.png");
 //#endif
 
     private int colTotalX, colHaveX, colMissX;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private int ignoredBtnX, ignoredBtnY, ignoredBtnW, ignoredBtnH; // 【已忽略】按钮位置
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private int ignoredBtnX, ignoredBtnY, ignoredBtnW, ignoredBtnH;
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 搜索 ----
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private int ignoredBtnX, ignoredBtnY, ignoredBtnW, ignoredBtnH; // 銆愬凡蹇界暐銆戞寜閽綅缃?
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 鎼滅储 ----
-//#endif
     private boolean searchActive = false;
     private String searchText = "";
-    private TextFieldWidget searchField;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private EditBox searchField;
+//#if MC >= 12101 && MC < 260102
     // 程序性 setText 同步期间忽略变更回调（1.21.10 的 setText 回调旧值，会与 searchText 振荡造成无限递归）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // 程序性 setText 同步期间忽略变更回调（setText 回调旧值，会与 searchText 振荡造成无限递归）
+//#elseif MC < 12101
+    //$$ // 程序性 setText 同步期间忽略变更回调（setText 回调旧值，会与 searchText 振荡造成无限递归）
 //#endif
+//#if MC < 260102
     private boolean updatingSearchField = false;
+//#endif
 
     private static final int BTN_IGNORE_W = 52;
     private static final int BTN_REPLACE_W = 52;
@@ -273,127 +295,195 @@ public class ProjectSummaryScreen extends GuiBase {
     private static final int BTN_RIGHT_MARGIN = 12;
     private static final int BTN_GAP = 4;
     private static final int EXPAND_ICON_SIZE = 16;
+
     /** 精确物品名称/ID 的显示宽度上限（超出则截断，悬停显示完整值） */
     private static final int MAX_PROJECT_NAME_WIDTH = 200;
 
     private enum SortMode {
-        NONE(""), TOTAL_DESC("▼"), TOTAL_ASC("▲"),
-        HAVE_DESC("▼"), HAVE_ASC("▲"), MISS_DESC("▼"), MISS_ASC("▲");
+        NONE(""),
+        TOTAL_DESC("▼"),
+        TOTAL_ASC("▲"),
+        HAVE_DESC("▼"),
+        HAVE_ASC("▲"),
+        MISS_DESC("▼"),
+        MISS_ASC("▲");
         final String arrow;
-        SortMode(String arrow) { this.arrow = arrow; }
+
+        SortMode(String arrow) {
+            this.arrow = arrow;
+        }
     }
+
     private SortMode sortMode = SortMode.NONE;
 
     private void initSortMode() {
-        try { sortMode = SortMode.valueOf(MaterialDataStore.persistedProjectSortMode); } catch (Exception e) { sortMode = SortMode.NONE; }
+//#if MC < 260102
+        try {
+            sortMode = SortMode.valueOf(MaterialDataStore.persistedProjectSortMode);
+        } catch (Exception e) {
+            sortMode = SortMode.NONE;
+//#else
+        //$$ if (MaterialDataStore.persistedProjectSortMode != null
+                //$$ && !MaterialDataStore.persistedProjectSortMode.equals("NONE")) {
+            //$$ try {
+                //$$ sortMode = SortMode.valueOf(MaterialDataStore.persistedProjectSortMode);
+            //$$ } catch (IllegalArgumentException e) {
+                //$$ sortMode = SortMode.NONE;
+            //$$ }
+//#endif
+        }
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 内部数据类 ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 鍐呴儴鏁版嵁绫?----
-//#endif
-    private static class SourceEntry {
+    static final class SourceEntry {
         final String listName;
         final int count;
         final Item item;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         final Item originalItem; // 替换前的原始物品，用于精确匹配忽略集
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        final Item originalItem; // 鏇挎崲鍓嶇殑鍘熷鐗╁搧锛岀敤浜庣簿纭尮閰嶅拷鐣ラ泦
+//#else
+        //$$ final Item originalItem;
 //#endif
         final Path filePath;
-        final String key;        // 稳定键：普通=替换后物品ID；精确=精确ID
-        final boolean exact;     // 是否为精确物品来源
+        final String key; // 稳定键：普通=替换后物品ID；精确=精确ID
+        final boolean exact;
         final ItemStack exactStack; // 精确物品堆叠（普通为 null）
-        final String manualKey;  // 手动添加来源的存储键（非手动来源为 null）
-        SourceEntry(String listName, int count, Item item, Item originalItem, Path filePath,
-                    String key, boolean exact, ItemStack exactStack) {
+//#if MC < 260102
+        final String manualKey; // 手动添加来源的存储键（非手动来源为 null）
+//#endif
+
+        SourceEntry(
+                String listName,
+                int count,
+                Item item,
+                Item originalItem,
+                Path filePath,
+                String key,
+                boolean exact,
+                ItemStack exactStack) {
             this(listName, count, item, originalItem, filePath, key, exact, exactStack, null);
         }
-        SourceEntry(String listName, int count, Item item, Item originalItem, Path filePath,
-                    String key, boolean exact, ItemStack exactStack, String manualKey) {
-            this.listName = listName; this.count = count; this.item = item;
-            this.originalItem = originalItem; this.filePath = filePath;
-            this.key = key; this.exact = exact; this.exactStack = exactStack;
+
+        SourceEntry(
+                String listName,
+                int count,
+                Item item,
+                Item originalItem,
+                Path filePath,
+                String key,
+                boolean exact,
+                ItemStack exactStack,
+                String manualKey) {
+            this.listName = listName;
+            this.count = count;
+            this.item = item;
+            this.originalItem = originalItem;
+            this.filePath = filePath;
+            this.key = key;
+            this.exact = exact;
+            this.exactStack = exactStack;
             this.manualKey = manualKey;
+        }
+
+//#if MC >= 260102
+        //$$ final String manualKey;
+//$$
+//#endif
+        void setIgnored(boolean ignored) {
+            if (manualKey != null) {
+                String id = manualKey + "|" + key;
+                if (ignored) MaterialDataStore.manuallyIgnored.add(id);
+                else MaterialDataStore.manuallyIgnored.remove(id);
+            } else if (exact) {
+                Set<String> ids = MaterialDataStore.getExactIgnoredForPath(filePath);
+                if (ignored) ids.add(key);
+                else ids.remove(key);
+            } else {
+                Set<Item> items = MaterialDataStore.getIgnoredForPath(filePath);
+                if (ignored) items.add(item);
+                else items.remove(item);
+                Set<String> raw = MaterialDataStore.rawMaterialIgnored.get(filePath.toString());
+                if (!ignored && raw != null) raw.remove(key);
+            }
         }
     }
 
-    private static class MergedRow {
+    static final class MergedRow {
         final ItemStack itemStack;
-        final String name;       // 稳定显示名：普通=物品名；精确=精确ID
-        final String key;        // 稳定键：普通=物品ID；精确=精确ID
-        final Text displayText;  // 精确物品的带样式显示文本（普通为 null）
+        final String name; // 稳定显示名：普通=物品名；精确=精确ID
+        final String key; // 稳定键：普通=物品ID；精确=精确ID
+        final Component displayText; // 精确物品的带样式显示文本（普通为 null）
         int totalCount;
         final Item item;
-        final boolean exact;     // 是否为精确物品行
+        final boolean exact;
         final ItemStack exactStack; // 精确物品堆叠（普通为 null）
         final List<SourceEntry> sources;
         boolean expanded;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        int category;    // 材料分类（建筑材料/容器数据/实体数据/实体容器数据），取各来源最早分类
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        int category;    // 材料分类，取各来源最早分类
+//#if MC >= 12101
+        int category; // 材料分类（建筑材料/容器数据/实体数据/实体容器数据），取各来源最早分类
+//#else
+        //$$ int category;
 //#endif
 
-        MergedRow(ItemStack itemStack, String name, String key, Text displayText, int totalCount,
-                  Item item, boolean exact, ItemStack exactStack, List<SourceEntry> sources, int category) {
-            this.itemStack = itemStack; this.name = name; this.key = key; this.displayText = displayText;
-            this.totalCount = totalCount; this.item = item; this.exact = exact; this.exactStack = exactStack;
+        MergedRow(
+                ItemStack itemStack,
+                String name,
+                String key,
+                Component displayText,
+                int totalCount,
+                Item item,
+                boolean exact,
+                ItemStack exactStack,
+                List<SourceEntry> sources,
+                int category) {
+            this.itemStack = itemStack;
+            this.name = name;
+            this.key = key;
+            this.displayText = displayText;
+            this.totalCount = totalCount;
+            this.item = item;
+            this.exact = exact;
+            this.exactStack = exactStack;
             this.sources = sources;
             this.category = category;
             this.expanded = false;
         }
-        int getRowHeight() { return ROW_HEIGHT + (expanded ? (int) sources.stream().filter(s -> !isSourceIgnored(s)).count() * ROW_HEIGHT : 0); }
+
+        int getRowHeight() {
+            return ROW_HEIGHT
+                    + (expanded
+                            ? (int) sources.stream().filter(s -> !isSourceIgnored(s)).count()
+                                    * ROW_HEIGHT
+                            : 0);
+        }
 
         boolean isSourceIgnored(SourceEntry src) {
-            if (src.manualKey != null) {
-                return manuallyIgnored.contains(src.manualKey + "|" + src.key);
-            }
-            if (src.filePath == null) {
-                return false; // 项目级「手动添加」来源没有对应文件，不参与忽略
-            }
-            if (src.exact) {
-                // 精确物品：忽略状态按精确ID存放在子列表的精确忽略集合中
-                return MaterialDataStore.getExactIgnoredForPath(src.filePath).contains(src.key);
-            }
-            Set<Item> subIgnored = MaterialDataStore.getIgnoredForPath(src.filePath);
-            if (subIgnored == null) return false;
-            // 检查替换后的物品是否在忽略集中（通过 originalItem 精确匹配）
-            Item checkItem = MaterialDataStore.getReplacement(src.filePath, src.originalItem);
-            return subIgnored.contains(checkItem);
+            if (src.manualKey != null)
+                return MaterialDataStore.manuallyIgnored.contains(src.manualKey + "|" + src.key);
+            return src.exact
+                    ? MaterialDataStore.getExactIgnoredForPath(src.filePath).contains(src.key)
+                    : MaterialDataStore.getIgnoredForPath(src.filePath).contains(src.item);
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        /** 计算非忽略来源的总数 */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        /** 璁＄畻闈炲拷鐣ユ潵婧愮殑鎬绘暟 */
-//#endif
         int getActiveTotal() {
-            return sources.stream().filter(s -> !isSourceIgnored(s)).mapToInt(s -> s.count).sum();
+            return sources.stream()
+                    .filter(s -> !isSourceIgnored(s))
+                    .mapToInt(s -> s.count)
+                    .reduce(0, MaterialAmounts::add);
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        /** 至少有一个来源未被忽略 */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        /** 鑷冲皯鏈変竴涓潵婧愭湭琚拷鐣?*/
-//#endif
         boolean hasActiveSources() {
             return sources.stream().anyMatch(s -> !isSourceIgnored(s));
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        /** 所有来源都被忽略 */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        /** 鎵€鏈夋潵婧愰兘琚拷鐣?*/
-//#endif
         boolean allSourcesIgnored() {
             return sources.stream().allMatch(this::isSourceIgnored);
         }
     }
 
-    public ProjectSummaryScreen(GuiBase parent, String projectName, List<MaterialListScreen.LoadedEntry> projectEntries) {
+    public ProjectSummaryScreen(
+            GuiBase parent,
+            String projectName,
+            List<MaterialListScreen.LoadedEntry> projectEntries) {
         super();
         this.parent = parent;
         this.projectName = projectName;
@@ -402,11 +492,6 @@ public class ProjectSummaryScreen extends GuiBase {
         initSortMode();
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    // ---- 计算考虑展开行的位置 ----
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    // ---- 璁＄畻鑰冭檻灞曞紑琛岀殑浣嶇疆 ----
-//#endif
     private int getRowY(int displayIndex) {
         List<MergedRow> display = getSortedRows();
         int y = LIST_TOP;
@@ -429,46 +514,72 @@ public class ProjectSummaryScreen extends GuiBase {
         super.initGui();
         this.visibleRows = (this.height - 100) / ROW_HEIGHT;
 
-        if (!loaded) { loadMergedMaterials(); loaded = true; }
+        if (!loaded) {
+            loadMergedMaterials();
+            loaded = true;
+        }
         calculateColumnPositions();
 
         int buttonY = this.height - 38;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 左下角【添加物品】按钮
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 左下角【添加物品】按钮
-//#endif
+
         String addItemLabel = I18n.tr("litematlist.button.add_item");
-        int addItemW = Math.max(80, this.textRenderer.getWidth(addItemLabel) + 16);
+        int addItemW = Math.max(80, this.font.width(addItemLabel) + 16);
         ButtonGeneric addItemBtn = new ButtonGeneric(20, buttonY, addItemW, 20, addItemLabel);
         addItemBtn.setRenderDefaultBackground(true);
-        this.addButton(addItemBtn, (IButtonActionListener) (btn, mb) ->
-                MinecraftClient.getInstance().setScreen(new com.litematlist.preview.FillBlockPickerScreen(
-                        this, this::onBlockPicked, true)));
+        this.addButton(
+                addItemBtn,
+                (IButtonActionListener)
+                        (btn, mb) ->
+                                Minecraft.getInstance()
+//#if MC < 260102
+                                        .setScreen(
+//#else
+                                        //$$ .setScreenAndShow(
+//#endif
+                                                new FillBlockPickerScreen(
+                                                        this, this::onBlockPicked, true)));
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 260102
         // 【刷新列表】按钮（原左下方位置的水平镜像）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 【刷新列表】按钮（原左下方位置的水平镜像）
 //#endif
         String refreshLabel = I18n.tr("litematlist.button.refresh_list");
-        int refreshW = Math.max(80, this.textRenderer.getWidth(refreshLabel) + 16);
-        ButtonGeneric refreshBtn = new ButtonGeneric(this.width - 20 - refreshW, buttonY, refreshW, 20, refreshLabel);
+        int refreshW = Math.max(80, this.font.width(refreshLabel) + 16);
+        ButtonGeneric refreshBtn =
+                new ButtonGeneric(this.width - 20 - refreshW, buttonY, refreshW, 20, refreshLabel);
         refreshBtn.setRenderDefaultBackground(true);
-        this.addButton(refreshBtn, (IButtonActionListener) (btn, mb) -> { loaded = false; initGui(); });
+        this.addButton(
+                refreshBtn,
+                (IButtonActionListener)
+                        (btn, mb) -> {
+                            loaded = false;
+                            initGui();
+                        });
 
-        ButtonGeneric backButton = new ButtonGeneric(this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
+        ButtonGeneric backButton =
+                new ButtonGeneric(
+                        this.width / 2 - 60, buttonY, 120, 20, I18n.tr("litematlist.button.back"));
         backButton.setRenderDefaultBackground(true);
-        this.addButton(backButton, (IButtonActionListener) (btn, mb) -> MinecraftClient.getInstance().setScreen(parent));
-        if (com.litematlist.stocking.StockingManager.hasBindingForProject(projectName, projectEntries)) {
+        this.addButton(
+                backButton,
+//#if MC < 260102
+                (IButtonActionListener) (btn, mb) -> Minecraft.getInstance().setScreen(parent));
+//#else
+                //$$ (IButtonActionListener)
+                        //$$ (btn, mb) -> Minecraft.getInstance().setScreenAndShow(parent));
+//#endif
+        if (StockingManager.hasBindingForProject(projectName, projectEntries)) {
             String unbindLabel = I18n.tr("litematlist.button.cancel_stocking");
-            int unbindW = Math.max(90, this.textRenderer.getWidth(unbindLabel) + 16);
-            ButtonGeneric unbindBtn = new ButtonGeneric(this.width / 2 + 65, buttonY, unbindW, 20, unbindLabel);
+            int unbindW = Math.max(90, this.font.width(unbindLabel) + 16);
+            ButtonGeneric unbindBtn =
+                    new ButtonGeneric(this.width / 2 + 65, buttonY, unbindW, 20, unbindLabel);
             unbindBtn.setRenderDefaultBackground(true);
-            this.addButton(unbindBtn, (IButtonActionListener) (btn, mb) -> {
-                com.litematlist.stocking.StockingManager.unbindForProject(projectName, projectEntries);
-                initGui();
-            });
+            this.addButton(
+                    unbindBtn,
+                    (IButtonActionListener)
+                            (btn, mb) -> {
+                                StockingManager.unbindForProject(projectName, projectEntries);
+                                initGui();
+                            });
         }
 
         boolean isEmpty = projectEntries.isEmpty();
@@ -477,86 +588,127 @@ public class ProjectSummaryScreen extends GuiBase {
         for (MergedRow row : rows) {
             if (row.sources.stream().anyMatch(row::isSourceIgnored)) ignoredCount++;
         }
-        String ignoredLabel = ignoredCount > 0 ? I18n.tr("litematlist.button.ignored_count", ignoredCount) : I18n.tr("litematlist.button.ignored");
-        int ignoredBtnW = Math.max(60, this.textRenderer.getWidth(ignoredLabel) + 16);
+        String ignoredLabel =
+                ignoredCount > 0
+                        ? I18n.tr("litematlist.button.ignored_count", ignoredCount)
+                        : I18n.tr("litematlist.button.ignored");
+        int ignoredBtnW = Math.max(60, this.font.width(ignoredLabel) + 16);
 
-        String hideLabel = hideNoMissing ? I18n.tr("litematlist.button.hide_no_missing_on") : I18n.tr("litematlist.button.hide_no_missing_off");
-        int hideBtnW = Math.max(60, this.textRenderer.getWidth(hideLabel) + 16);
-        this.hideBtnX = 20; this.hideBtnY = 20; this.hideBtnW = hideBtnW; this.hideBtnLabel = hideLabel;
+        String hideLabel =
+                hideNoMissing
+                        ? I18n.tr("litematlist.button.hide_no_missing_on")
+                        : I18n.tr("litematlist.button.hide_no_missing_off");
+        int hideBtnW = Math.max(60, this.font.width(hideLabel) + 16);
+        this.hideBtnX = 20;
+        this.hideBtnY = 20;
+        this.hideBtnW = hideBtnW;
+        this.hideBtnLabel = hideLabel;
         ButtonGeneric hideBtn = new ButtonGeneric(hideBtnX, hideBtnY, hideBtnW, 20, "");
         hideBtn.setRenderDefaultBackground(true);
         if (isEmpty) hideBtn.setEnabled(false);
-        this.addButton(hideBtn, (IButtonActionListener) (b, mb) -> { hideNoMissing = !hideNoMissing; MaterialDataStore.persistedHideNoMissing = hideNoMissing; MaterialDataStore.savePersistence(); initGui(); });
+        this.addButton(
+                hideBtn,
+                (IButtonActionListener)
+                        (b, mb) -> {
+                            hideNoMissing = !hideNoMissing;
+                            MaterialDataStore.persistedHideNoMissing = hideNoMissing;
+                            MaterialDataStore.savePersistence();
+                            initGui();
+                        });
 
-        String pinLabel = allowPin ? I18n.tr("litematlist.button.allow_pin_on") : I18n.tr("litematlist.button.allow_pin_off");
-        int pinBtnW = Math.max(60, this.textRenderer.getWidth(pinLabel) + 16);
-        this.pinBtnX = hideBtnX + hideBtnW + 4; this.pinBtnY = 20; this.pinBtnW = pinBtnW; this.pinBtnLabel = pinLabel;
+        String pinLabel =
+                allowPin
+                        ? I18n.tr("litematlist.button.allow_pin_on")
+                        : I18n.tr("litematlist.button.allow_pin_off");
+        int pinBtnW = Math.max(60, this.font.width(pinLabel) + 16);
+        this.pinBtnX = hideBtnX + hideBtnW + 4;
+        this.pinBtnY = 20;
+        this.pinBtnW = pinBtnW;
+        this.pinBtnLabel = pinLabel;
         ButtonGeneric pinBtn = new ButtonGeneric(pinBtnX, pinBtnY, pinBtnW, 20, "");
         pinBtn.setRenderDefaultBackground(true);
         if (isEmpty) pinBtn.setEnabled(false);
-        this.addButton(pinBtn, (IButtonActionListener) (b, mb) -> { allowPin = !allowPin; MaterialDataStore.persistedAllowPin = allowPin; MaterialDataStore.savePersistence(); initGui(); });
+        this.addButton(
+                pinBtn,
+                (IButtonActionListener)
+                        (b, mb) -> {
+                            allowPin = !allowPin;
+                            MaterialDataStore.persistedAllowPin = allowPin;
+                            MaterialDataStore.savePersistence();
+                            initGui();
+                        });
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 导出按钮
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 瀵煎嚭鎸夐挳
-//#endif
         int exportBtnX = pinBtnX + pinBtnW + 4;
-        ButtonGeneric exportTxtBtn = new ButtonGeneric(exportBtnX, 20, 70, 20, I18n.tr("litematlist.button.export_txt"));
+        ButtonGeneric exportTxtBtn =
+                new ButtonGeneric(exportBtnX, 20, 70, 20, I18n.tr("litematlist.button.export_txt"));
         exportTxtBtn.setRenderDefaultBackground(true);
         if (isEmpty) exportTxtBtn.setEnabled(false);
         this.addButton(exportTxtBtn, (IButtonActionListener) (b, mb) -> exportMaterials("txt"));
 
-        ButtonGeneric exportJsonBtn = new ButtonGeneric(exportBtnX + 74, 20, 70, 20, I18n.tr("litematlist.button.export_json"));
+        ButtonGeneric exportJsonBtn =
+                new ButtonGeneric(
+                        exportBtnX + 74, 20, 70, 20, I18n.tr("litematlist.button.export_json"));
         exportJsonBtn.setRenderDefaultBackground(true);
         if (isEmpty) exportJsonBtn.setEnabled(false);
         this.addButton(exportJsonBtn, (IButtonActionListener) (b, mb) -> exportMaterials("json"));
 
-        ButtonGeneric exportCsvBtn = new ButtonGeneric(exportBtnX + 148, 20, 70, 20, I18n.tr("litematlist.button.export_csv"));
+        ButtonGeneric exportCsvBtn =
+                new ButtonGeneric(
+                        exportBtnX + 148, 20, 70, 20, I18n.tr("litematlist.button.export_csv"));
         exportCsvBtn.setRenderDefaultBackground(true);
         if (isEmpty) exportCsvBtn.setEnabled(false);
         this.addButton(exportCsvBtn, (IButtonActionListener) (b, mb) -> exportMaterials("csv"));
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         // 搜索框（与 render 中绘制的搜索框位置一致：图标右侧 18px）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 鎼滅储妗?
 //#endif
         int searchIconX = (allowPin ? 53 : 35) - 20;
         if (searchField == null) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            this.searchField = new TextFieldWidget(this.textRenderer, searchIconX + 18, HEADER_Y, 80, 14, Text.empty());
-//#elseif MC == 11701
-//$$            this.searchField = new TextFieldWidget(this.textRenderer, searchIconX + 18, HEADER_Y, 80, 14, LiteralText.EMPTY);
+            this.searchField =
+//#if MC >= 11904
+                    new EditBox(this.font, searchIconX + 18, HEADER_Y, 80, 14, Component.empty());
+//#else
+                    //$$ new EditBox(this.font, searchIconX + 18, HEADER_Y, 80, 14, TextComponent.EMPTY);
 //#endif
             this.searchField.setMaxLength(50);
-            this.searchField.setDrawsBackground(false);
-            this.searchField.setText(searchText);
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            this.searchField.setBordered(false);
+            this.searchField.setValue(searchText);
+//#if MC >= 12101 && MC < 260102
             // 文本变化统一回调：覆盖输入/粘贴/IME 提交等所有路径
 //#endif
-            this.searchField.setChangedListener(this::onSearchChanged);
-            this.addSelectableChild(this.searchField);
+            this.searchField.setResponder(this::onSearchChanged);
+//#if MC < 260102
+            this.addWidget(this.searchField);
+//#else
+            //$$ this.addRenderableWidget(this.searchField);
+//#endif
         } else {
             this.searchField.setX(searchIconX + 18);
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
             this.searchField.setY(HEADER_Y);
-//#elseif MC == 11701
-//$$            this.searchField.y = HEADER_Y;
+//#else
+            //$$ this.searchField.y = HEADER_Y;
 //#endif
-            if (!this.searchField.getText().equals(searchText)) {
+            if (!this.searchField.getValue().equals(searchText)) {
+//#if MC < 260102
                 // 同步期间忽略 setText 触发的变更回调，防止回调旧值与 searchText 振荡造成无限递归
                 this.updatingSearchField = true;
                 try {
-                    this.searchField.setText(searchText);
+                    this.searchField.setValue(searchText);
                 } finally {
                     this.updatingSearchField = false;
                 }
             }
-            this.addSelectableChild(this.searchField);
+            this.addWidget(this.searchField);
+//#else
+                //$$ this.searchField.setValue(searchText); // 相同文本不调用，防止触发 responder → initGui 无限递归
+            //$$ }
+            //$$ this.addRenderableWidget(this.searchField);
+//#endif
         }
 
-        ButtonGeneric ignoredBtn = new ButtonGeneric(this.width - ignoredBtnW - 12, 10, ignoredBtnW, 20, ignoredLabel);
+        ButtonGeneric ignoredBtn =
+                new ButtonGeneric(this.width - ignoredBtnW - 12, 10, ignoredBtnW, 20, ignoredLabel);
         ignoredBtn.setRenderDefaultBackground(true);
         if (isEmpty) ignoredBtn.setEnabled(false);
         this.ignoredBtnX = this.width - ignoredBtnW - 12;
@@ -569,23 +721,31 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     private void openIgnoredScreen() {
-        Map<String, Integer> ignoredTotals = new HashMap<>();
-        Set<String> allIgnoredKeys = new HashSet<>();
-        for (MergedRow row : rows) {
-            boolean anyIgnored = row.sources.stream().anyMatch(row::isSourceIgnored);
-            if (anyIgnored) {
-                allIgnoredKeys.add(row.key);
-                ignoredTotals.put(row.key, row.totalCount);
-            }
+        loaded = false;
+//#if MC < 260102
+        Minecraft.getInstance().setScreen(new ProjectIgnoredItemsScreen(this, projectName, rows));
+//#else
+        //$$ Minecraft.getInstance()
+                //$$ .setScreenAndShow(new ProjectIgnoredItemsScreen(this, projectName, rows));
+//#endif
+    }
+
+    List<MergedRow> mergedRows() {
+        if (!loaded) {
+            loadMergedMaterials();
+            loaded = true;
         }
-        loaded = false; // 返回时重新加载
-        MinecraftClient.getInstance().setScreen(
-                new ProjectIgnoredItemsScreen(this, projectName, allIgnoredKeys, ignoredTotals, projectEntries));
+        return rows;
     }
 
     private void exportMaterials(String format) {
         try {
-            Path dir = MinecraftClient.getInstance().runDirectory.toPath().resolve("litematlist").resolve("project");
+            Path dir =
+                    Minecraft.getInstance()
+                            .gameDirectory
+                            .toPath()
+                            .resolve("litematlist")
+                            .resolve("project");
             Files.createDirectories(dir);
             String dateStr = new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date());
             String fileName = "material_list_" + dateStr + "." + format;
@@ -595,12 +755,13 @@ public class ProjectSummaryScreen extends GuiBase {
             for (MergedRow row : rows) {
                 if (currentIgnored.contains(row.key)) continue;
                 int have = getPlayerItemCount(row);
-                exportRows.add(new MaterialListExporter.Row(
-                        row.key,
-                        row.name != null ? row.name : "",
-                        row.totalCount,
-                        Math.max(0, row.totalCount - have),
-                        Math.min(have, row.totalCount)));
+                exportRows.add(
+                        new MaterialListExporter.Row(
+                                row.key,
+                                row.name != null ? row.name : "",
+                                row.totalCount,
+                                Math.max(0, row.totalCount - have),
+                                Math.min(have, row.totalCount)));
             }
             String title = "项目'" + projectName + "'材料列表";
             if ("txt".equals(format)) {
@@ -610,33 +771,43 @@ public class ProjectSummaryScreen extends GuiBase {
             } else {
                 MaterialListExporter.writeCsv(filePath, exportRows);
             }
-            LitematListMod.LOGGER.info("已导出材料列表: {}", filePath);
 
-            // 聊天栏提示
-            MinecraftClient client = MinecraftClient.getInstance();
+            Minecraft client = Minecraft.getInstance();
             if (client.player != null) {
                 String fmt = format.toUpperCase();
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                Text link = Text.literal(fileName)
+                Component link =
+//#if MC >= 11904
+                        Component.literal(fileName)
+//#else
+                        //$$ new TextComponent(fileName)
+//#endif
+                                .withStyle(
+                                        style ->
+                                                style.withClickEvent(
+//#if MC >= 12108
+                                                                new ClickEvent.OpenFile(
+//#else
+                                                                //$$ new ClickEvent(
+                                                                        //$$ ClickEvent.Action.OPEN_FILE,
+//#endif
+                                                                        filePath.toString()))
+                                                        .withUnderlined(true)
+                                                        .withColor(0x55FFFF));
+//#if MC < 12101
+                //$$ Component msg =
+//#endif
+//#if MC >= 12101
+                Component msg = Component.literal("§a材料列表已导出为" + fmt + ": ").append(link);
 //#elseif MC == 11701
-//$$                Text link = new LiteralText(fileName)
+                        //$$ new TranslatableComponent("litematlist.message.exported", fmt).append(link);
+//#else
+                        //$$ Component.translatable("litematlist.message.exported", fmt).append(link);
 //#endif
-                        .styled(style -> style
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                                .withClickEvent(new ClickEvent.OpenFile(filePath.toString()))
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, filePath.toString()))
+//#if MC < 260102
+                client.player.displayClientMessage(msg, false);
+//#else
+                //$$ client.player.sendSystemMessage(msg);
 //#endif
-                                .withUnderline(true)
-                                .withColor(0x55FFFF));
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                Text msg = Text.literal("§a材料列表已导出为" + fmt + ": ").append(link);
-//#elseif MC == 11701
-//$$                Text msg = new TranslatableText("litematlist.message.exported", fmt).append(link);
-//#elseif MC == 11904 || MC == 12001
-//$$                Text msg = Text.translatable("litematlist.message.exported", fmt).append(link);
-//#endif
-                client.player.sendMessage(msg, false);
             }
         } catch (Exception e) {
             LitematListMod.LOGGER.error("导出失败", e);
@@ -647,80 +818,100 @@ public class ProjectSummaryScreen extends GuiBase {
      * 绘制悬停提示：内容过长触及屏幕边界时自动换行，避免超出屏幕。
      * 按鼠标位置取较宽一侧的可用宽度，逐字符折行后以多行提示绘制。
      */
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private void drawWrappedTooltip(DrawContext drawContext, String text, int mouseX, int mouseY) {
-//#elseif MC == 11701 || MC == 11904
-//$$    private void drawWrappedTooltip(MatrixStack matrices, String text, int mouseX, int mouseY) {
+//#if MC >= 12001 && MC < 260102
+    private void drawWrappedTooltip(GuiGraphics drawContext, String text, int mouseX, int mouseY) {
+//#elseif MC < 12001
+    //$$ private void drawWrappedTooltip(PoseStack matrices, String text, int mouseX, int mouseY) {
+//#else
+    //$$ private void drawWrappedTooltip(GuiContext ctx, String text, int mouseX, int mouseY) {
 //#endif
         if (text == null || text.isEmpty()) {
             return;
         }
         int available = (mouseX > this.width / 2) ? mouseX - 12 : this.width - mouseX - 12;
         available = Math.max(80, Math.min(available, this.width - 24));
-        List<Text> lines = new ArrayList<>();
+        List<Component> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             line.append(c);
-            if (this.textRenderer.getWidth(line.toString()) > available && line.length() > 1) {
+            if (this.font.width(line.toString()) > available && line.length() > 1) {
                 line.setLength(line.length() - 1);
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                lines.add(Text.literal(line.toString()));
-//#elseif MC == 11701
-//$$                lines.add(new LiteralText(line.toString()));
+//#if MC >= 11904
+                lines.add(Component.literal(line.toString()));
+//#else
+                //$$ lines.add(new TextComponent(line.toString()));
 //#endif
                 line.setLength(0);
                 line.append(c);
             }
         }
         if (line.length() > 0) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            lines.add(Text.literal(line.toString()));
-//#elseif MC == 11701
-//$$            lines.add(new LiteralText(line.toString()));
+//#if MC >= 11904
+            lines.add(Component.literal(line.toString()));
+//#else
+            //$$ lines.add(new TextComponent(line.toString()));
 //#endif
         }
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawTooltip(this.textRenderer, lines, mouseX, mouseY);
-//#elseif MC == 11701 || MC == 11904
-//$$        this.renderTooltip(matrices, lines, mouseX, mouseY);
+//#if MC >= 12108 && MC < 260102
+        drawContext.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
+//#elseif MC < 12001
+        //$$ this.renderComponentTooltip(matrices, lines, mouseX, mouseY);
+//#elseif MC >= 12001 && MC < 12108
+        //$$ drawContext.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+//#else
+        //$$ ctx.renderTooltip(this.font, lines, mouseX, mouseY);
 //#endif
     }
 
     /** 来源是否来自玩家导入的材料列表文件（txt/json/csv） */
     private static boolean isImportedSource(SourceEntry src) {
-        return isImportedPath(src.filePath);
-    }
-
-    /** 路径是否为玩家导入的材料列表文件（txt/json/csv） */
-    private static boolean isImportedPath(Path path) {
-        if (path == null) {
-            return false;
-        }
-        String name = path.getFileName().toString().toLowerCase();
+        if (src.filePath == null) return false;
+        String name = src.filePath.getFileName().toString().toLowerCase(Locale.ROOT);
         return name.endsWith(".txt") || name.endsWith(".json") || name.endsWith(".csv");
     }
 
-    /** 修改数量使用的稳定物品键（与【查看材料列表】一致：精确物品用精确ID，普通物品用原始物品ID） */
-    private static String sourceCountKey(SourceEntry src) {
-        return src.exact ? "exact:" + src.key : originalItemKey(src.originalItem);
-    }
-
-    /** 原始物品的注册ID（用于读取玩家修改过的来源数量） */
-    private static String originalItemKey(Item item) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        return Registries.ITEM.getId(item).toString();
-//#elseif MC == 11701
-//$$        return Registry.ITEM.getId(item).toString();
+    private void editSource(MergedRow row, SourceEntry src) {
+        Minecraft.getInstance()
+//#if MC < 260102
+                .setScreen(
+//#else
+                //$$ .setScreenAndShow(
 //#endif
+                        new MaterialAmountInputScreen(
+                                this,
+                                new ItemStack(row.item),
+                                row.name,
+                                src.count,
+                                0,
+                                count -> {
+                                    // 多来源逐项修改后，旧的项目总量不能再遮住新数量。
+                                    Map<String, Integer> overrides =
+                                            MaterialDataStore.materialCountOverrides.get(
+                                                    "project:" + projectName);
+                                    if (overrides != null) overrides.remove(row.key);
+                                    if (src.manualKey != null) {
+                                        MaterialDataStore.setManualMaterialCount(
+                                                src.manualKey, src.key, count);
+                                    } else {
+                                        String id =
+                                                src.exact
+                                                        ? "exact:" + src.key
+                                                        : itemKey(src.originalItem);
+                                        MaterialDataStore.setMaterialCountOverride(
+                                                src.filePath.toString(), id, count);
+                                    }
+                                    loaded = false;
+                                    MaterialListHudRenderer.forceRefreshHud();
+                                }));
     }
 
-    /** 应用玩家修改过的项目总计数量 */
     private void applyMaterialCountOverride(MergedRow row) {
         if (!Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
             return;
         }
-        Integer override = MaterialDataStore.getMaterialCountOverride("project:" + projectName, row.key);
+        Integer override =
+                MaterialDataStore.getMaterialCountOverride("project:" + projectName, row.key);
         if (override != null) {
             row.totalCount = Math.max(0, override);
         }
@@ -729,170 +920,218 @@ public class ProjectSummaryScreen extends GuiBase {
     private void loadMergedMaterials() {
         rows.clear();
         Map<String, List<SourceEntry>> sourceMap = new LinkedHashMap<>();
-        Map<String, String> itemNames = new HashMap<>();      // 普通键 → 物品显示名
-        Map<String, Item> rowItems = new HashMap<>();         // 稳定键 → 基础物品
-        Map<String, ItemStack> exactStacks = new HashMap<>(); // 精确键 → 精确堆叠
-        Map<String, Text> exactTexts = new HashMap<>();       // 精确键 → 带样式显示文本
-        Set<String> exactKeys = new HashSet<>();              // 精确键集合
-        Map<String, Integer> keyCategory = new HashMap<>();   // 稳定键 → 材料分类（取最早分类）
+        Map<String, String> itemNames = new HashMap<>();
+        Map<String, Item> rowItems = new HashMap<>();
+        Map<String, ItemStack> exactStacks = new HashMap<>();
+        Map<String, Component> exactTexts = new HashMap<>();
+        Set<String> exactKeys = new HashSet<>();
+        Map<String, Integer> keyCategory = new HashMap<>(); // 稳定键 → 材料分类（取最早分类）
 
         for (MaterialListScreen.LoadedEntry entry : projectEntries) {
             Path filePath = entry.filePath();
             if (filePath == null && !entry.manualList) continue;
+//#if MC >= 260102
+            //$$ String listKey = filePath != null ? filePath.toString() : "manual:" + entry.name();
+//#endif
             String listName = entry.name();
             if (MaterialListScreen.isTxtEntry(entry)) listName += "（txt）";
             else if (MaterialListScreen.isJsonEntry(entry)) listName += "（JSON）";
+//#if MC < 260102
             String listKey = filePath != null ? filePath.toString() : "manual:" + entry.name();
+//#endif
 
             try {
-                List<LitematicReader.MaterialEntry> entries;
-                if (filePath == null) {
-                    entries = java.util.Collections.emptyList();
-                } else if (MaterialDataStore.getImportedMaterials().containsKey(filePath)) {
-                    entries = MaterialDataStore.getImportedMaterials().get(filePath);
-                } else if (filePath.toString().toLowerCase().endsWith(".txt") || filePath.toString().toLowerCase().endsWith(".json") || filePath.toString().toLowerCase().endsWith(".csv")) {
-                    MaterialListImporter.ImportResult result = MaterialListImporter.importFromFile(filePath);
-                    if (result != null) { entries = result.materials(); MaterialDataStore.cacheMaterialList(filePath, entries); }
-                    else continue;
-                } else {
-                    entries = LitematicReader.loadMaterialList(filePath);
-                }
-                for (LitematicReader.MaterialEntry me : entries) {
-                    if (me.isExact()) {
-                        // 精确物品（带非默认组件的特殊物品）：按精确ID独立成行，保留精确信息不塌缩进基础物品
-                        String key = me.blockName();
-                        ItemStack exactStack = me.toItemStack();
-                        int exactCount = me.totalCount();
-                        if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue() && isImportedPath(filePath)) {
-                            Integer ov = MaterialDataStore.getMaterialCountOverride(filePath.toString(), "exact:" + key);
-                            if (ov != null) exactCount = Math.max(0, ov);
-                        }
-                        sourceMap.computeIfAbsent(key, k -> new ArrayList<>())
-                                .add(new SourceEntry(listName, exactCount, me.item(), me.item(), filePath, key, true, exactStack));
-                        exactKeys.add(key);
-                        keyCategory.merge(key, me.category(), Math::min);
-                        rowItems.putIfAbsent(key, me.item());
-                        exactStacks.putIfAbsent(key, exactStack);
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        exactTexts.putIfAbsent(key, exactStack.getFormattedName());
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101
-//$$                        exactTexts.putIfAbsent(key, exactStack.getName());
-//#endif
-                        continue;
-                    }
-                    Item originalItem = me.item();
-                    Item item = MaterialDataStore.getReplacement(filePath, originalItem);
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    String key = Registries.ITEM.getId(item).toString();
-//#elseif MC == 11701
-//$$                    String key = Registry.ITEM.getId(item).toString();
-//#endif
-                    keyCategory.merge(key, me.category(), Math::min);
-                    int sourceCount = me.totalCount();
-                    if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue() && isImportedPath(filePath)) {
-                        Integer ov = MaterialDataStore.getMaterialCountOverride(
-                                filePath.toString(), originalItemKey(originalItem));
-                        if (ov != null) sourceCount = Math.max(0, ov);
-                    }
-                    sourceMap.computeIfAbsent(key, k -> new ArrayList<>())
-                            .add(new SourceEntry(listName, sourceCount, item, originalItem, filePath, key, false, null));
-                    itemNames.putIfAbsent(key, item.getName().getString());
+                for (LitematicReader.MaterialEntry me : UploadedMaterials.fileRows(filePath)) {
+                    int count = UploadedMaterials.sourceCount(entry, me);
+                    Item item =
+                            me.isExact()
+                                    ? UploadedMaterials.exactReplacement(filePath, me.blockName())
+                                    : MaterialDataStore.getReplacement(filePath, me.item());
+                    boolean keepExact = me.isExact() && item == null;
+                    if (keepExact) item = me.item();
+                    if (item == null || item == Items.AIR) continue;
+                    String key = keepExact ? me.blockName() : itemKey(item);
+                    String sourceKey = me.isExact() ? me.blockName() : key;
+                    ItemStack exactStack = keepExact ? me.toItemStack() : null;
+                    sourceMap
+                            .computeIfAbsent(key, k -> new ArrayList<>())
+                            .add(
+                                    new SourceEntry(
+                                            listName,
+                                            count,
+                                            item,
+                                            me.item(),
+                                            filePath,
+                                            sourceKey,
+                                            me.isExact(),
+                                            exactStack));
                     rowItems.putIfAbsent(key, item);
+                    keyCategory.merge(key, me.category(), Math::min);
+                    if (keepExact) {
+                        exactKeys.add(key);
+                        exactStacks.putIfAbsent(key, exactStack);
+//#if MC >= 12104
+                        exactTexts.putIfAbsent(key, exactStack.getStyledHoverName());
+                    } else {
+//#else
+                        //$$ exactTexts.putIfAbsent(key, exactStack.getHoverName());
+                    //$$ } else {
+                        //$$ itemNames.putIfAbsent(key, item.getDescription().getString());
+//#endif
+//#if MC >= 12104 && MC < 260102
+                        itemNames.putIfAbsent(key, item.getName().getString());
+//#elseif MC >= 260102
+                        //$$ itemNames.putIfAbsent(key, item.getName(new ItemStack(item)).getString());
+//#endif
+                    }
                 }
-                // 该列表玩家手动添加的物品：作为独立来源参与折叠
-                addManualSources(sourceMap, itemNames, rowItems, keyCategory, listKey,
+                addManualSources(
+                        sourceMap,
+                        itemNames,
+                        rowItems,
+                        keyCategory,
+                        listKey,
+//#if MC < 260102
                         I18n.tr("litematlist.label.manual_source") + " · " + entry.name());
+//#else
+                        //$$ I18n.tr("litematlist.label.manual_source") + " - " + entry.name());
+//#endif
             } catch (Exception e) {
                 LitematListMod.LOGGER.error("合并材料列表失败: {}", filePath, e);
             }
         }
 
-        // 项目级手动添加的物品
-        addManualSources(sourceMap, itemNames, rowItems, keyCategory,
-                "project:" + projectName, I18n.tr("litematlist.label.manual_source"));
+        addManualSources(
+                sourceMap,
+                itemNames,
+                rowItems,
+                keyCategory,
+                "project:" + projectName,
+                I18n.tr("litematlist.label.manual_source"));
 
         currentIgnored.clear();
         currentPinned.clear();
         for (MaterialListScreen.LoadedEntry entry : projectEntries) {
             Path fp = entry.filePath();
             if (fp == null) continue;
+//#if MC < 260102
             for (Item it : MaterialDataStore.getPinnedForPath(fp)) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                Identifier id = Registries.ITEM.getId(it);
-//#elseif MC == 11701
-//$$                Identifier id = Registry.ITEM.getId(it);
 //#endif
+//#if MC >= 11904 && MC < 12111
+                ResourceLocation id = BuiltInRegistries.ITEM.getKey(it);
+//#elseif MC == 11701
+                //$$ ResourceLocation id = Registry.ITEM.getKey(it);
+//#elseif MC == 12111
+                //$$ Identifier id = BuiltInRegistries.ITEM.getKey(it);
+//#endif
+//#if MC < 260102
                 if (id != null) currentPinned.add(id.toString());
+//#else
+            //$$ Set<Item> subPinned = MaterialDataStore.getPinnedForPath(fp);
+            //$$ if (subPinned != null) {
+                //$$ for (Item it : subPinned) {
+                    //$$ Identifier id = BuiltInRegistries.ITEM.getKey(it);
+                    //$$ if (id != null) currentPinned.add(id.toString());
+                //$$ }
+//#endif
             }
             currentPinned.addAll(MaterialDataStore.getExactPinnedForPath(fp));
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 保存展开状态
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 淇濆瓨灞曞紑鐘舵€?
-//#endif
         Set<String> savedExpanded = new HashSet<>(expandedItems);
         expandedItems.clear();
 
         for (var entry : sourceMap.entrySet()) {
             String key = entry.getKey();
             List<SourceEntry> sources = entry.getValue();
-            int total = sources.stream().mapToInt(s -> s.count).sum();
+            int total = sources.stream().mapToInt(s -> s.count).reduce(0, MaterialAmounts::add);
             MergedRow mr;
             if (exactKeys.contains(key)) {
                 ItemStack exactStack = exactStacks.get(key);
                 Item baseItem = rowItems.get(key);
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                ItemStack icon = exactStack != null ? exactStack.copyWithCount(total) : new ItemStack(baseItem, total);
+//#if MC >= 11904
+                ItemStack icon =
+                        exactStack != null
+                                ? exactStack.copyWithCount(total)
+                                : new ItemStack(baseItem, total);
+//#else
+                //$$ ItemStack icon;
+                //$$ if (exactStack != null) {
+                    //$$ icon = exactStack.copy();
+                    //$$ icon.setCount(total);
+                //$$ } else {
+                    //$$ icon = new ItemStack(baseItem, total);
+                //$$ }
 //#endif
-//#if MC == 11701
-//$$                ItemStack icon;
-//#endif
-//#if MC == 11701
-//$$                if (exactStack != null) { icon = exactStack.copy(); icon.setCount(total); }
-//#endif
-//#if MC == 11701
-//$$                else { icon = new ItemStack(baseItem, total); }
-//#endif
-                mr = new MergedRow(icon, key, key, exactTexts.get(key), total, baseItem, true, exactStack, sources,
-                        keyCategory.getOrDefault(key, LitematicReader.MaterialEntry.CATEGORY_BUILDING));
+                mr =
+                        new MergedRow(
+                                icon,
+                                key,
+                                key,
+                                exactTexts.get(key),
+                                total,
+                                baseItem,
+                                true,
+                                exactStack,
+                                sources,
+                                keyCategory.getOrDefault(
+                                        key, LitematicReader.MaterialEntry.CATEGORY_BUILDING));
             } else {
                 Item item = rowItems.get(key);
-                mr = new MergedRow(new ItemStack(item, total), itemNames.get(key), key, null, total, item, false, null, sources,
-                        keyCategory.getOrDefault(key, LitematicReader.MaterialEntry.CATEGORY_BUILDING));
+                mr =
+                        new MergedRow(
+                                new ItemStack(item, total),
+                                itemNames.get(key),
+                                key,
+                                null,
+                                total,
+                                item,
+                                false,
+                                null,
+                                sources,
+                                keyCategory.getOrDefault(
+                                        key, LitematicReader.MaterialEntry.CATEGORY_BUILDING));
             }
-            if (savedExpanded.contains(key) && sources.size() > 1) { mr.expanded = true; expandedItems.add(key); }
+            if (savedExpanded.contains(key) && sources.size() > 1) {
+                mr.expanded = true;
+                expandedItems.add(key);
+            }
             rows.add(mr);
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         // 只有所有来源都被忽略的才加入 currentIgnored
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 鍙湁鎵€鏈夋潵婧愰兘琚拷鐣ョ殑鎵嶅姞鍏?currentIgnored
 //#endif
         for (MergedRow row : rows) {
             if (row.allSourcesIgnored()) currentIgnored.add(row.key);
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 鍒濆鎸夋€昏鏁伴噺浠庨珮鍒颁綆鎺掑垪
+//#if MC >= 260102
+        //$$ // 初始顺序：分类优先（建筑材料→容器数据→实体数据→实体容器数据），组内按总计数量从高到低
 //#endif
-        // 应用玩家修改过的总计数量
+
         for (MergedRow row : rows) {
+            row.totalCount = row.getActiveTotal();
             applyMaterialCountOverride(row);
         }
+//#if MC < 260102
         // 初始顺序：分类优先（建筑材料→容器数据→实体数据→实体容器数据），组内按总计数量从高到低
-        rows.sort(Comparator.comparingInt((MergedRow r) -> r.category)
-                .thenComparing(Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed()));
-        LitematListMod.LOGGER.info("合并项目材料: {} 种物品, 忽略: {}", rows.size(), currentIgnored.size());
+//#endif
+        rows.sort(
+                Comparator.comparingInt((MergedRow r) -> r.category)
+                        .thenComparing(
+                                Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed()));
     }
 
+//#if MC < 260102
     /** 将某个存储键下的手动添加材料作为来源加入合并表 */
-    private void addManualSources(Map<String, List<SourceEntry>> sourceMap,
-                                  Map<String, String> itemNames,
-                                  Map<String, Item> rowItems,
-                                  Map<String, Integer> keyCategory,
-                                  String manualKey, String sourceLabel) {
+//#endif
+    private void addManualSources(
+            Map<String, List<SourceEntry>> sourceMap,
+            Map<String, String> itemNames,
+            Map<String, Item> rowItems,
+            Map<String, Integer> keyCategory,
+            String manualKey,
+            String sourceLabel) {
         Map<String, Integer> manual = MaterialDataStore.getManualMaterials(manualKey);
         for (Map.Entry<String, Integer> e : manual.entrySet()) {
             int count = e.getValue() == null ? 0 : e.getValue();
@@ -900,114 +1139,136 @@ public class ProjectSummaryScreen extends GuiBase {
             Item item = itemFromId(e.getKey());
             if (item == null || item == Items.AIR) continue;
             String key = e.getKey();
-            sourceMap.computeIfAbsent(key, k -> new ArrayList<>())
-                    .add(new SourceEntry(sourceLabel, count, item, item, null, key, false, null, manualKey));
+            sourceMap
+                    .computeIfAbsent(key, k -> new ArrayList<>())
+                    .add(
+                            new SourceEntry(
+                                    sourceLabel,
+                                    count,
+                                    item,
+                                    item,
+                                    null,
+                                    key,
+                                    false,
+                                    null,
+                                    manualKey));
+//#if MC >= 12104 && MC < 260102
             itemNames.putIfAbsent(key, item.getName().getString());
+//#elseif MC < 12104
+            //$$ itemNames.putIfAbsent(key, item.getDescription().getString());
+//#else
+            //$$ itemNames.putIfAbsent(key, item.getName(new ItemStack(item)).getString());
+//#endif
             rowItems.putIfAbsent(key, item);
             keyCategory.putIfAbsent(key, LitematicReader.MaterialEntry.CATEGORY_BUILDING);
         }
     }
 
+//#if MC < 260102
     /** 按注册ID解析物品（无效或不存在时返回 null） */
+//#endif
     private static Item itemFromId(String itemId) {
         try {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            Identifier id = Identifier.tryParse(itemId);
-            return id == null ? null : Registries.ITEM.get(id);
-//#elseif MC == 11701
-//$$            Identifier id = Identifier.tryParse(itemId);
-//$$            return id == null ? null : Registry.ITEM.get(id);
-//#elseif MC == 11904 || MC == 12001
-//$$            Identifier id = Identifier.tryParse(itemId);
-//$$            return id == null ? null : Registries.ITEM.get(id);
+//#if MC < 12111
+            ResourceLocation id = ResourceLocation.tryParse(itemId);
+//#endif
+//#if MC == 11701
+            //$$ return id == null ? null : Registry.ITEM.get(id);
+//#elseif MC >= 11904 && MC < 12104
+            //$$ return id == null ? null : BuiltInRegistries.ITEM.get(id);
+//#elseif MC == 12111
+            //$$ Identifier id = Identifier.tryParse(itemId);
+//#endif
+//#if MC >= 12104 && MC < 260102
+            return id == null ? null : BuiltInRegistries.ITEM.getValue(id);
+//#elseif MC >= 260102
+            //$$ return BuiltInRegistries.ITEM
+                    //$$ .get(Identifier.parse(itemId))
+                    //$$ .map(h -> h.value())
+                    //$$ .orElse(null);
 //#endif
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** 物品注册ID（用于手动物品的稳定键） */
     private static String itemKey(Item item) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Identifier id = Registries.ITEM.getId(item);
+//#if MC >= 11904 && MC < 12111
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
 //#elseif MC == 11701
-//$$        Identifier id = Registry.ITEM.getId(item);
-//#elseif MC == 11904 || MC == 12001
-//$$        Identifier id = Registries.ITEM.getId(item);
+        //$$ ResourceLocation id = Registry.ITEM.getKey(item);
+//#else
+        //$$ Identifier id = BuiltInRegistries.ITEM.getKey(item);
 //#endif
         return id != null ? id.toString() : "";
     }
 
+//#if MC < 260102
     /** 方块选择器选中后：要求输入数量，并写入项目级手动添加材料 */
-    private void onBlockPicked(net.minecraft.block.BlockState state) {
+//#endif
+    private void onBlockPicked(BlockState state) {
         if (state == null) return;
         Item item = state.getBlock().asItem();
+//#if MC < 260102
         if (item == null || item == Items.AIR) {
             return; // 没有物品形式的方块无法加入材料列表
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Identifier id = Registries.ITEM.getId(item);
+//#endif
+//#if MC >= 11904 && MC < 12111
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
 //#elseif MC == 11701
-//$$        Identifier id = Registry.ITEM.getId(item);
+        //$$ ResourceLocation id = Registry.ITEM.getKey(item);
+//#elseif MC >= 260102
+        //$$ if (item == null || item == Items.AIR) return;
+//#endif
+//#if MC >= 12111
+        //$$ Identifier id = BuiltInRegistries.ITEM.getKey(item);
 //#endif
         if (id == null) return;
         String key = id.toString();
-        MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(this, new ItemStack(item),
-                item.getName().getString(), 1, 1, amount -> {
-                    MaterialDataStore.addManualMaterial("project:" + projectName, key, amount);
-                    expandedItems.remove(key); // 添加后保持折叠状态
-                    this.loaded = false;
-                }));
-    }
-
-    private void syncIgnoreToSubLists(String key, boolean ignored) {
-        for (MergedRow row : rows) {
-            if (row.key.equals(key)) {
-                for (SourceEntry src : row.sources) {
-                    if (src.manualKey != null) continue; // 手动添加来源不参与忽略同步
-                    if (src.exact) {
-                        // 精确物品：同步到子列表的精确忽略集合
-                        Set<String> subExact = MaterialDataStore.getExactIgnoredForPath(src.filePath);
-                        if (ignored) subExact.add(src.key); else subExact.remove(src.key);
-                        continue;
-                    }
-                    Set<Item> subIgnored = MaterialDataStore.getIgnoredForPath(src.filePath);
-                    if (subIgnored != null) {
-                        if (ignored) subIgnored.add(src.item); else subIgnored.remove(src.item);
-                    }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    // 同时同步到原材料忽略列表
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    // 鍚屾椂鍚屾鍒板師鏉愭枡蹇界暐鍒楄〃
+        Minecraft.getInstance()
+//#if MC < 260102
+                .setScreen(
+//#else
+                //$$ .setScreenAndShow(
 //#endif
-                    String pathKey = src.filePath.toString();
-                    Set<String> rawIgnored = MaterialDataStore.rawMaterialIgnored.computeIfAbsent(pathKey, k -> new HashSet<>());
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    String itemId = Registries.ITEM.getId(src.item).toString();
-//#elseif MC == 11701
-//$$                    String itemId = Registry.ITEM.getId(src.item).toString();
+                        new MaterialAmountInputScreen(
+                                this,
+                                new ItemStack(item),
+//#if MC >= 12104 && MC < 260102
+                                item.getName().getString(),
+//#elseif MC < 12104
+                                //$$ item.getDescription().getString(),
+//#else
+                                //$$ item.getName(new ItemStack(item)).getString(),
 //#endif
-                    if (ignored) rawIgnored.add(itemId); else rawIgnored.remove(itemId);
-                }
-                break;
-            }
-        }
+                                1,
+                                1,
+                                amount -> {
+                                    MaterialDataStore.addManualMaterial(
+                                            "project:" + projectName, key, amount);
+                                    expandedItems.remove(key);
+                                    this.loaded = false;
+                                }));
     }
 
     private void syncPinToSubLists(String key, boolean pinned) {
         for (MergedRow row : rows) {
             if (row.key.equals(key)) {
                 for (SourceEntry src : row.sources) {
-                    if (src.manualKey != null) continue; // 手动添加来源不参与置顶同步
+                    if (src.manualKey != null) continue;
                     if (src.exact) {
                         // 精确物品：同步到子列表的精确置顶集合
-                        Set<String> subExact = MaterialDataStore.getExactPinnedForPath(src.filePath);
-                        if (pinned) subExact.add(src.key); else subExact.remove(src.key);
+                        Set<String> subExact =
+                                MaterialDataStore.getExactPinnedForPath(src.filePath);
+                        if (pinned) subExact.add(src.key);
+                        else subExact.remove(src.key);
                         continue;
                     }
                     Set<Item> subPinned = MaterialDataStore.getPinnedForPath(src.filePath);
                     if (subPinned != null) {
-                        if (pinned) subPinned.add(src.item); else subPinned.remove(src.item);
+                        if (pinned) subPinned.add(src.item);
+                        else subPinned.remove(src.item);
                     }
                 }
                 break;
@@ -1018,7 +1279,8 @@ public class ProjectSummaryScreen extends GuiBase {
     private void createRowButtons() {
         List<MergedRow> displayRows = getSortedRows();
         // 替换/忽略后可见行数可能减少，夹取 scrollOffset 防止按钮全部消失
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, displayRows.size() - visibleRows)));
+        scrollOffset =
+                Math.max(0, Math.min(scrollOffset, Math.max(0, displayRows.size() - visibleRows)));
         int maxRenderY = this.height - 45;
         int cumulativeY = LIST_TOP;
         int count = 0;
@@ -1026,58 +1288,74 @@ public class ProjectSummaryScreen extends GuiBase {
         for (int i = scrollOffset; i < displayRows.size(); i++) {
             MergedRow row = displayRows.get(i);
             int rowY = cumulativeY;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             if (rowY + row.getRowHeight() > maxRenderY) break; // 底部按钮区域，不创建按钮（与 render 一致）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (rowY + row.getRowHeight() > maxRenderY) break; // 搴曢儴鎸夐挳鍖哄煙锛屼笉鍒涘缓鎸夐挳锛堜笌 render 涓€鑷达級
+//#else
+            //$$ if (rowY + row.getRowHeight() > maxRenderY) break;
 //#endif
 
+//#if MC < 260102
             // 修改数量按钮：玩家导入列表来源（编辑总计）/ 仅手动添加来源（编辑手动数量）
-            SourceEntry activeManualSource = null;
-            boolean hasActiveImported = false;
-            boolean hasActiveSource = false;
-            boolean allActiveManual = true;
-            for (SourceEntry src : row.sources) {
-                if (row.isSourceIgnored(src)) continue;
-                hasActiveSource = true;
-                if (isImportedSource(src)) hasActiveImported = true;
-                if (src.manualKey != null) {
-                    if (activeManualSource == null) activeManualSource = src;
-                } else {
-                    allActiveManual = false;
-                }
-            }
-            // 多来源（可折叠）行不在折叠状态显示修改数量：改为在展开后的来源行中显示
+//#else
+            //$$ // 修改数量按钮（仅当该物品有来自玩家导入材料列表的有效来源；放在「缺失」数量右侧）
+//#endif
             if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()
-                    && row.sources.size() == 1
-                    && (hasActiveImported || (hasActiveSource && allActiveManual))) {
-                // 固定位置：统一排在右侧按钮组最左侧（不再随数字长度左右漂移）
-                int modifyX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W - BTN_GAP - BTN_REPLACE_W
-                        - BTN_GAP - BTN_CANCEL_W - BTN_GAP - BTN_IGNORE_W;
-                if (modifyX >= colMissX) {
-                    ButtonGeneric modifyBtn = new ButtonGeneric(modifyX, rowY + 1, BTN_IGNORE_W, 20,
-                            I18n.tr("litematlist.button.modify_count"));
+                    && row.sources.size() == 1) {
+                SourceEntry source = row.sources.get(0);
+                int modifyX =
+                        this.width
+                                - BTN_RIGHT_MARGIN
+                                - BTN_IGNORE_W
+                                - BTN_GAP
+                                - BTN_REPLACE_W
+                                - BTN_GAP
+                                - BTN_CANCEL_W
+                                - BTN_GAP
+                                - BTN_IGNORE_W;
+                if (modifyX >= colMissX && (source.manualKey != null || isImportedSource(source))) {
+                    ButtonGeneric modifyBtn =
+                            new ButtonGeneric(
+                                    modifyX,
+                                    rowY + 1,
+                                    BTN_IGNORE_W,
+                                    20,
+                                    I18n.tr("litematlist.button.modify_count"));
                     modifyBtn.setRenderDefaultBackground(true);
-                    final MergedRow modifyRow = row;
-                    if (allActiveManual && activeManualSource != null) {
-                        final SourceEntry manualSrc = activeManualSource;
-                        this.addButton(modifyBtn, (IButtonActionListener) (b, mb) ->
-                                MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
-                                        this, new ItemStack(row.item), row.name, manualSrc.count, 0,
-                                        newValue -> MaterialDataStore.setManualMaterialCount(
-                                                manualSrc.manualKey, manualSrc.key, newValue))));
+                    if (source.manualKey != null) {
+                        this.addButton(
+                                modifyBtn,
+                                (IButtonActionListener) (b, mb) -> editSource(row, source));
                     } else {
-                        this.addButton(modifyBtn, (IButtonActionListener) (b, mb) ->
-                                MinecraftClient.getInstance().setScreen(new MaterialCountEditScreen(
-                                        this, modifyRow.totalCount, newTotal ->
-                                                MaterialDataStore.setMaterialCountOverride(
-                                                        "project:" + projectName, modifyRow.key, newTotal))));
+                        this.addButton(
+                                modifyBtn,
+                                (IButtonActionListener)
+                                        (b, mb) ->
+                                                Minecraft.getInstance()
+//#if MC < 260102
+                                                        .setScreen(
+//#else
+                                                        //$$ .setScreenAndShow(
+//#endif
+                                                                new MaterialCountEditScreen(
+                                                                        this,
+                                                                        row.totalCount,
+                                                                        newTotal -> {
+                                                                            MaterialDataStore
+                                                                                    .setMaterialCountOverride(
+                                                                                            "project:"
+                                                                                                    + projectName,
+                                                                                            row.key,
+                                                                                            newTotal);
+                                                                            loaded = false;
+                                                                            MaterialListHudRenderer
+                                                                                    .forceRefreshHud();
+                                                                        })));
                     }
                 }
             }
 
             if (row.sources.size() > 1) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 // 多来源：展开时显示替换/取消替换和忽略按钮
 //#endif
                 if (row.expanded) {
@@ -1085,230 +1363,190 @@ public class ProjectSummaryScreen extends GuiBase {
                     for (int j = 0; j < row.sources.size(); j++) {
                         SourceEntry src = row.sources.get(j);
                         boolean isIgnored = row.isSourceIgnored(src);
-                        if (isIgnored) continue; // 已忽略的不显示按钮
+                        if (isIgnored) continue;
                         int subY = rowY + ROW_HEIGHT + subIdx * ROW_HEIGHT;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        if (subY >= maxRenderY) break; // 底部按钮区域
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        if (subY >= maxRenderY) break; // 搴曢儴鎸夐挳鍖哄煙
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        int ignoreX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W - 30; // 加宽
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        int ignoreX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W - 30; // 鍔犲
-//#endif
+                        if (subY >= maxRenderY) break;
+                        int ignoreX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W - 30;
+//#if MC < 260102
                         int replaceX = ignoreX - BTN_REPLACE_W - BTN_GAP;
+//#else
+                        //$$ int replaceX = ignoreX - BTN_REPLACE_W - 4;
+//#endif
                         final MergedRow r = row;
                         final SourceEntry s = src;
-
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        // 手动添加来源：只显示修改数量按钮
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        // 手动添加来源：只显示修改数量按钮
-//#endif
-                        if (src.manualKey != null) {
-                            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
-                                int manualModifyX = replaceX - BTN_CANCEL_W - BTN_GAP - BTN_GAP - BTN_IGNORE_W;
-                                if (manualModifyX >= colMissX) {
-                                    ButtonGeneric manualModifyBtn = new ButtonGeneric(manualModifyX, subY + 1,
-                                            BTN_IGNORE_W, 20, I18n.tr("litematlist.button.modify_count"));
-                                    manualModifyBtn.setRenderDefaultBackground(true);
-                                    final SourceEntry manualSrc = src;
-                                    this.addButton(manualModifyBtn, (IButtonActionListener) (b, mb) ->
-                                            MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
-                                                    this, new ItemStack(row.item), row.name, manualSrc.count, 0,
-                                                    newValue -> MaterialDataStore.setManualMaterialCount(
-                                                            manualSrc.manualKey, manualSrc.key, newValue))));
-                                }
-                            }
-                        } else if (isImportedSource(src)) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                            // 玩家导入列表来源：修改该来源自身的数量（原理图来源不可修改）
-//#endif
-                            if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()) {
-                                int srcModifyX = replaceX - BTN_CANCEL_W - BTN_GAP - BTN_GAP - BTN_IGNORE_W;
-                                if (srcModifyX >= colMissX) {
-                                    ButtonGeneric srcModifyBtn = new ButtonGeneric(srcModifyX, subY + 1,
-                                            BTN_IGNORE_W, 20, I18n.tr("litematlist.button.modify_count"));
-                                    srcModifyBtn.setRenderDefaultBackground(true);
-                                    final SourceEntry modSrc = src;
-                                    this.addButton(srcModifyBtn, (IButtonActionListener) (b, mb) ->
-                                            MinecraftClient.getInstance().setScreen(new MaterialAmountInputScreen(
-                                                    this, new ItemStack(row.item), row.name, modSrc.count, 0,
-                                                    newValue -> {
-                                                        MaterialDataStore.setMaterialCountOverride(
-                                                                modSrc.filePath.toString(), sourceCountKey(modSrc), newValue);
-                                                        this.loaded = false;
-                                                    })));
-                                }
+                        if (Configs.Generic.ALLOW_EDIT_MATERIAL_COUNT.getBooleanValue()
+                                && (src.manualKey != null || isImportedSource(src))) {
+                            int modifyX =
+                                    replaceX - BTN_CANCEL_W - BTN_GAP - BTN_GAP - BTN_IGNORE_W;
+                            if (modifyX >= colMissX) {
+                                ButtonGeneric button =
+                                        new ButtonGeneric(
+                                                modifyX,
+                                                subY + 1,
+                                                BTN_IGNORE_W,
+                                                20,
+                                                I18n.tr("litematlist.button.modify_count"));
+                                button.setRenderDefaultBackground(true);
+                                this.addButton(
+                                        button,
+                                        (IButtonActionListener) (b, mb) -> editSource(row, src));
                             }
                         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        // 替换/取消替换按钮（精确物品不支持按物品替换，隐藏）
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                         if (!src.exact) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                             if (src.item != src.originalItem) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                // 已替换：显示取消替换按钮
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                ButtonGeneric cancelBtn = new ButtonGeneric(replaceX, subY + 1, BTN_CANCEL_W, 20, I18n.tr("litematlist.button.cancel_replace"));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+
+                                ButtonGeneric cancelBtn =
+                                        new ButtonGeneric(
+                                                replaceX,
+                                                subY + 1,
+                                                BTN_CANCEL_W,
+                                                20,
+                                                I18n.tr("litematlist.button.cancel_replace"));
                                 cancelBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> restoreSourceReplacement(r, s));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                                this.addButton(
+                                        cancelBtn,
+                                        (IButtonActionListener)
+                                                (b, mb) -> restoreSourceReplacement(r, s));
                             } else {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                // 未替换：显示替换按钮
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                ButtonGeneric replaceBtn = new ButtonGeneric(replaceX, subY + 1, BTN_REPLACE_W, 20, I18n.tr("litematlist.button.replace"));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+
+                                ButtonGeneric replaceBtn =
+                                        new ButtonGeneric(
+                                                replaceX,
+                                                subY + 1,
+                                                BTN_REPLACE_W,
+                                                20,
+                                                I18n.tr("litematlist.button.replace"));
                                 replaceBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                this.addButton(replaceBtn, (IButtonActionListener) (b, mb) -> replaceSource(r, s));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                                this.addButton(
+                                        replaceBtn,
+                                        (IButtonActionListener) (b, mb) -> replaceSource(r, s));
                             }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        // 鏇挎崲/鍙栨秷鏇挎崲鎸夐挳
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        if (!src.exact && src.item != src.originalItem) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            // 宸叉浛鎹細鏄剧ず鍙栨秷鏇挎崲鎸夐挳
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            ButtonGeneric cancelBtn = new ButtonGeneric(replaceX, subY + 1, BTN_CANCEL_W, 20, I18n.tr("litematlist.button.cancel_replace"));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            cancelBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> restoreSourceReplacement(r, s));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        } else if (!src.exact) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            // 鏈浛鎹細鏄剧ず鏇挎崲鎸夐挳
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            ButtonGeneric replaceBtn = new ButtonGeneric(replaceX, subY + 1, BTN_REPLACE_W, 20, I18n.tr("litematlist.button.replace"));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            replaceBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            this.addButton(replaceBtn, (IButtonActionListener) (b, mb) -> replaceSource(r, s));
+//#else
+                        //$$ if (!src.exact && src.item != src.originalItem) {
+//$$
+                            //$$ ButtonGeneric cancelBtn =
+                                    //$$ new ButtonGeneric(
+                                            //$$ replaceX,
+                                            //$$ subY + 1,
+                                            //$$ BTN_CANCEL_W,
+                                            //$$ 20,
+                                            //$$ I18n.tr("litematlist.button.cancel_replace"));
+                            //$$ cancelBtn.setRenderDefaultBackground(true);
+                            //$$ this.addButton(
+                                    //$$ cancelBtn,
+                                    //$$ (IButtonActionListener)
+                                            //$$ (b, mb) -> restoreSourceReplacement(r, s));
+                        //$$ } else if (!src.exact) {
+//$$
+                            //$$ ButtonGeneric replaceBtn =
+                                    //$$ new ButtonGeneric(
+                                            //$$ replaceX,
+                                            //$$ subY + 1,
+                                            //$$ BTN_REPLACE_W,
+                                            //$$ 20,
+                                            //$$ I18n.tr("litematlist.button.replace"));
+                            //$$ replaceBtn.setRenderDefaultBackground(true);
+                            //$$ this.addButton(
+                                    //$$ replaceBtn,
+                                    //$$ (IButtonActionListener) (b, mb) -> replaceSource(r, s));
 //#endif
                         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        // 忽略按钮
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        // 蹇界暐鎸夐挳
-//#endif
-                        ButtonGeneric ignoreBtn = new ButtonGeneric(ignoreX, subY + 1, BTN_IGNORE_W + 30, 20, I18n.tr("litematlist.button.ignore"));
+                        ButtonGeneric ignoreBtn =
+                                new ButtonGeneric(
+                                        ignoreX,
+                                        subY + 1,
+                                        BTN_IGNORE_W + 30,
+                                        20,
+                                        I18n.tr("litematlist.button.ignore"));
                         ignoreBtn.setRenderDefaultBackground(true);
-                        this.addButton(ignoreBtn, (IButtonActionListener) (b, mb) -> ignoreSource(r, s));
+                        this.addButton(
+                                ignoreBtn, (IButtonActionListener) (b, mb) -> ignoreSource(s));
                         subIdx++;
                     }
                 }
             } else {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 // 单来源：显示替换/取消替换和忽略按钮
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 鍗曟潵婧愶細鏄剧ず鏇挎崲/鍙栨秷鏇挎崲鍜屽拷鐣ユ寜閽?
+//#else
+//$$
 //#endif
                 SourceEntry src = row.sources.get(0);
                 int ignoreX = this.width - BTN_RIGHT_MARGIN - BTN_IGNORE_W;
+//#if MC < 260102
                 int replaceX = ignoreX - BTN_REPLACE_W - BTN_GAP;
+//#else
+                //$$ int replaceX = ignoreX - BTN_REPLACE_W - 4;
+//#endif
                 final MergedRow r = row;
                 final SourceEntry s = src;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 // 替换/取消替换按钮（精确物品不支持按物品替换，隐藏）
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 if (!src.exact) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     if (src.item != src.originalItem) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        ButtonGeneric cancelBtn = new ButtonGeneric(replaceX, rowY + 1, BTN_CANCEL_W, 20, I18n.tr("litematlist.button.cancel_replace"));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        ButtonGeneric cancelBtn =
+                                new ButtonGeneric(
+                                        replaceX,
+                                        rowY + 1,
+                                        BTN_CANCEL_W,
+                                        20,
+                                        I18n.tr("litematlist.button.cancel_replace"));
                         cancelBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> restoreSourceReplacement(r, s));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        this.addButton(
+                                cancelBtn,
+                                (IButtonActionListener) (b, mb) -> restoreSourceReplacement(r, s));
                     } else {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        ButtonGeneric replaceBtn = new ButtonGeneric(replaceX, rowY + 1, BTN_REPLACE_W, 20, I18n.tr("litematlist.button.replace"));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        ButtonGeneric replaceBtn =
+                                new ButtonGeneric(
+                                        replaceX,
+                                        rowY + 1,
+                                        BTN_REPLACE_W,
+                                        20,
+                                        I18n.tr("litematlist.button.replace"));
                         replaceBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        this.addButton(replaceBtn, (IButtonActionListener) (b, mb) -> replaceSource(r, s));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        this.addButton(
+                                replaceBtn, (IButtonActionListener) (b, mb) -> replaceSource(r, s));
                     }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 鏇挎崲/鍙栨秷鏇挎崲鎸夐挳
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                if (!src.exact && src.item != src.originalItem) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                            ButtonGeneric cancelBtn = new ButtonGeneric(replaceX, rowY + 1, BTN_CANCEL_W, 20, I18n.tr("litematlist.button.cancel_replace"));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    cancelBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    this.addButton(cancelBtn, (IButtonActionListener) (b, mb) -> restoreSourceReplacement(r, s));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                } else if (!src.exact) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    ButtonGeneric replaceBtn = new ButtonGeneric(replaceX, rowY + 1, BTN_REPLACE_W, 20, I18n.tr("litematlist.button.replace"));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    replaceBtn.setRenderDefaultBackground(true);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    this.addButton(replaceBtn, (IButtonActionListener) (b, mb) -> replaceSource(r, s));
+//#else
+                //$$ if (!src.exact && src.item != src.originalItem) {
+                    //$$ ButtonGeneric cancelBtn =
+                            //$$ new ButtonGeneric(
+                                    //$$ replaceX,
+                                    //$$ rowY + 1,
+                                    //$$ BTN_CANCEL_W,
+                                    //$$ 20,
+                                    //$$ I18n.tr("litematlist.button.cancel_replace"));
+                    //$$ cancelBtn.setRenderDefaultBackground(true);
+                    //$$ this.addButton(
+                            //$$ cancelBtn,
+                            //$$ (IButtonActionListener) (b, mb) -> restoreSourceReplacement(r, s));
+                //$$ } else if (!src.exact) {
+                    //$$ ButtonGeneric replaceBtn =
+                            //$$ new ButtonGeneric(
+                                    //$$ replaceX,
+                                    //$$ rowY + 1,
+                                    //$$ BTN_REPLACE_W,
+                                    //$$ 20,
+                                    //$$ I18n.tr("litematlist.button.replace"));
+                    //$$ replaceBtn.setRenderDefaultBackground(true);
+                    //$$ this.addButton(
+                            //$$ replaceBtn, (IButtonActionListener) (b, mb) -> replaceSource(r, s));
 //#endif
                 }
 
-                // 忽略按钮（置顶材料不显示；手动添加来源不参与忽略）
                 if (!(allowPin && currentPinned.contains(row.key))) {
-                    ButtonGeneric ignoreBtn = new ButtonGeneric(ignoreX, rowY + 1, BTN_IGNORE_W, 20, I18n.tr("litematlist.button.ignore"));
+                    ButtonGeneric ignoreBtn =
+                            new ButtonGeneric(
+                                    ignoreX,
+                                    rowY + 1,
+                                    BTN_IGNORE_W,
+                                    20,
+                                    I18n.tr("litematlist.button.ignore"));
                     ignoreBtn.setRenderDefaultBackground(true);
-                    final int visibleIdx = i;
-                    this.addButton(ignoreBtn, (IButtonActionListener) (b, mb) -> { ignoreItem(visibleIdx); initGui(); });
+                    this.addButton(ignoreBtn, (IButtonActionListener) (b, mb) -> ignoreSource(src));
                 }
             }
 
@@ -1318,94 +1556,42 @@ public class ProjectSummaryScreen extends GuiBase {
         }
     }
 
-    private void ignoreItem(int visibleIdx) {
-        List<MergedRow> displayRows = getSortedRows();
-        if (visibleIdx >= 0 && visibleIdx < displayRows.size()) {
-            MergedRow row = displayRows.get(visibleIdx);
-            if (allowPin && currentPinned.contains(row.key)) return;
-            currentIgnored.add(row.key);
-            syncIgnoreToSubLists(row.key, true);
-            ignoreJustClicked = true;
-            MaterialDataStore.savePersistence();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            MaterialListHudRenderer.refreshHud(); // 忽略后更新HUD
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            MaterialListHudRenderer.refreshHud(); // 蹇界暐鍚庢洿鏂癏UD
-//#endif
-        }
-    }
-
-    private void ignoreSource(MergedRow parent, SourceEntry source) {
-        if (source.manualKey != null) {
-            manuallyIgnored.add(source.manualKey + "|" + source.key);
-            ignoreJustClicked = true;
-            loaded = false;
-            MaterialListHudRenderer.refreshHud();
-            initGui();
-            return;
-        }
-        if (source.exact) {
-            MaterialDataStore.getExactIgnoredForPath(source.filePath).add(source.key);
-        } else {
-            Set<Item> subIgnored = MaterialDataStore.getIgnoredForPath(source.filePath);
-            if (subIgnored != null) subIgnored.add(source.item);
-        }
+    private void ignoreSource(SourceEntry source) {
+        source.setIgnored(true);
         MaterialDataStore.savePersistence();
         ignoreJustClicked = true;
         loaded = false;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        MaterialListHudRenderer.refreshHud(); // 忽略后更新HUD
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        MaterialListHudRenderer.refreshHud(); // 蹇界暐鍚庢洿鏂癏UD
-//#endif
+        MaterialListHudRenderer.forceRefreshHud();
         initGui();
     }
 
-    private void unignoreSource(SourceEntry source) {
-        if (source.exact) {
-            MaterialDataStore.getExactIgnoredForPath(source.filePath).remove(source.key);
-        } else {
-            Set<Item> subIgnored = MaterialDataStore.getIgnoredForPath(source.filePath);
-            if (subIgnored != null) subIgnored.remove(source.item);
-        }
-        MaterialDataStore.savePersistence();
-        loaded = false;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        MaterialListHudRenderer.refreshHud(); // 取消忽略后更新HUD
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        MaterialListHudRenderer.refreshHud(); // 鍙栨秷蹇界暐鍚庢洿鏂癏UD
-//#endif
-        initGui();
-    }
-
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    /** 替换来源物品：打开 BlockPickerScreen，选择后将替换写入持久化并重新合并 */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 鏇挎崲鏉ユ簮鐗╁搧锛氭墦寮€ BlockPickerScreen锛岄€夋嫨鍚庡皢鏇挎崲鍐欏叆鎸佷箙鍖栧苟閲嶆柊鍚堝苟 */
-//#endif
     private void replaceSource(MergedRow parent, SourceEntry source) {
-        MinecraftClient.getInstance().setScreen(
-                new BlockPickerScreen(this, newItem -> {
-                    if (source.manualKey != null) {
-                        String newId = itemKey(newItem);
-                        if (!newId.isEmpty()) {
-                            MaterialDataStore.moveManualMaterial(source.manualKey, source.key, newId);
-                        }
-                    } else {
-                        MaterialDataStore.setReplacement(source.filePath, source.originalItem, newItem);
-                    }
-                    MaterialDataStore.savePersistence();
-                    loaded = false;
-                    MaterialListHudRenderer.refreshHud();
-                    initGui();
-                }));
+        Minecraft.getInstance()
+//#if MC < 260102
+                .setScreen(
+//#else
+                //$$ .setScreenAndShow(
+//#endif
+                        new BlockPickerScreen(
+                                this,
+                                newItem -> {
+                                    if (source.manualKey != null) {
+                                        String newId = itemKey(newItem);
+                                        if (!newId.isEmpty()) {
+                                            MaterialDataStore.moveManualMaterial(
+                                                    source.manualKey, source.key, newId);
+                                        }
+                                    } else {
+                                        MaterialDataStore.setReplacement(
+                                                source.filePath, source.originalItem, newItem);
+                                    }
+                                    MaterialDataStore.savePersistence();
+                                    loaded = false;
+                                    MaterialListHudRenderer.refreshHud();
+                                    initGui();
+                                }));
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    /** 取消来源物品的替换，恢复为原始物品 */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 鍙栨秷鏉ユ簮鐗╁搧鐨勬浛鎹紝鎭㈠涓哄師濮嬬墿鍝?*/
-//#endif
     private void restoreSourceReplacement(MergedRow parent, SourceEntry source) {
         MaterialDataStore.removeReplacement(source.filePath, source.originalItem);
         MaterialDataStore.savePersistence();
@@ -1416,10 +1602,16 @@ public class ProjectSummaryScreen extends GuiBase {
 
     /** 搜索文本变化统一回调：任意输入路径（打字/粘贴/IME 提交）都会刷新过滤结果 */
     private void onSearchChanged(String text) {
+//#if MC < 260102
         if (updatingSearchField) return; // 程序性 setText 的回调直接忽略
         if (text.equals(this.searchText)) return; // 相同文本不再重建，防止 setText 触发监听器造成无限递归
+//#else
+        //$$ if (text.equals(this.searchText)) return; // 相同文本不再重建，防止 setValue 触发 responder 造成无限递归
+//#endif
         this.searchText = text;
-        scrollOffset = 0; // 输入字符后立刻回到列表最顶端
+//#if MC < 260200
+        scrollOffset = 0;
+//#endif
         initGui();
     }
 
@@ -1430,20 +1622,18 @@ public class ProjectSummaryScreen extends GuiBase {
                 if (hideNoMissing) {
                     if (row.totalCount - getPlayerItemCount(row) <= 0) continue;
                 }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID），直接读输入框实时文本
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
+//#else
+                //$$ // 搜索过滤（中文名/拼音全拼/拼音首字母/英文ID）
 //#endif
                 if (searchActive) {
-                    String query = searchField != null ? searchField.getText() : searchText;
+                    String query = searchField != null ? searchField.getValue() : searchText;
                     if (!query.isEmpty()) {
                         String itemId = row.key;
                         if (!PinyinSearch.matches(query, row.name, itemId)) continue;
                     }
                 }
-                row.totalCount = row.getActiveTotal();
-                applyMaterialCountOverride(row);
                 visible.add(row);
             }
         }
@@ -1461,11 +1651,11 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     private int getPlayerItemCount(Item item) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return 0;
         int count = 0;
         for (int i = 0; i < 36; i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
+            ItemStack stack = client.player.getInventory().getItem(i);
             if (stack.isEmpty()) continue;
             if (stack.getItem() == item) {
                 count += stack.getCount();
@@ -1492,35 +1682,36 @@ public class ProjectSummaryScreen extends GuiBase {
             }
         }
         // 已绑定到本项目（或其子材料列表）的备货区域，其容器缓存也计入「已有」
-        have += com.litematlist.stocking.StockingManager.getCountForProject(
-                projectName, projectEntries, row.item, row.exact ? row.exactStack : null);
+        have +=
+                StockingManager.getCountForProject(
+                        projectName, projectEntries, row.item, row.exact ? row.exactStack : null);
         return have;
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
     /** 玩家背包中与目标堆叠「物品+组件」完全一致的数量（含潜影盒内部） */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 玩家背包中与目标堆叠「物品+NBT 数据」完全一致（忽略数量）的数量（含潜影盒内部） */
+//#else
+    //$$ /** 玩家背包中与目标堆叠「物品+NBT 数据」完全一致（忽略数量）的数量（含潜影盒内部） */
 //#endif
     private int getExactPlayerCount(ItemStack target) {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return 0;
         int count = 0;
         for (int i = 0; i < 36; i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
+            ItemStack stack = client.player.getInventory().getItem(i);
             if (stack.isEmpty()) continue;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            if (ItemStack.areItemsAndComponentsEqual(stack, target)) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (ItemStack.canCombine(stack, target)) {
+//#if MC >= 12101
+            if (ItemStack.isSameItemSameComponents(stack, target)) {
+//#else
+            //$$ if (ItemStack.isSameItemSameTags(stack, target)) {
 //#endif
                 count += stack.getCount();
             } else if (InventoryUtils.shulkerBoxHasItems(stack)) {
                 for (ItemStack boxStack : InventoryUtils.getStoredItems(stack)) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    if (ItemStack.areItemsAndComponentsEqual(boxStack, target)) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    if (ItemStack.canCombine(boxStack, target)) {
+//#if MC >= 12101
+                    if (ItemStack.isSameItemSameComponents(boxStack, target)) {
+//#else
+                    //$$ if (ItemStack.isSameItemSameTags(boxStack, target)) {
 //#endif
                         count += boxStack.getCount();
                     }
@@ -1536,21 +1727,38 @@ public class ProjectSummaryScreen extends GuiBase {
         int stacks = remainder / 64;
         int items = remainder % 64;
         double shulkerFloat = (double) count / 1728.0;
-        return String.format("%d = %d×1728 + %d×64 + %d  |  %d×64+%d  |  %.2f 潜影盒",
+        return String.format(
+                "%d = %d×1728 + %d×64 + %d  |  %d×64+%d  |  %.2f 潜影盒",
                 count, shulker, stacks, items, shulker * 27 + stacks, items, shulkerFloat);
     }
 
+//#if MC >= 260102
+    //$$ /** 绘制简易悬停提示框（26.x 无原生 tooltip API，统一手绘黑框+白字） */
+    //$$ private void drawTooltipBox(GuiContext ctx, String tip, int mouseX, int mouseY) {
+        //$$ int tipW = this.font.width(tip) + 8;
+        //$$ int tipH = 16;
+        //$$ int tipX = mouseX + 12;
+        //$$ int tipY = mouseY - 20;
+        //$$ if (tipX + tipW > this.width) tipX = this.width - tipW - 4;
+        //$$ if (tipY < 4) tipY = mouseY + 16;
+        //$$ ctx.fill(tipX, tipY, tipX + tipW, tipY + tipH, 0xCC000000);
+        //$$ ctx.fill(tipX + 1, tipY + 1, tipX + tipW - 1, tipY + tipH - 1, 0xCC333333);
+        //$$ ctx.drawString(this.font, tip, tipX + 4, tipY + 4, 0xFFFFFFFF);
+    //$$ }
+//$$
+//#endif
     private void calculateColumnPositions() {
-        int maxTotalWidth = this.textRenderer.getWidth(I18n.tr("litematlist.header.total"));
-        int maxHaveWidth = this.textRenderer.getWidth(I18n.tr("litematlist.header.have"));
-        int maxMissWidth = this.textRenderer.getWidth(I18n.tr("litematlist.header.missing"));
-        int maxNameWidth = this.textRenderer.getWidth(I18n.tr("litematlist.header.item"));
+        int maxTotalWidth = this.font.width(I18n.tr("litematlist.header.total"));
+        int maxHaveWidth = this.font.width(I18n.tr("litematlist.header.have"));
+        int maxMissWidth = this.font.width(I18n.tr("litematlist.header.missing"));
+        int maxNameWidth = this.font.width(I18n.tr("litematlist.header.item"));
 
         for (MergedRow row : rows) {
-            int nameW = this.textRenderer.getWidth(row.name);
+            int nameW = this.font.width(row.name);
             if (row.exact) nameW = Math.min(nameW, MAX_PROJECT_NAME_WIDTH);
             maxNameWidth = Math.max(maxNameWidth, nameW);
-            maxTotalWidth = Math.max(maxTotalWidth, this.textRenderer.getWidth(String.valueOf(row.totalCount)));
+            maxTotalWidth =
+                    Math.max(maxTotalWidth, this.font.width(String.valueOf(row.totalCount)));
         }
         int nameEndX = 35 + maxNameWidth + 20;
         colTotalX = nameEndX + 24;
@@ -1571,47 +1779,64 @@ public class ProjectSummaryScreen extends GuiBase {
             return pinned;
         }
         return visible;
+//#if MC < 260102
     }
 
     private List<MergedRow> sortRowList(List<MergedRow> list) {
-        Comparator<MergedRow> cmp = switch (sortMode) {
-            case TOTAL_DESC -> Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed();
-            case TOTAL_ASC -> Comparator.comparingInt(r -> r.totalCount);
-            case HAVE_DESC -> Comparator.comparingInt((MergedRow r) -> getPlayerItemCount(r)).reversed();
-            case HAVE_ASC -> Comparator.comparingInt(r -> getPlayerItemCount(r));
-            case MISS_DESC -> Comparator.comparingInt((MergedRow r) -> Math.max(0, r.totalCount - getPlayerItemCount(r))).reversed();
-            case MISS_ASC -> Comparator.comparingInt(r -> Math.max(0, r.totalCount - getPlayerItemCount(r)));
-            default -> null;
-        };
+        Comparator<MergedRow> cmp =
+                switch (sortMode) {
+                    case TOTAL_DESC ->
+                            Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed();
+                    case TOTAL_ASC -> Comparator.comparingInt(r -> r.totalCount);
+                    case HAVE_DESC ->
+                            Comparator.comparingInt((MergedRow r) -> getPlayerItemCount(r))
+                                    .reversed();
+                    case HAVE_ASC -> Comparator.comparingInt(r -> getPlayerItemCount(r));
+                    case MISS_DESC ->
+                            Comparator.comparingInt(
+                                            (MergedRow r) ->
+                                                    Math.max(
+                                                            0,
+                                                            r.totalCount - getPlayerItemCount(r)))
+                                    .reversed();
+                    case MISS_ASC ->
+                            Comparator.comparingInt(
+                                    r -> Math.max(0, r.totalCount - getPlayerItemCount(r)));
+                    default -> null;
+                };
         if (cmp == null) return list;
         list.sort(cmp);
         return list;
+//#endif
     }
 
     private void handleHeaderClick(double mouseX, double mouseY) {
         if (mouseY < HEADER_Y || mouseY > HEADER_Y + HEADER_HEIGHT) return;
         SortMode newMode;
         if (mouseX >= colTotalX - 20 && mouseX <= colTotalX + 30)
-            newMode = (sortMode == SortMode.TOTAL_DESC) ? SortMode.TOTAL_ASC : (sortMode == SortMode.TOTAL_ASC) ? SortMode.NONE : SortMode.TOTAL_DESC;
+            newMode =
+                    (sortMode == SortMode.TOTAL_DESC)
+                            ? SortMode.TOTAL_ASC
+                            : (sortMode == SortMode.TOTAL_ASC)
+                                    ? SortMode.NONE
+                                    : SortMode.TOTAL_DESC;
         else if (mouseX >= colHaveX - 20 && mouseX <= colHaveX + 30)
-            newMode = (sortMode == SortMode.HAVE_DESC) ? SortMode.HAVE_ASC : (sortMode == SortMode.HAVE_ASC) ? SortMode.NONE : SortMode.HAVE_DESC;
+            newMode =
+                    (sortMode == SortMode.HAVE_DESC)
+                            ? SortMode.HAVE_ASC
+                            : (sortMode == SortMode.HAVE_ASC) ? SortMode.NONE : SortMode.HAVE_DESC;
         else if (mouseX >= colMissX - 20 && mouseX <= colMissX + 30)
-            newMode = (sortMode == SortMode.MISS_DESC) ? SortMode.MISS_ASC : (sortMode == SortMode.MISS_ASC) ? SortMode.NONE : SortMode.MISS_DESC;
+            newMode =
+                    (sortMode == SortMode.MISS_DESC)
+                            ? SortMode.MISS_ASC
+                            : (sortMode == SortMode.MISS_ASC) ? SortMode.NONE : SortMode.MISS_DESC;
         else return;
         sortMode = newMode;
         MaterialDataStore.persistedProjectSortMode = sortMode.name();
         MaterialDataStore.savePersistence();
         if (newMode != SortMode.NONE) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 一次性排序：将 rows 按当前模式排序
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 一次性排序：将 rows 按当前模式排序
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             Comparator<MergedRow> cmp = sortComparator(newMode);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                Comparator<MergedRow> cmp = sortComparator(newMode);
-//#endif
             if (cmp != null) rows.sort(cmp);
         }
         initGui();
@@ -1621,53 +1846,87 @@ public class ProjectSummaryScreen extends GuiBase {
         return switch (mode) {
             case TOTAL_DESC -> Comparator.comparingInt((MergedRow r) -> r.totalCount).reversed();
             case TOTAL_ASC -> Comparator.comparingInt(r -> r.totalCount);
-            case HAVE_DESC -> Comparator.comparingInt((MergedRow r) -> getPlayerItemCount(r)).reversed();
+            case HAVE_DESC ->
+                    Comparator.comparingInt((MergedRow r) -> getPlayerItemCount(r)).reversed();
             case HAVE_ASC -> Comparator.comparingInt(r -> getPlayerItemCount(r));
-            case MISS_DESC -> Comparator.comparingInt((MergedRow r) -> Math.max(0, r.totalCount - getPlayerItemCount(r))).reversed();
-            case MISS_ASC -> Comparator.comparingInt(r -> Math.max(0, r.totalCount - getPlayerItemCount(r)));
+            case MISS_DESC ->
+                    Comparator.comparingInt(
+                                    (MergedRow r) ->
+                                            Math.max(0, r.totalCount - getPlayerItemCount(r)))
+                            .reversed();
+            case MISS_ASC ->
+                    Comparator.comparingInt(r -> Math.max(0, r.totalCount - getPlayerItemCount(r)));
             default -> null;
         };
     }
 
     @Override
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public void render(DrawContext drawContext, int mouseX, int mouseY, float partialTicks) {
-//#elseif MC == 11701 || MC == 11904
-//$$    public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
+//#if MC >= 12001 && MC < 260102
+    public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC < 12001
+    //$$ public void render(PoseStack matrices, int mouseX, int mouseY, float partialTicks) {
+        //$$ this.renderBackground(matrices);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
         this.renderBackground(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        this.renderBackground(matrices);
 //#elseif MC == 12001
-//$$        this.renderBackground(drawContext);
+        //$$ this.renderBackground(drawContext);
+//#elseif MC >= 260102 && MC < 260400
+    //$$ public void extractRenderState(
+            //$$ GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTicks) {
+//#elseif MC == 260400
+    //$$ public void extractRenderState(GuiGraphicsExtractor gfx) {
+        //$$ int mouseX = gfx.mouseX();
+        //$$ int mouseY = gfx.mouseY();
+        //$$ float partialTicks = gfx.partialTicks();
+//#endif
+//#if MC >= 260102
+        //$$ GuiContext ctx = GuiContext.fromGuiGraphics(gfx);
+//#endif
+//#if MC >= 260102 && MC < 260400
+        //$$ this.extractBackground(gfx, mouseX, mouseY, partialTicks);
+//#elseif MC == 260400
+        //$$ this.extractBackground(gfx);
 //#endif
 
         if (rows.isEmpty()) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawCenteredTextWithShadow(this.textRenderer, I18n.tr("litematlist.error.no_data"),
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawCenteredString(
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices,
+//#else
+            //$$ ctx.drawCenteredString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    this.width / 2, this.height / 2 - 10, 0xFFFFFFFF);
+//#if MC >= 12001
+                    this.font,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                    I18n.tr("litematlist.error.no_data"),
+//#if MC >= 12001
+                    this.width / 2,
+//#else
+                    //$$ this.width / 2 - this.font.width(I18n.tr("litematlist.error.no_data")) / 2,
+//#endif
+                    this.height / 2 - 10,
+                    0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
             super.render(drawContext, mouseX, mouseY, partialTicks);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, I18n.tr("litematlist.error.no_data"), this.width / 2 - this.textRenderer.getWidth(I18n.tr("litematlist.error.no_data")) / 2, this.height / 2 - 10, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$            super.render(matrices, mouseX, mouseY, partialTicks);
+//#elseif MC < 12001
+            //$$ super.render(matrices, mouseX, mouseY, partialTicks);
+//#elseif MC >= 260102 && MC < 260400
+            //$$ super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
+//#else
+            //$$ super.extractRenderState(gfx);
 //#endif
             return;
         }
 
         List<MergedRow> displayRows = getSortedRows();
         int listRight = this.width - 8;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         int maxRenderY = this.height - 45; // 底部按钮区域上方，不渲染到此行以下
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        int maxRenderY = this.height - 45; // 搴曢儴鎸夐挳鍖哄煙涓婃柟锛屼笉娓叉煋鍒版琛屼互涓?
+//#else
+        //$$ int maxRenderY = this.height - 45;
 //#endif
         int listBottom = LIST_TOP;
         int cumulativeY = LIST_TOP;
@@ -1679,10 +1938,12 @@ public class ProjectSummaryScreen extends GuiBase {
             count++;
         }
         listBottom = cumulativeY;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
         drawContext.fill(8, LIST_TOP - 2, listRight, listBottom + 2, 0x40000000);
-//#elseif MC == 11701 || MC == 11904
-//$$        DrawableHelper.fill(matrices, 8, LIST_TOP - 2, listRight, listBottom + 2, 0x40000000);
+//#elseif MC < 12001
+        //$$ GuiComponent.fill(matrices, 8, LIST_TOP - 2, listRight, listBottom + 2, 0x40000000);
+//#else
+        //$$ ctx.fill(8, LIST_TOP - 2, listRight, listBottom + 2, 0x40000000);
 //#endif
 
         hoveredRow = -1;
@@ -1696,50 +1957,63 @@ public class ProjectSummaryScreen extends GuiBase {
             int rowH = row.getRowHeight();
             if (rowY + rowH > maxRenderY) break;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             // 主行高亮（仅覆盖第一行，不含子项）
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            if (mouseX >= 10 && mouseX <= listRight && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (mouseX >= 10 && mouseX <= listRight && mouseY >= rowY && mouseY < rowY + rowH) {
+            if (mouseX >= 10
+                    && mouseX <= listRight
+                    && mouseY >= rowY
+                    && mouseY < rowY + ROW_HEIGHT) {
+//#else
+            //$$ if (mouseX >= 10 && mouseX <= listRight && mouseY >= rowY && mouseY < rowY + rowH) {
 //#endif
                 hoveredRow = i;
 
-                int totalW = this.textRenderer.getWidth(String.valueOf(row.totalCount));
-                int haveW = this.textRenderer.getWidth(String.valueOf(getPlayerItemCount(row)));
-                int missW = this.textRenderer.getWidth(String.valueOf(Math.max(0, row.totalCount - getPlayerItemCount(row))));
-                if (mouseX >= colTotalX - 10 && mouseX <= colTotalX + totalW + 10) hoveredColumn = 0;
-                else if (mouseX >= colHaveX - 10 && mouseX <= colHaveX + haveW + 10) hoveredColumn = 1;
-                else if (mouseX >= colMissX - 10 && mouseX <= colMissX + missW + 10) hoveredColumn = 2;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                int totalW = this.font.width(String.valueOf(row.totalCount));
+                int haveW = this.font.width(String.valueOf(getPlayerItemCount(row)));
+                int missW =
+                        this.font.width(
+                                String.valueOf(
+                                        Math.max(0, row.totalCount - getPlayerItemCount(row))));
+                if (mouseX >= colTotalX - 10 && mouseX <= colTotalX + totalW + 10)
+                    hoveredColumn = 0;
+                else if (mouseX >= colHaveX - 10 && mouseX <= colHaveX + haveW + 10)
+                    hoveredColumn = 1;
+                else if (mouseX >= colMissX - 10 && mouseX <= colMissX + missW + 10)
+                    hoveredColumn = 2;
+//#if MC < 12101
+            //$$ }
+            //$$ if ((i - scrollOffset) % 2 == 0) {
+//#endif
+//#if MC >= 12101
             } else if ((i - scrollOffset) % 2 == 0) {
+//#elseif MC < 12001
+                //$$ GuiComponent.fill(matrices, 10, rowY, listRight, rowY + ROW_HEIGHT, 0x10FFFFFF);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if ((i - scrollOffset) % 2 == 0) {
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
                 drawContext.fill(10, rowY, listRight, rowY + ROW_HEIGHT, 0x10FFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                DrawableHelper.fill(matrices, 10, rowY, listRight, rowY + ROW_HEIGHT, 0x10FFFFFF);
 //#endif
+//#if MC < 260102
             }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#endif
+//#if MC >= 12101 && MC < 260102
             // 子项独立高亮检测（不在这里绘制，在 super.render 之后绘制以覆盖按钮区域）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 瀛愰」鐙珛楂樹寒妫€娴嬶紙涓嶅湪杩欓噷缁樺埗锛屽湪 super.render 涔嬪悗缁樺埗浠ヨ鐩栨寜閽尯鍩燂級
+//#elseif MC >= 260102
+                //$$ ctx.fill(10, rowY, listRight, rowY + ROW_HEIGHT, 0x10FFFFFF);
+            //$$ }
+//$$
+            //$$ // 子项独立高亮检测（不在这里绘制，在 super.extractRenderState 之后绘制以覆盖按钮区域）
 //#endif
             if (row.expanded) {
                 int subIdx = 0;
                 for (int j = 0; j < row.sources.size(); j++) {
                     if (row.isSourceIgnored(row.sources.get(j))) continue;
                     int subY = rowY + ROW_HEIGHT + subIdx * ROW_HEIGHT;
-                    boolean subHovered = mouseX >= 10 && mouseX <= listRight && mouseY >= subY && mouseY < subY + ROW_HEIGHT;
+                    boolean subHovered =
+                            mouseX >= 10
+                                    && mouseX <= listRight
+                                    && mouseY >= subY
+                                    && mouseY < subY + ROW_HEIGHT;
                     if (subHovered) {
                         hoveredRow = i;
                     }
@@ -1751,82 +2025,85 @@ public class ProjectSummaryScreen extends GuiBase {
             count++;
         }
 
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
         drawContext.fill(8, HEADER_Y, listRight, HEADER_Y + HEADER_HEIGHT, 0x60000000);
-//#elseif MC == 11701 || MC == 11904
-//$$        DrawableHelper.fill(matrices, 8, HEADER_Y, listRight, HEADER_Y + HEADER_HEIGHT, 0x60000000);
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         super.render(drawContext, mouseX, mouseY, partialTicks);
-//#elseif MC == 11701 || MC == 11904
-//$$        super.render(matrices, mouseX, mouseY, partialTicks);
+//#elseif MC < 12001
+        //$$ GuiComponent.fill(matrices, 8, HEADER_Y, listRight, HEADER_Y + HEADER_HEIGHT, 0x60000000);
+        //$$ super.render(matrices, mouseX, mouseY, partialTicks);
+//#else
+        //$$ ctx.fill(8, HEADER_Y, listRight, HEADER_Y + HEADER_HEIGHT, 0x60000000);
+//#endif
+//#if MC >= 260102 && MC < 260400
+        //$$ super.extractRenderState(gfx, mouseX, mouseY, partialTicks);
+//#elseif MC == 260400
+        //$$ super.extractRenderState(gfx);
 //#endif
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 隐藏/标记按钮文字
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 闅愯棌/鏍囪鎸夐挳鏂囧瓧
-//#endif
         if (!hideBtnLabel.isEmpty()) {
             int colonIdx = hideBtnLabel.indexOf("：");
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             if (colonIdx < 0) colonIdx = hideBtnLabel.indexOf(":");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (colonIdx < 0) colonIdx = hideBtnLabel.indexOf("：");
-//$$            if (colonIdx < 0) colonIdx = hideBtnLabel.indexOf("：");
+//#else
+            //$$ if (colonIdx < 0) colonIdx = hideBtnLabel.indexOf("：");
+            //$$ if (colonIdx < 0) colonIdx = hideBtnLabel.indexOf("：");
 //#endif
             if (colonIdx > 0) {
                 String prefix = hideBtnLabel.substring(0, colonIdx + 1);
                 String status = hideBtnLabel.substring(colonIdx + 1);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawTextWithShadow(this.textRenderer, prefix, hideBtnX + 4, hideBtnY + 5, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+                drawContext.drawString(this.font, prefix, hideBtnX + 4, hideBtnY + 5, 0xFFFFFFFF);
+                drawContext.drawString(
+//#elseif MC < 12001
+                //$$ this.font.drawShadow(matrices, prefix, hideBtnX + 4, hideBtnY + 5, 0xFFFFFFFF);
+                //$$ this.font.drawShadow(
+                        //$$ matrices,
+//#else
+                //$$ ctx.drawString(this.font, prefix, hideBtnX + 4, hideBtnY + 5, 0xFFFFFFFF);
+                //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawTextWithShadow(this.textRenderer, status, hideBtnX + 4 + this.textRenderer.getWidth(prefix), hideBtnY + 5,
+//#if MC >= 12001
+                        this.font,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        status,
+                        hideBtnX + 4 + this.font.width(prefix),
+                        hideBtnY + 5,
                         hideNoMissing ? 0xFF55FF55 : 0xFFFF5555);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$                this.textRenderer.drawWithShadow(matrices, prefix, hideBtnX + 4, hideBtnY + 5, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$                this.textRenderer.drawWithShadow(matrices, status, hideBtnX + 4 + this.textRenderer.getWidth(prefix), hideBtnY + 5, hideNoMissing ? 0xFF55FF55 : 0xFFFF5555);
-//#endif
             }
         }
         if (!pinBtnLabel.isEmpty()) {
             int colonIdx = pinBtnLabel.indexOf("：");
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             if (colonIdx < 0) colonIdx = pinBtnLabel.indexOf(":");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (colonIdx < 0) colonIdx = pinBtnLabel.indexOf("：");
-//$$            if (colonIdx < 0) colonIdx = pinBtnLabel.indexOf("：");
+//#else
+            //$$ if (colonIdx < 0) colonIdx = pinBtnLabel.indexOf("：");
+            //$$ if (colonIdx < 0) colonIdx = pinBtnLabel.indexOf("：");
 //#endif
             if (colonIdx > 0) {
                 String prefix = pinBtnLabel.substring(0, colonIdx + 1);
                 String status = pinBtnLabel.substring(colonIdx + 1);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawTextWithShadow(this.textRenderer, prefix, pinBtnX + 4, pinBtnY + 5, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+                drawContext.drawString(this.font, prefix, pinBtnX + 4, pinBtnY + 5, 0xFFFFFFFF);
+                drawContext.drawString(
+//#elseif MC < 12001
+                //$$ this.font.drawShadow(matrices, prefix, pinBtnX + 4, pinBtnY + 5, 0xFFFFFFFF);
+                //$$ this.font.drawShadow(
+                        //$$ matrices,
+//#else
+                //$$ ctx.drawString(this.font, prefix, pinBtnX + 4, pinBtnY + 5, 0xFFFFFFFF);
+                //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawTextWithShadow(this.textRenderer, status, pinBtnX + 4 + this.textRenderer.getWidth(prefix), pinBtnY + 5,
+//#if MC >= 12001
+                        this.font,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        status,
+                        pinBtnX + 4 + this.font.width(prefix),
+                        pinBtnY + 5,
                         allowPin ? 0xFF55FF55 : 0xFFFF5555);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$                this.textRenderer.drawWithShadow(matrices, prefix, pinBtnX + 4, pinBtnY + 5, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$                this.textRenderer.drawWithShadow(matrices, status, pinBtnX + 4 + this.textRenderer.getWidth(prefix), pinBtnY + 5, allowPin ? 0xFF55FF55 : 0xFFFF5555);
-//#endif
             }
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         // 在按钮上方绘制悬停高亮（覆盖整行包括按钮区域）
 //#endif
         if (hoveredRow >= 0 && hoveredRow < displayRows.size()) {
@@ -1835,123 +2112,56 @@ public class ProjectSummaryScreen extends GuiBase {
             for (int i = scrollOffset; i < hoveredRow && i < displayRows.size(); i++) {
                 hoverY += displayRows.get(i).getRowHeight();
             }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            int hoverH = ROW_HEIGHT; // 主行高
+            int hoverH = ROW_HEIGHT;
+//#if MC < 12101
+            //$$ int cumulativeY2 = LIST_TOP;
+            //$$ for (int i = scrollOffset; i < hoveredRow && i < displayRows.size(); i++) {
+                //$$ cumulativeY2 += displayRows.get(i).getRowHeight();
+            //$$ }
+            //$$ int mainRowY = cumulativeY2;
+            //$$ int subIdx = 0;
+            //$$ for (int j = 0; j < hovered.sources.size(); j++) {
+                //$$ if (hovered.isSourceIgnored(hovered.sources.get(j))) continue;
+                //$$ int subY = mainRowY + ROW_HEIGHT + subIdx * ROW_HEIGHT;
+                //$$ if (mouseY >= subY && mouseY < subY + ROW_HEIGHT) {
+                    //$$ hoverY = subY;
+                    //$$ hoverH = ROW_HEIGHT;
+                    //$$ break;
+                //$$ }
+                //$$ subIdx++;
+            //$$ }
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             // 如果鼠标悬停在子项上，计算子项位置
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             if (hovered.expanded) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 int cumulativeY2 = LIST_TOP;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 for (int i = scrollOffset; i < hoveredRow && i < displayRows.size(); i++) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     cumulativeY2 += displayRows.get(i).getRowHeight();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 int mainRowY = cumulativeY2;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 int subIdx = 0;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 for (int j = 0; j < hovered.sources.size(); j++) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     if (hovered.isSourceIgnored(hovered.sources.get(j))) continue;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     int subY = mainRowY + ROW_HEIGHT + subIdx * ROW_HEIGHT;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     if (mouseY >= subY && mouseY < subY + ROW_HEIGHT) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                         hoverY = subY;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                         hoverH = ROW_HEIGHT;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                         break;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     subIdx++;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int hoverH = ROW_HEIGHT;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int cumulativeY2 = LIST_TOP;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            for (int i = scrollOffset; i < hoveredRow && i < displayRows.size(); i++) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                cumulativeY2 += displayRows.get(i).getRowHeight();
-//#endif
             }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             // 使用 this.width 覆盖整个屏幕宽度，确保按钮区域也被高亮
+//#elseif MC < 12001
+            //$$ GuiComponent.fill(matrices, 10, hoverY, this.width - 8, hoverY + hoverH, 0x40FFFFFF);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int mainRowY = cumulativeY2;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int subIdx = 0;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            for (int j = 0; j < hovered.sources.size(); j++) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                if (hovered.isSourceIgnored(hovered.sources.get(j))) continue;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                int subY = mainRowY + ROW_HEIGHT + subIdx * ROW_HEIGHT;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                if (mouseY >= subY && mouseY < subY + ROW_HEIGHT) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    hoverY = subY;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    hoverH = ROW_HEIGHT;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    break;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                subIdx++;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
             drawContext.fill(10, hoverY, this.width - 8, hoverY + hoverH, 0x40FFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, 10, hoverY, this.width - 8, hoverY + hoverH, 0x40FFFFFF);
+//#elseif MC >= 260102
+            //$$ ctx.fill(10, hoverY, this.width - 8, hoverY + hoverH, 0x40FFFFFF);
 //#endif
         }
 
-        // 渲染每一行
         cumulativeY = LIST_TOP;
         count = 0;
         int maxIdx = Math.min(displayRows.size(), scrollOffset + visibleRows);
@@ -1963,182 +2173,325 @@ public class ProjectSummaryScreen extends GuiBase {
             MergedRow row = displayRows.get(i);
             int rowY = cumulativeY;
             int rowH = row.getRowHeight();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            if (rowY + rowH > maxRenderY) break; // 不渲染到底部按钮区域
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (rowY + rowH > maxRenderY) break; // 涓嶆覆鏌撳埌搴曢儴鎸夐挳鍖哄煙
-//#endif
+            if (rowY + rowH > maxRenderY) break;
             int iconX = 15, nameX = 35;
 
             if (allowPin) {
                 boolean isPinned = currentPinned.contains(row.key);
-                boolean pinHovered = mouseX >= 15 && mouseX <= 31 && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
-                Identifier pinTexture = isPinned ? (pinHovered ? PIN_HOVERED_FAVORITE : PIN_FAVORITE)
-                        : (pinHovered ? PIN_HOVERED_EMPTY : PIN_EMPTY);
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawTexture(RenderPipelines.GUI_TEXTURED, pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
-//#elseif MC == 11701 || MC == 11904
-//$$                RenderSystem.setShaderTexture(0, pinTexture); DrawableHelper.drawTexture(matrices, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
-//#elseif MC == 12001
-//$$                drawContext.drawTexture(pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
-//#elseif MC == 12101
-//$$                drawContext.drawTexture( pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
-//#elseif MC == 12104
-//$$                drawContext.drawTexture(RenderLayer::getGuiTextured, pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
+                boolean pinHovered =
+                        mouseX >= 15
+                                && mouseX <= 31
+                                && mouseY >= rowY
+                                && mouseY < rowY + ROW_HEIGHT;
+//#if MC < 12111
+                ResourceLocation pinTexture =
+//#else
+                //$$ Identifier pinTexture =
 //#endif
-                iconX = 33; nameX = 53;
+                        isPinned
+                                ? (pinHovered ? PIN_HOVERED_FAVORITE : PIN_FAVORITE)
+                                : (pinHovered ? PIN_HOVERED_EMPTY : PIN_EMPTY);
+//#if MC >= 12104 && MC < 260102
+                drawContext.blit(
+//#elseif MC < 12001
+                //$$ RenderSystem.setShaderTexture(0, pinTexture);
+                //$$ GuiComponent.blit(matrices, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
+//#elseif MC >= 12001 && MC < 12104
+                //$$ drawContext.blit(pinTexture, 15, rowY + 2, 0.0f, 0.0f, 16, 16, 16, 16);
+//#endif
+//#if MC >= 12108 && MC < 260102
+                        RenderPipelines.GUI_TEXTURED,
+//#elseif MC == 12104
+                        //$$ RenderType::guiTextured,
+//#endif
+//#if MC >= 12104 && MC < 260102
+                        pinTexture,
+                        15,
+                        rowY + 2,
+                        0.0f,
+                        0.0f,
+                        16,
+                        16,
+                        16,
+                        16);
+//#elseif MC >= 260102
+                //$$ drawTextureIcon(ctx, pinTexture, 15, rowY + 2, 16, 16);
+//#endif
+                iconX = 33;
+                nameX = 53;
             }
 
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawItem(row.itemStack, iconX, rowY + 2);
+//#if MC >= 12001 && MC < 260102
+            drawContext.renderItem(row.itemStack, iconX, rowY + 2);
 //#elseif MC == 11701
-//$$            MaterialDetailScreen.drawVanillaItemIcon(row.itemStack, iconX, rowY + 2);
+            //$$ MaterialDetailScreen.drawVanillaItemIcon(row.itemStack, iconX, rowY + 2);
 //#elseif MC == 11904
-//$$            MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, row.itemStack, iconX, rowY + 2);
+            //$$ Minecraft.getInstance()
+                    //$$ .getItemRenderer()
+                    //$$ .renderAndDecorateFakeItem(matrices, row.itemStack, iconX, rowY + 2);
+//#else
+            //$$ ctx.renderItem(row.itemStack, iconX, rowY + 2);
 //#endif
             // 精确物品使用带样式文本渲染（自定义名自动斜体、稀有度颜色）；过长时截断，悬停显示完整精确ID
             String nameStr = row.displayText != null ? row.displayText.getString() : row.name;
-            boolean nameTruncated = this.textRenderer.getWidth(nameStr) > MAX_PROJECT_NAME_WIDTH;
-            if (nameTruncated) nameStr = TextWidthUtils.truncateByWidth(nameStr, MAX_PROJECT_NAME_WIDTH);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer, nameStr, nameX, rowY + 5, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, nameStr, nameX, rowY + 5, 0xFFFFFFFF);
+            boolean nameTruncated = this.font.width(nameStr) > MAX_PROJECT_NAME_WIDTH;
+            if (nameTruncated)
+                nameStr = TextWidthUtils.truncateByWidth(nameStr, MAX_PROJECT_NAME_WIDTH);
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(this.font, nameStr, nameX, rowY + 5, 0xFFFFFFFF);
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(matrices, nameStr, nameX, rowY + 5, 0xFFFFFFFF);
+//#else
+            //$$ ctx.drawString(this.font, nameStr, nameX, rowY + 5, 0xFFFFFFFF);
 //#endif
             if ((row.exact || nameTruncated)
-                    && mouseX >= nameX && mouseX < nameX + MAX_PROJECT_NAME_WIDTH
-                    && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT) {
+                    && mouseX >= nameX
+                    && mouseX < nameX + MAX_PROJECT_NAME_WIDTH
+                    && mouseY >= rowY
+                    && mouseY < rowY + ROW_HEIGHT) {
                 hoveredFullName = row.name;
             }
             // 精确物品图标悬停：显示物品悬浮提示（如带纹饰陶罐的名称+四行瓦片信息）
-            if (row.exact && mouseX >= iconX && mouseX < iconX + 16
-                    && mouseY >= rowY + 2 && mouseY < rowY + 18) {
+            if (row.exact
+                    && mouseX >= iconX
+                    && mouseX < iconX + 16
+                    && mouseY >= rowY + 2
+                    && mouseY < rowY + 18) {
                 hoveredExactStack = row.itemStack;
             }
             // 普通物品图标悬停：显示对应物品ID（精确物品保留原有物品预览提示）
-            if (!row.exact && mouseX >= iconX && mouseX < iconX + 16
-                    && mouseY >= rowY + 2 && mouseY < rowY + 18) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                hoveredItemId = Registries.ITEM.getId(row.item).toString();
-//#elseif MC == 11701
-//$$                hoveredItemId = Registry.ITEM.getId(row.item).toString();
+            if (!row.exact
+                    && mouseX >= iconX
+                    && mouseX < iconX + 16
+                    && mouseY >= rowY + 2
+                    && mouseY < rowY + 18) {
+//#if MC >= 11904
+                hoveredItemId = BuiltInRegistries.ITEM.getKey(row.item).toString();
+//#else
+                //$$ hoveredItemId = Registry.ITEM.getKey(row.item).toString();
 //#endif
             }
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer, String.valueOf(row.totalCount), colTotalX, rowY + 5, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, String.valueOf(row.totalCount), colTotalX, rowY + 5, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices, String.valueOf(row.totalCount), colTotalX, rowY + 5, 0xFFFFFFFF);
+//#else
+            //$$ ctx.drawString(
+//#endif
+//#if MC >= 12001
+                    this.font, String.valueOf(row.totalCount), colTotalX, rowY + 5, 0xFFFFFFFF);
 //#endif
             int haveCount = getPlayerItemCount(row);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer, String.valueOf(haveCount), colHaveX, rowY + 5, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, String.valueOf(haveCount), colHaveX, rowY + 5, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(
+                    this.font, String.valueOf(haveCount), colHaveX, rowY + 5, 0xFFFFFFFF);
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices, String.valueOf(haveCount), colHaveX, rowY + 5, 0xFFFFFFFF);
+//#else
+            //$$ ctx.drawString(this.font, String.valueOf(haveCount), colHaveX, rowY + 5, 0xFFFFFFFF);
 //#endif
             int missCount = Math.max(0, row.totalCount - haveCount);
-            int missColor = missCount == 0 ? 0xFF55FF55 : (haveCount >= missCount ? 0xFFFFAA00 : 0xFFFF5555);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer, String.valueOf(missCount), colMissX, rowY + 5, missColor);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, String.valueOf(missCount), colMissX, rowY + 5, missColor);
+            int missColor =
+                    missCount == 0
+                            ? 0xFF55FF55
+                            : (haveCount >= missCount ? 0xFFFFAA00 : 0xFFFF5555);
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(
+                    this.font, String.valueOf(missCount), colMissX, rowY + 5, missColor);
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices, String.valueOf(missCount), colMissX, rowY + 5, missColor);
+//#else
+            //$$ ctx.drawString(this.font, String.valueOf(missCount), colMissX, rowY + 5, missColor);
 //#endif
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             // 展开/折叠图标（居中于移除按钮中轴, 无按钮背景）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 灞曞紑/鎶樺彔鍥炬爣锛堝眳涓簬绉婚櫎鎸夐挳涓酱, 鏃犳寜閽儗鏅級
 //#endif
             if (row.sources.size() > 1) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 int removeCenterX = this.width - 12 - 25; // 移除按钮宽50, 中轴
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                int removeCenterX = this.width - 12 - 25; // 绉婚櫎鎸夐挳瀹?0, 涓酱
+//#else
+                //$$ int removeCenterX = this.width - 12 - 25;
 //#endif
                 int expandX = removeCenterX - EXPAND_ICON_SIZE / 2;
-                boolean expHovered = mouseX >= expandX && mouseX <= expandX + EXPAND_ICON_SIZE
-                        && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
-                Identifier expIcon;
+                boolean expHovered =
+                        mouseX >= expandX
+                                && mouseX <= expandX + EXPAND_ICON_SIZE
+                                && mouseY >= rowY
+                                && mouseY < rowY + ROW_HEIGHT;
+//#if MC < 12111
+                ResourceLocation expIcon;
+//#else
+                //$$ Identifier expIcon;
+//#endif
                 if (row.expanded) expIcon = expHovered ? COLLAPSE_HOVERED : COLLAPSE_NORMAL;
                 else expIcon = expHovered ? EXPAND_HOVERED : EXPAND_NORMAL;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawTexture(RenderPipelines.GUI_TEXTURED, expIcon, expandX, rowY + 2, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
-//#elseif MC == 11701 || MC == 11904
-//$$                RenderSystem.setShaderTexture(0, expIcon); DrawableHelper.drawTexture(matrices, expandX, rowY + 2, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
-//#elseif MC == 12001
-//$$                drawContext.drawTexture(expIcon, expandX, rowY + 2, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
-//#elseif MC == 12101
-//$$                drawContext.drawTexture( expIcon, expandX, rowY + 2, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+//#if MC >= 12001 && MC < 260102
+                drawContext.blit(
+//#elseif MC < 12001
+                //$$ RenderSystem.setShaderTexture(0, expIcon);
+                //$$ GuiComponent.blit(
+                        //$$ matrices,
+//#endif
+//#if MC >= 12108 && MC < 260102
+                        RenderPipelines.GUI_TEXTURED,
 //#elseif MC == 12104
-//$$                drawContext.drawTexture(RenderLayer::getGuiTextured, expIcon, expandX, rowY + 2, 0.0f, 0.0f, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
+                        //$$ RenderType::guiTextured,
+//#endif
+//#if MC >= 12001 && MC < 260102
+                        expIcon,
+//#endif
+//#if MC < 260102
+                        expandX,
+                        rowY + 2,
+                        0.0f,
+                        0.0f,
+                        EXPAND_ICON_SIZE,
+                        EXPAND_ICON_SIZE,
+                        EXPAND_ICON_SIZE,
+                        EXPAND_ICON_SIZE);
+//#else
+                //$$ drawTextureIcon(
+                        //$$ ctx, expIcon, expandX, rowY + 2, EXPAND_ICON_SIZE, EXPAND_ICON_SIZE);
 //#endif
             }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 展开的子项（仅显示未忽略的）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 灞曞紑鐨勫瓙椤癸紙浠呮樉绀烘湭蹇界暐鐨勶級
-//#endif
             if (row.expanded) {
                 int subNameX = nameX + 10;
                 int subIdx = 0;
                 for (int j = 0; j < row.sources.size(); j++) {
                     SourceEntry src = row.sources.get(j);
-                    if (row.isSourceIgnored(src)) continue; // 已忽略的不显示
+                    if (row.isSourceIgnored(src)) continue;
                     int subY = rowY + ROW_HEIGHT + subIdx * ROW_HEIGHT;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    drawContext.fill(10, subY, listRight, subY + ROW_HEIGHT, (subIdx % 2 == 0) ? 0x18FFFFFF : 0x08FFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                    DrawableHelper.fill(matrices, 10, subY, listRight, subY + ROW_HEIGHT, (subIdx % 2 == 0) ? 0x18FFFFFF : 0x08FFFFFF);
+//#if MC >= 12001 && MC < 260102
+                    drawContext.fill(
+//#elseif MC < 12001
+                    //$$ GuiComponent.fill(
+                            //$$ matrices,
+//#else
+                    //$$ ctx.fill(
 //#endif
-                    ItemStack subIcon = (src.exact && src.exactStack != null) ? src.exactStack : new ItemStack(src.item);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    drawContext.drawItem(subIcon, subNameX, subY + 2);
+                            10,
+                            subY,
+                            listRight,
+                            subY + ROW_HEIGHT,
+                            (subIdx % 2 == 0) ? 0x18FFFFFF : 0x08FFFFFF);
+                    ItemStack subIcon =
+                            (src.exact && src.exactStack != null)
+                                    ? src.exactStack
+                                    : new ItemStack(src.item);
+//#if MC >= 12001 && MC < 260102
+                    drawContext.renderItem(subIcon, subNameX, subY + 2);
 //#elseif MC == 11701
-//$$                    MaterialDetailScreen.drawVanillaItemIcon(subIcon, subNameX, subY + 2);
+                    //$$ MaterialDetailScreen.drawVanillaItemIcon(subIcon, subNameX, subY + 2);
 //#elseif MC == 11904
-//$$                    MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, subIcon, subNameX, subY + 2);
+                    //$$ Minecraft.getInstance()
+                            //$$ .getItemRenderer()
+                            //$$ .renderAndDecorateFakeItem(matrices, subIcon, subNameX, subY + 2);
 //#endif
+//#if MC >= 12104 && MC < 260102
                     String subLabel = src.exact ? src.key : src.item.getName().getString();
-                    String subText = " - " + subLabel + " " + src.count + "  (" + src.listName + ")";
-                    int textEndX = subNameX + 18 + this.textRenderer.getWidth(subText);
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#elseif MC < 12104
+                    //$$ String subLabel = src.exact ? src.key : src.item.getDescription().getString();
+//#else
+                    //$$ ctx.renderItem(subIcon, subNameX, subY + 2);
+                    //$$ String subLabel =
+                            //$$ src.exact
+                                    //$$ ? src.key
+                                    //$$ : src.item.getName(new ItemStack(src.item)).getString();
+//#endif
+                    String subText =
+                            " - " + subLabel + " " + src.count + "  (" + src.listName + ")";
+                    int textEndX = subNameX + 18 + this.font.width(subText);
+//#if MC >= 12101
                     // 如果被替换，显示原物品图标和名称（精确物品不参与按物品替换）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    // 濡傛灉琚浛鎹紝鏄剧ず鍘熺墿鍝佸浘鏍囧拰鍚嶇О
+//#else
+//$$
 //#endif
                     if (!src.exact && src.item != src.originalItem) {
                         int origIconX = textEndX + 4;
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        drawContext.drawItem(new ItemStack(src.originalItem), origIconX, subY + 2);
+//#if MC >= 12001 && MC < 260102
+                        drawContext.renderItem(
 //#elseif MC == 11701
-//$$                        MaterialDetailScreen.drawVanillaItemIcon(new ItemStack(src.originalItem), origIconX, subY + 2);
-//#elseif MC == 11904
-//$$                        MinecraftClient.getInstance().getItemRenderer().renderInGui(matrices, new ItemStack(src.originalItem), origIconX, subY + 2);
+                        //$$ MaterialDetailScreen.drawVanillaItemIcon(
 //#endif
+//#if MC == 11701 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                                new ItemStack(src.originalItem), origIconX, subY + 2);
+//#elseif MC == 11904
+                        //$$ Minecraft.getInstance()
+                                //$$ .getItemRenderer()
+                                //$$ .renderAndDecorateFakeItem(
+                                        //$$ matrices,
+                                        //$$ new ItemStack(src.originalItem),
+                                        //$$ origIconX,
+                                        //$$ subY + 2);
+//#else
+                        //$$ ctx.renderItem(new ItemStack(src.originalItem), origIconX, subY + 2);
+//#endif
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                        //$$ String origText =
+//#endif
+//#if MC < 12104
+                                //$$ " " + src.originalItem.getDescription().getString() + "（原有）";
+//#endif
+//#if MC >= 12104 && MC < 260102
                         String origText = " " + src.originalItem.getName().getString() + "（原有）";
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        drawContext.drawTextWithShadow(this.textRenderer, origText, origIconX + 18, subY + 5, 0xCCAAAAAA);
-//#elseif MC == 11701 || MC == 11904
-//$$                        this.textRenderer.drawWithShadow(matrices, origText, origIconX + 18, subY + 5, 0xCCAAAAAA);
+//#elseif MC < 12001
+                        //$$ this.font.drawShadow(
+                                //$$ matrices, origText, origIconX + 18, subY + 5, 0xCCAAAAAA);
+                    //$$ }
+                    //$$ this.font.drawShadow(matrices, subText, subNameX + 18, subY + 5, 0xCCCCCCCC);
 //#endif
+//#if MC >= 12001 && MC < 260102
+                        drawContext.drawString(
+                                this.font, origText, origIconX + 18, subY + 5, 0xCCAAAAAA);
                     }
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    drawContext.drawTextWithShadow(this.textRenderer, subText, subNameX + 18, subY + 5, 0xCCCCCCCC);
-//#elseif MC == 11701 || MC == 11904
-//$$                    this.textRenderer.drawWithShadow(matrices, subText, subNameX + 18, subY + 5, 0xCCCCCCCC);
+                    drawContext.drawString(this.font, subText, subNameX + 18, subY + 5, 0xCCCCCCCC);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    // 子项数量级 tooltip
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    // 瀛愰」鏁伴噺绾?tooltip
+//#if MC < 12101
+                    //$$ // 瀛愰」鏁伴噺绾?tooltip
+//#elseif MC >= 260102
+                                //$$ " "
+                                        //$$ + src.originalItem
+                                                //$$ .getName(new ItemStack(src.originalItem))
+                                                //$$ .getString()
+                                        //$$ + "（原有）";
+                        //$$ ctx.drawString(this.font, origText, origIconX + 18, subY + 5, 0xCCAAAAAA);
+                    //$$ }
+                    //$$ ctx.drawString(this.font, subText, subNameX + 18, subY + 5, 0xCCCCCCCC);
 //#endif
-                    if (mouseX >= subNameX && mouseX <= listRight && mouseY >= subY && mouseY < subY + ROW_HEIGHT) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        drawContext.drawTooltip(this.textRenderer, Text.literal(formatCountTooltip(src.count)), mouseX, mouseY);
+//#if MC >= 12101
+
+//#endif
+                    if (mouseX >= subNameX
+                            && mouseX <= listRight
+                            && mouseY >= subY
+                            && mouseY < subY + ROW_HEIGHT) {
+//#if MC < 12001
+                        //$$ this.renderTooltip(
+                                //$$ matrices,
+//#endif
+//#if MC >= 12108 && MC < 260102
+                        drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
-//$$                        this.renderTooltip(matrices, new LiteralText(formatCountTooltip(src.count)), mouseX, mouseY);
-//#elseif MC == 11904
-//$$                        this.renderTooltip(matrices, Text.literal(formatCountTooltip(src.count)), mouseX, mouseY);
+                                //$$ new TextComponent(formatCountTooltip(src.count)),
+//#elseif MC >= 12001 && MC < 12108
+                        //$$ drawContext.renderTooltip(
+//#endif
+//#if MC >= 12001 && MC < 260102
+                                this.font,
+//#endif
+//#if MC >= 11904 && MC < 260102
+                                Component.literal(formatCountTooltip(src.count)),
+//#endif
+//#if MC < 260102
+                                mouseX,
+                                mouseY);
+//#else
+                        //$$ drawTooltipBox(ctx, formatCountTooltip(src.count), mouseX, mouseY);
 //#endif
                     }
                     subIdx++;
@@ -2151,335 +2504,435 @@ public class ProjectSummaryScreen extends GuiBase {
         }
 
         int headerNameX = allowPin ? 53 : 35;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 搜索图标
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 鎼滅储鍥炬爣
-//#endif
+
         int searchIconX = headerNameX - 20;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawTexture(RenderPipelines.GUI_TEXTURED, SEARCH_ICON, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
-//#elseif MC == 11701 || MC == 11904
-//$$        RenderSystem.setShaderTexture(0, SEARCH_ICON); DrawableHelper.drawTexture(matrices, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
-//#elseif MC == 12001
-//$$        drawContext.drawTexture(SEARCH_ICON, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
-//#elseif MC == 12101
-//$$        drawContext.drawTexture( SEARCH_ICON, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
-//#elseif MC == 12104
-//$$        drawContext.drawTexture(RenderLayer::getGuiTextured, SEARCH_ICON, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
+//#if MC < 12001
+        //$$ RenderSystem.setShaderTexture(0, SEARCH_ICON);
+        //$$ GuiComponent.blit(matrices, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
+//#elseif MC >= 12001 && MC < 12104
+        //$$ drawContext.blit(SEARCH_ICON, searchIconX, HEADER_Y + 1, 0.0f, 0.0f, 14, 14, 14, 14);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12104 && MC < 260102
+        drawContext.blit(
+//#elseif MC < 12101
+        //$$ // 先画"物品"文字（搜索框打开时覆盖在上面）
+//#endif
+//#if MC >= 12108 && MC < 260102
+                RenderPipelines.GUI_TEXTURED,
+//#elseif MC == 12104
+                //$$ RenderType::guiTextured,
+//#endif
+//#if MC >= 12104 && MC < 260102
+                SEARCH_ICON,
+                searchIconX,
+                HEADER_Y + 1,
+                0.0f,
+                0.0f,
+                14,
+                14,
+                14,
+                14);
+//#elseif MC >= 260102
+        //$$ drawTextureIcon(ctx, SEARCH_ICON, searchIconX, HEADER_Y + 1, 14, 14);
+//#endif
+//#if MC >= 12101
         // 搜索框打开时不绘制"物品"表头文字（搜索框覆盖该区域，避免与输入文字重叠冲突）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 先画"物品"文字（搜索框打开时覆盖在上面）
 //#endif
         if (!searchActive) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTextWithShadow(this.textRenderer, I18n.tr("litematlist.header.item"), headerNameX, HEADER_Y + 3, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.drawWithShadow(matrices, I18n.tr("litematlist.header.item"), headerNameX, HEADER_Y + 3, 0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices,
+//#else
+            //$$ ctx.drawString(
 //#endif
+//#if MC >= 12001
+                    this.font,
+//#endif
+                    I18n.tr("litematlist.header.item"),
+                    headerNameX,
+                    HEADER_Y + 3,
+                    0xFFFFFFFF);
         }
         if (searchActive && searchField != null) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(searchIconX + 18 - 2, HEADER_Y - 1, searchIconX + 18 + 82, HEADER_Y + 15, 0xFF000000);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, searchIconX + 18 - 2, HEADER_Y - 1, searchIconX + 18 + 82, HEADER_Y + 15, 0xFF000000);
+//#if MC >= 12001 && MC < 260102
+            drawContext.fill(
+//#elseif MC < 12001
+            //$$ GuiComponent.fill(
+                    //$$ matrices,
+//#else
+            //$$ ctx.fill(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.fill(searchIconX + 18, HEADER_Y, searchIconX + 18 + 80, HEADER_Y + 14, 0xFF222222);
-//#elseif MC == 11701 || MC == 11904
-//$$            DrawableHelper.fill(matrices, searchIconX + 18, HEADER_Y, searchIconX + 18 + 80, HEADER_Y + 14, 0xFF222222);
+                    searchIconX + 18 - 2,
+                    HEADER_Y - 1,
+                    searchIconX + 18 + 82,
+                    HEADER_Y + 15,
+                    0xFF000000);
+//#if MC >= 12001 && MC < 260102
+            drawContext.fill(
+                    searchIconX + 18, HEADER_Y, searchIconX + 18 + 80, HEADER_Y + 14, 0xFF222222);
+//#elseif MC < 12001
+            //$$ GuiComponent.fill(
+                    //$$ matrices,
+                    //$$ searchIconX + 18,
+                    //$$ HEADER_Y,
+                    //$$ searchIconX + 18 + 80,
+                    //$$ HEADER_Y + 14,
+                    //$$ 0xFF222222);
+//#else
+            //$$ ctx.fill(searchIconX + 18, HEADER_Y, searchIconX + 18 + 80, HEADER_Y + 14, 0xFF222222);
 //#endif
-            String st = searchField.getText();
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawText(this.textRenderer, st, searchIconX + 21, HEADER_Y + 3, 0xFFFFFFFF, false);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.textRenderer.draw(matrices, st, searchIconX + 21, HEADER_Y + 3, 0xFFFFFFFF);
+            String st = searchField.getValue();
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawString(
+                    this.font, st, searchIconX + 21, HEADER_Y + 3, 0xFFFFFFFF, false);
+//#elseif MC < 12001
+            //$$ this.font.draw(matrices, st, searchIconX + 21, HEADER_Y + 3, 0xFFFFFFFF);
+//#else
+            //$$ ctx.drawString(this.font, st, searchIconX + 21, HEADER_Y + 3, 0xFFFFFFFF);
 //#endif
             if (searchField.isFocused() && System.currentTimeMillis() % 1000 < 500) {
-                int cp = searchField.getCursor();
+                int cp = searchField.getCursorPosition();
                 String bc = st.substring(0, Math.min(cp, st.length()));
-                int cx = searchIconX + 21 + this.textRenderer.getWidth(bc);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                int cx = searchIconX + 21 + this.font.width(bc);
+//#if MC >= 12001 && MC < 260102
                 drawContext.fill(cx, HEADER_Y + 2, cx + 1, HEADER_Y + 12, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                DrawableHelper.fill(matrices, cx, HEADER_Y + 2, cx + 1, HEADER_Y + 12, 0xFFFFFFFF);
-//#endif
             }
         }
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawTextWithShadow(this.textRenderer,
+        drawContext.drawString(
+//#elseif MC < 12001
+                //$$ GuiComponent.fill(matrices, cx, HEADER_Y + 2, cx + 1, HEADER_Y + 12, 0xFFFFFFFF);
+            //$$ }
+        //$$ }
+        //$$ this.font.drawShadow(
+                //$$ matrices,
+//#else
+                //$$ ctx.fill(cx, HEADER_Y + 2, cx + 1, HEADER_Y + 12, 0xFFFFFFFF);
+            //$$ }
+        //$$ }
+        //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                I18n.tr("litematlist.header.total") + (sortMode == SortMode.TOTAL_DESC || sortMode == SortMode.TOTAL_ASC ? sortMode.arrow : ""),
+//#if MC >= 12001
+                this.font,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                colTotalX, HEADER_Y + 3, 0xFFFFFFFF);
+                I18n.tr("litematlist.header.total")
+                        + (sortMode == SortMode.TOTAL_DESC || sortMode == SortMode.TOTAL_ASC
+                                ? sortMode.arrow
+                                : ""),
+                colTotalX,
+                HEADER_Y + 3,
+                0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+        drawContext.drawString(
+//#elseif MC < 12001
+        //$$ this.font.drawShadow(
+                //$$ matrices,
+//#else
+        //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawTextWithShadow(this.textRenderer,
+//#if MC >= 12001
+                this.font,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                I18n.tr("litematlist.header.have") + (sortMode == SortMode.HAVE_DESC || sortMode == SortMode.HAVE_ASC ? sortMode.arrow : ""),
+                I18n.tr("litematlist.header.have")
+                        + (sortMode == SortMode.HAVE_DESC || sortMode == SortMode.HAVE_ASC
+                                ? sortMode.arrow
+                                : ""),
+                colHaveX,
+                HEADER_Y + 3,
+                0xFFFFFFFF);
+//#if MC >= 12001 && MC < 260102
+        drawContext.drawString(
+//#elseif MC < 12001
+        //$$ this.font.drawShadow(
+                //$$ matrices,
+//#else
+        //$$ ctx.drawString(
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                colHaveX, HEADER_Y + 3, 0xFFFFFFFF);
+//#if MC >= 12001
+                this.font,
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        drawContext.drawTextWithShadow(this.textRenderer,
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                I18n.tr("litematlist.header.missing") + (sortMode == SortMode.MISS_DESC || sortMode == SortMode.MISS_ASC ? sortMode.arrow : ""),
-//#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                colMissX, HEADER_Y + 3, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$        this.textRenderer.drawWithShadow(matrices, I18n.tr("litematlist.header.total") + (sortMode == SortMode.TOTAL_DESC || sortMode == SortMode.TOTAL_ASC ? sortMode.arrow : ""), colTotalX, HEADER_Y + 3, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$        this.textRenderer.drawWithShadow(matrices, I18n.tr("litematlist.header.have") + (sortMode == SortMode.HAVE_DESC || sortMode == SortMode.HAVE_ASC ? sortMode.arrow : ""), colHaveX, HEADER_Y + 3, 0xFFFFFFFF);
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$        this.textRenderer.drawWithShadow(matrices, I18n.tr("litematlist.header.missing") + (sortMode == SortMode.MISS_DESC || sortMode == SortMode.MISS_ASC ? sortMode.arrow : ""), colMissX, HEADER_Y + 3, 0xFFFFFFFF);
-//#endif
+                I18n.tr("litematlist.header.missing")
+                        + (sortMode == SortMode.MISS_DESC || sortMode == SortMode.MISS_ASC
+                                ? sortMode.arrow
+                                : ""),
+                colMissX,
+                HEADER_Y + 3,
+                0xFFFFFFFF);
 
         if (hoveredRow >= 0 && hoveredColumn >= 0 && hoveredRow < displayRows.size()) {
             MergedRow hovered = displayRows.get(hoveredRow);
             int haveCount = getPlayerItemCount(hovered);
-            int val = switch (hoveredColumn) {
-                case 0 -> hovered.totalCount;
-                case 1 -> haveCount;
-                case 2 -> Math.max(0, hovered.totalCount - haveCount);
-                default -> hovered.totalCount;
-            };
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTooltip(this.textRenderer, Text.literal(formatCountTooltip(val)), mouseX, mouseY);
+            int val =
+                    switch (hoveredColumn) {
+                        case 0 -> hovered.totalCount;
+                        case 1 -> haveCount;
+                        case 2 -> Math.max(0, hovered.totalCount - haveCount);
+                        default -> hovered.totalCount;
+                    };
+//#if MC < 12001
+            //$$ this.renderTooltip(
+//#endif
+//#if MC >= 12108 && MC < 260102
+            drawContext.setTooltipForNextFrame(
 //#elseif MC == 11701
-//$$            this.renderTooltip(matrices, new LiteralText(formatCountTooltip(val)), mouseX, mouseY);
+                    //$$ matrices, new TextComponent(formatCountTooltip(val)), mouseX, mouseY);
 //#elseif MC == 11904
-//$$            this.renderTooltip(matrices, Text.literal(formatCountTooltip(val)), mouseX, mouseY);
+                    //$$ matrices, Component.literal(formatCountTooltip(val)), mouseX, mouseY);
+//#elseif MC >= 12001 && MC < 12108
+            //$$ drawContext.renderTooltip(
+//#endif
+//#if MC >= 12001 && MC < 260102
+                    this.font, Component.literal(formatCountTooltip(val)), mouseX, mouseY);
+//#elseif MC >= 260102
+            //$$ drawTooltipBox(ctx, formatCountTooltip(val), mouseX, mouseY);
 //#endif
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 12110 || MC == 12111
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
 
 //#endif
         // 精确物品图标悬停：物品悬浮提示（在名称提示之前绘制，名称提示叠于其上）
         if (hoveredExactStack != null) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawItemTooltip(this.textRenderer, hoveredExactStack, mouseX, mouseY);
-//#elseif MC == 11701 || MC == 11904
-//$$            this.renderTooltip(matrices, hoveredExactStack, mouseX, mouseY);
+//#if MC >= 12108 && MC < 260102
+            drawContext.setTooltipForNextFrame(this.font, hoveredExactStack, mouseX, mouseY);
+//#elseif MC < 12001
+            //$$ this.renderTooltip(matrices, hoveredExactStack, mouseX, mouseY);
+//#elseif MC >= 12001 && MC < 12108
+            //$$ drawContext.renderTooltip(this.font, hoveredExactStack, mouseX, mouseY);
+//#else
+            //$$ ctx.renderTooltip(this.font, ctx.itemTooltips(hoveredExactStack), mouseX, mouseY);
 //#endif
         }
         // 悬停物品名：精确物品或名称被截断时显示完整名称/精确ID（过长时按屏幕边界自动换行）
         if (hoveredFullName != null) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001 && MC < 260102
             drawWrappedTooltip(drawContext, hoveredFullName, mouseX, mouseY);
-//#elseif MC == 11701 || MC == 11904
-//$$            drawWrappedTooltip(matrices, hoveredFullName, mouseX, mouseY);
+//#elseif MC < 12001
+            //$$ drawWrappedTooltip(matrices, hoveredFullName, mouseX, mouseY);
+//#else
+            //$$ drawWrappedTooltip(ctx, hoveredFullName, mouseX, mouseY);
 //#endif
         }
         // 悬停普通物品图标显示对应物品ID
         if (hoveredItemId != null) {
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            drawContext.drawTooltip(this.textRenderer, Text.literal(hoveredItemId), mouseX, mouseY);
+//#if MC >= 12108 && MC < 260102
+            drawContext.setTooltipForNextFrame(
+                    this.font, Component.literal(hoveredItemId), mouseX, mouseY);
 //#elseif MC == 11701
-//$$            this.renderTooltip(matrices, new LiteralText(hoveredItemId), mouseX, mouseY);
+            //$$ this.renderTooltip(matrices, new TextComponent(hoveredItemId), mouseX, mouseY);
 //#elseif MC == 11904
-//$$            this.renderTooltip(matrices, Text.literal(hoveredItemId), mouseX, mouseY);
+            //$$ this.renderTooltip(matrices, Component.literal(hoveredItemId), mouseX, mouseY);
+//#elseif MC >= 12001 && MC < 12108
+            //$$ drawContext.renderTooltip(this.font, Component.literal(hoveredItemId), mouseX, mouseY);
+//#else
+            //$$ drawTooltipBox(ctx, hoveredItemId, mouseX, mouseY);
 //#endif
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 计算总内容高度（像素）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 璁＄畻鎬诲唴瀹归珮搴︼紙鍍忕礌锛?            
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            int totalContentHeight = 0;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        int totalContentHeight = 0;
-//#endif
-            for (int i = 0; i < displayRows.size(); i++) {
-                totalContentHeight += displayRows.get(i).getRowHeight();
-            }
-            int trackHeight = maxRenderY - LIST_TOP;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 只有总内容超出可见区域时才显示滚动条
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 鍙湁鎬诲唴瀹硅秴鍑哄彲瑙佸尯鍩熸椂鎵嶆樉绀烘粴鍔ㄦ潯
-//#endif
-            if (totalContentHeight > trackHeight) {
-                int scrollInfoY = listBottom + 5;
-                String scrollInfo = (scrollOffset + 1) + "-" + Math.min(scrollOffset + visibleRows, displayRows.size()) + " / " + displayRows.size();
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.drawCenteredTextWithShadow(this.textRenderer, scrollInfo, this.width / 2, scrollInfoY, 0xFFFFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                this.textRenderer.drawWithShadow(matrices, scrollInfo, this.width / 2 - this.textRenderer.getWidth(scrollInfo) / 2, scrollInfoY, 0xFFFFFFFF);
-//#endif
-
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                // 滚动条（像素级计算，适配可变行高）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                //  this.width - 6;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                int scrollbarX = this.width - 6;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
+        int totalContentHeight = 0;
+        for (int i = 0; i < displayRows.size(); i++) {
+            totalContentHeight += displayRows.get(i).getRowHeight();
+        }
+        int trackHeight = maxRenderY - LIST_TOP;
+//#if MC >= 12101
+        // 只有总内容超出可见区域时才显示滚动条
+//#else
 //$$
 //#endif
-                int scrollbarWidth = 3;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                // 轨道
+        if (totalContentHeight > trackHeight) {
+            int scrollInfoY = listBottom + 5;
+            String scrollInfo =
+                    (scrollOffset + 1)
+                            + "-"
+                            + Math.min(scrollOffset + visibleRows, displayRows.size())
+                            + " / "
+                            + displayRows.size();
+//#if MC >= 12001 && MC < 260102
+            drawContext.drawCenteredString(
+                    this.font, scrollInfo, this.width / 2, scrollInfoY, 0xFFFFFFFF);
+//#elseif MC < 12001
+            //$$ this.font.drawShadow(
+                    //$$ matrices,
+                    //$$ scrollInfo,
+                    //$$ this.width / 2 - this.font.width(scrollInfo) / 2,
+                    //$$ scrollInfoY,
+                    //$$ 0xFFFFFFFF);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                int scrollbarX = this.width - 6;
+//#if MC < 12104
+//$$
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 杞ㄩ亾
+//#if MC < 12101
+            //$$ //  this.width - 6;
+//#elseif MC >= 260102
+            //$$ ctx.drawCenteredString(this.font, scrollInfo, this.width / 2, scrollInfoY, 0xFFFFFFFF);
 //#endif
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.fill(scrollbarX, LIST_TOP, scrollbarX + scrollbarWidth, listBottom, 0x30FFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                DrawableHelper.fill(matrices, scrollbarX, LIST_TOP, scrollbarX + scrollbarWidth, listBottom, 0x30FFFFFF);
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+
+//#endif
+//#if MC >= 12101
+            // 滚动条（像素级计算，适配可变行高）
+            int scrollbarX = this.width - 6;
+//#endif
+            int scrollbarWidth = 3;
+//#if MC < 12101
+            //$$ int scrollbarX = this.width - 6;
+//$$
+//#endif
+//#if MC >= 12101 && MC < 260102
+
+//#elseif MC < 12001
+            //$$ GuiComponent.fill(
+                    //$$ matrices,
+                    //$$ scrollbarX,
+                    //$$ LIST_TOP,
+                    //$$ scrollbarX + scrollbarWidth,
+                    //$$ listBottom,
+                    //$$ 0x30FFFFFF);
+//#endif
+//#if MC >= 12001 && MC < 260102
+            drawContext.fill(
+                    scrollbarX, LIST_TOP, scrollbarX + scrollbarWidth, listBottom, 0x30FFFFFF);
+//#elseif MC >= 260102
+//$$
+            //$$ ctx.fill(scrollbarX, LIST_TOP, scrollbarX + scrollbarWidth, listBottom, 0x30FFFFFF);
 //#endif
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                // 计算 scrollOffset 对应的像素偏移
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 璁＄畻 scrollOffset 瀵瑰簲鐨勫儚绱犲亸绉?
-//#endif
-                int scrolledPixels = 0;
-                for (int i = 0; i < scrollOffset && i < displayRows.size(); i++) {
-                    scrolledPixels += displayRows.get(i).getRowHeight();
-                }
-                int maxScrollPixels = Math.max(1, totalContentHeight - trackHeight);
-                float ratio = (float) trackHeight / totalContentHeight;
-                int thumbHeight = Math.max(8, (int)(trackHeight * ratio));
-                int thumbY = LIST_TOP + (int)((trackHeight - thumbHeight) * (float) scrolledPixels / maxScrollPixels);
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                drawContext.fill(scrollbarX, thumbY, scrollbarX + scrollbarWidth, thumbY + thumbHeight, 0x80FFFFFF);
-//#elseif MC == 11701 || MC == 11904
-//$$                DrawableHelper.fill(matrices, scrollbarX, thumbY, scrollbarX + scrollbarWidth, thumbY + thumbHeight, 0x80FFFFFF);
-//#endif
+            int scrolledPixels = 0;
+            for (int i = 0; i < scrollOffset && i < displayRows.size(); i++) {
+                scrolledPixels += displayRows.get(i).getRowHeight();
             }
+            int maxScrollPixels = Math.max(1, totalContentHeight - trackHeight);
+            float ratio = (float) trackHeight / totalContentHeight;
+            int thumbHeight = Math.max(8, (int) (trackHeight * ratio));
+            int thumbY =
+                    LIST_TOP
+                            + (int)
+                                    ((trackHeight - thumbHeight)
+                                            * (float) scrolledPixels
+                                            / maxScrollPixels);
+//#if MC >= 12001 && MC < 260102
+            drawContext.fill(
+//#elseif MC < 12001
+            //$$ GuiComponent.fill(
+                    //$$ matrices,
+//#else
+            //$$ ctx.fill(
+//#endif
+                    scrollbarX,
+                    thumbY,
+                    scrollbarX + scrollbarWidth,
+                    thumbY + thumbHeight,
+                    0x80FFFFFF);
         }
+    }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean onMouseClicked(Click click, boolean isDrag) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean onMouseClicked(int mouseX, int mouseY, int button) {
-//#endif
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
+    public boolean onMouseClicked(MouseButtonEvent click, boolean isDrag) {
         if (super.onMouseClicked(click, isDrag)) return true;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (super.mouseClicked(mouseX, mouseY, mouseButton)) return true;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (super.onMouseClicked(mouseX, mouseY, button)) return true;
+//#elseif MC < 12101
+    //$$ public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        //$$ if (super.mouseClicked(mouseX, mouseY, mouseButton)) return true;
+//#elseif MC >= 12101 && MC < 12110
+    //$$ public boolean onMouseClicked(int mouseX, int mouseY, int button) {
+        //$$ if (super.onMouseClicked(mouseX, mouseY, button)) return true;
+//#else
+    //$$ public boolean onMouseClicked(MouseButtonEvent event, boolean isDrag) {
+        //$$ if (super.onMouseClicked(event, isDrag)) return true;
 //#endif
         if (ignoreJustClicked) {
             ignoreJustClicked = false;
             return true;
         }
-//#if MC == 12110 || MC == 12111
-        if (isDrag) return false;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
+//#if MC < 12110
 //$$
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        
 //#endif
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110
+        if (isDrag) return false;
+//#elseif MC < 12101
+        //$$ mouseX = (int) mouseX;
+        //$$ mouseY = (int) mouseY;
+        //$$ if (mouseButton == 0) {
+//#else
+        //$$ if (button == 0) {
+//#endif
+//#if MC >= 12110 && MC < 260102
         int mouseX = (int) click.x();
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        mouseX = (int) mouseX;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        
-//#endif
-//#if MC == 12110 || MC == 12111
         int mouseY = (int) click.y();
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        mouseY = (int) mouseY;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        
-//#endif
-//#if MC == 12110 || MC == 12111
         if (click.button() == 0) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (mouseButton == 0) {
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (button == 0) {
+//#elseif MC >= 260102
+        //$$ int mouseX = (int) event.x();
+        //$$ int mouseY = (int) event.y();
+//#endif
+//#if MC >= 260102 && MC < 260300
+        //$$ if (event.button() == 0) {
+//#elseif MC >= 260300
+        //$$ if (event.button() == 1) { // 26.3 SDL：左键=1
 //#endif
             // 搜索框本体点击：优先聚焦（否则点击被表头逻辑吞掉，输入框永远无法获得焦点）
             int searchBoxX = (allowPin ? 53 : 35) - 20 + 18;
-            if (searchActive && searchField != null
-                    && mouseX >= searchBoxX - 2 && mouseX <= searchBoxX + 82
-                    && mouseY >= HEADER_Y - 1 && mouseY <= HEADER_Y + 15) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            if (searchActive
+                    && searchField != null
+                    && mouseX >= searchBoxX - 2
+                    && mouseX <= searchBoxX + 82
+                    && mouseY >= HEADER_Y - 1
+                    && mouseY <= HEADER_Y + 15) {
+//#if MC >= 11904
                 searchField.setFocused(true);
-//#elseif MC == 11701
-//$$                this.setFocused(searchField);
-//#endif
-                return true;
-            }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 搜索图标点击
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 鎼滅储鍥炬爣鐐瑰嚮
-//#endif
-            int searchIconX = (allowPin ? 53 : 35) - 20;
-            if (mouseX >= searchIconX && mouseX <= searchIconX + 16
-                    && mouseY >= HEADER_Y && mouseY <= HEADER_Y + HEADER_HEIGHT) {
-                searchActive = !searchActive;
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                if (searchActive && searchField != null) searchField.setFocused(true);
-//#elseif MC == 11701
-//$$                if (searchActive && searchField != null) this.setFocused(searchField);
-//#endif
-                if (!searchActive) {
-                    searchText = "";
-                    if (searchField != null) {
-                        updatingSearchField = true;
-                        try { searchField.setText(""); }
-                        finally { updatingSearchField = false; }
-                    }
-                }
-                initGui();
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                if (searchActive && searchField != null) searchField.setFocused(true);
-//#elseif MC == 11701
-//$$                if (searchActive && searchField != null) this.setFocused(searchField);
+//#else
+                //$$ this.setFocused(searchField);
 //#endif
                 return true;
             }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 【已忽略】按钮手动点击
+            int searchIconX = (allowPin ? 53 : 35) - 20;
+            if (mouseX >= searchIconX
+                    && mouseX <= searchIconX + 16
+                    && mouseY >= HEADER_Y
+                    && mouseY <= HEADER_Y + HEADER_HEIGHT) {
+                searchActive = !searchActive;
+//#if MC >= 11904
+                if (searchActive && searchField != null) searchField.setFocused(true);
+//#else
+                //$$ if (searchActive && searchField != null) this.setFocused(searchField);
 //#endif
-            if (mouseX >= ignoredBtnX && mouseX <= ignoredBtnX + ignoredBtnW
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    && mouseY >= ignoredBtnY && mouseY <= ignoredBtnY + ignoredBtnH) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        && mouseY >= ignoredBtnY && mouseY <= ignoredBtnY + ignoredBtnH) {
+                if (!searchActive) {
+                    searchText = "";
+//#if MC < 260102
+                    if (searchField != null) {
+                        updatingSearchField = true;
+                        try {
+                            searchField.setValue("");
+                        } finally {
+                            updatingSearchField = false;
+                        }
+                    }
+//#else
+                    //$$ if (searchField != null) searchField.setValue("");
 //#endif
+                }
+                initGui();
+//#if MC >= 11904
+                if (searchActive && searchField != null) searchField.setFocused(true);
+//#else
+                //$$ if (searchActive && searchField != null) this.setFocused(searchField);
+//#endif
+                return true;
+            }
+
+            if (mouseX >= ignoredBtnX
+                    && mouseX <= ignoredBtnX + ignoredBtnW
+                    && mouseY >= ignoredBtnY
+                    && mouseY <= ignoredBtnY + ignoredBtnH) {
                 openIgnoredScreen();
                 return true;
             }
 
-            if (mouseY >= HEADER_Y && mouseY <= HEADER_Y + HEADER_HEIGHT) { handleHeaderClick(mouseX, mouseY); return true; }
+            if (mouseY >= HEADER_Y && mouseY <= HEADER_Y + HEADER_HEIGHT) {
+                handleHeaderClick(mouseX, mouseY);
+                return true;
+            }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 展开/折叠图标点击
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 灞曞紑/鎶樺彔鍥炬爣鐐瑰嚮
-//#endif
             List<MergedRow> displayRows = getSortedRows();
             int cumulativeY = LIST_TOP;
             int count = 0;
@@ -2489,8 +2942,11 @@ public class ProjectSummaryScreen extends GuiBase {
             for (int i = scrollOffset; i < displayRows.size() && count < visibleRows; i++) {
                 MergedRow row = displayRows.get(i);
                 int rowY = cumulativeY;
-                if (row.sources.size() > 1 && mouseX >= expandX && mouseX <= expandX + EXPAND_ICON_SIZE
-                        && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT) {
+                if (row.sources.size() > 1
+                        && mouseX >= expandX
+                        && mouseX <= expandX + EXPAND_ICON_SIZE
+                        && mouseY >= rowY
+                        && mouseY < rowY + ROW_HEIGHT) {
                     row.expanded = !row.expanded;
                     if (row.expanded) expandedItems.add(row.key);
                     else expandedItems.remove(row.key);
@@ -2501,48 +2957,43 @@ public class ProjectSummaryScreen extends GuiBase {
                 count++;
             }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 置顶点击
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 缃《鐐瑰嚮
-//#endif
             if (allowPin) {
                 displayRows = getSortedRows();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 int pinRow = getRowAtY(mouseY, displayRows);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                int pinRow = getRowAtY((int)mouseY, displayRows);
+//#else
+                //$$ int pinRow = getRowAtY((int) mouseY, displayRows);
 //#endif
                 if (pinRow >= 0 && mouseX >= 15 && mouseX <= 31) {
                     MergedRow row = displayRows.get(pinRow);
-                    if (currentPinned.contains(row.key)) { currentPinned.remove(row.key); syncPinToSubLists(row.key, false); }
-                    else { currentPinned.add(row.key); syncPinToSubLists(row.key, true); }
+                    if (currentPinned.contains(row.key)) {
+                        currentPinned.remove(row.key);
+                        syncPinToSubLists(row.key, false);
+                    } else {
+                        currentPinned.add(row.key);
+                        syncPinToSubLists(row.key, true);
+                    }
                     MaterialDataStore.savePersistence();
                     initGui();
                     return true;
                 }
             }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            // 拖拽重排
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            // 鎷栨嫿閲嶆帓
-//#endif
+
             if (Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
                 List<MergedRow> dragDisplay = getSortedRows();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 int row = getRowAtY(mouseY, dragDisplay);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                int row = getRowAtY((int)mouseY, dragDisplay);
+//#else
+                //$$ int row = getRowAtY((int) mouseY, dragDisplay);
 //#endif
-                if (row >= 0 && row < dragDisplay.size() && mouseX >= 10 && mouseX < this.width - 80) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    // 检查是否点击在子项上
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    // 检查是否点击在子项中
-//#endif
+                if (row >= 0
+                        && row < dragDisplay.size()
+                        && mouseX >= 10
+                        && mouseX < this.width - 80) {
+
                     MergedRow parentRow = dragDisplay.get(row);
                     if (parentRow.expanded && mouseY >= getRowY(row) + ROW_HEIGHT) {
-                        // 计算可见（非忽略）子项索引
+
                         int subIdx = 0;
                         int subY = getRowY(row) + ROW_HEIGHT;
                         for (int j = 0; j < parentRow.sources.size(); j++) {
@@ -2551,10 +3002,10 @@ public class ProjectSummaryScreen extends GuiBase {
                                 if (parentRow.sources.size() > 1) {
                                     draggedSubIndex = subIdx;
                                     draggedSubParentIdx = row;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                                     dragStartY = mouseY;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                                    dragStartY = (int) mouseY;
+//#else
+                                    //$$ dragStartY = (int) mouseY;
 //#endif
                                     return true;
                                 }
@@ -2565,10 +3016,10 @@ public class ProjectSummaryScreen extends GuiBase {
                         }
                     } else {
                         draggedRow = row;
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                         dragStartY = mouseY;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        dragStartY = (int) mouseY;
+//#else
+                        //$$ dragStartY = (int) mouseY;
 //#endif
                         isDragging = false;
                         return true;
@@ -2577,21 +3028,27 @@ public class ProjectSummaryScreen extends GuiBase {
             }
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 滚动条点击（像素级）
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 婊氬姩鏉＄偣鍑伙紙鍍忕礌绾э級
-//#endif
         List<MergedRow> displayRows = getSortedRows();
         int trackHeight = (this.height - 45) - LIST_TOP;
         int scrollbarX = this.width - 6;
         int scrollbarWidth = 3;
         int totalContentHeight = 0;
         for (MergedRow r : displayRows) totalContentHeight += r.getRowHeight();
-        if (totalContentHeight > trackHeight && mouseX >= scrollbarX && mouseX <= scrollbarX + scrollbarWidth
-                && mouseY >= LIST_TOP && mouseY <= LIST_TOP + trackHeight) {
+        if (totalContentHeight > trackHeight
+                && mouseX >= scrollbarX
+                && mouseX <= scrollbarX + scrollbarWidth
+                && mouseY >= LIST_TOP
+                && mouseY <= LIST_TOP + trackHeight) {
             int maxScrollPixels = Math.max(1, totalContentHeight - trackHeight);
-            int desiredPixels = Math.max(0, Math.min(maxScrollPixels, (int)((float)(mouseY - LIST_TOP) / trackHeight * maxScrollPixels)));
+            int desiredPixels =
+                    Math.max(
+                            0,
+                            Math.min(
+                                    maxScrollPixels,
+                                    (int)
+                                            ((float) (mouseY - LIST_TOP)
+                                                    / trackHeight
+                                                    * maxScrollPixels)));
             int cumulativePixels = 0;
             int newOffset = 0;
             for (int i = 0; i < displayRows.size(); i++) {
@@ -2600,44 +3057,57 @@ public class ProjectSummaryScreen extends GuiBase {
                 cumulativePixels += h;
                 newOffset = i + 1;
             }
-            scrollOffset = Math.max(0, Math.min(newOffset, Math.max(0, displayRows.size() - visibleRows)));
+            scrollOffset =
+                    Math.max(0, Math.min(newOffset, Math.max(0, displayRows.size() - visibleRows)));
             scrollbarDragging = true;
             initGui();
             return true;
         }
+//#if MC >= 260102
+//$$
+//#endif
         return false;
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean mouseDragged(Click click, double deltaX, double deltaY) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseDragged(double mouseX, double mouseY, int mouseButton, double deltaX, double deltaY) {
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+//#if MC < 12110
+    //$$ public boolean mouseDragged(
 //#endif
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
+    public boolean mouseDragged(MouseButtonEvent click, double deltaX, double deltaY) {
         int mouseY = (int) click.y();
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        mouseY = (int) mouseY;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        
-//#endif
-//#if MC == 12110 || MC == 12111
         int button = click.button();
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        int button = mouseButton;
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        
+//#elseif MC < 12101
+            //$$ double mouseX, double mouseY, int mouseButton, double deltaX, double deltaY) {
+        //$$ mouseY = (int) mouseY;
+        //$$ int button = mouseButton;
+//#elseif MC >= 12101 && MC < 12110
+            //$$ double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+//#else
+    //$$ public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        //$$ int mouseY = (int) event.y();
+        //$$ int button = event.button();
 //#endif
 
+//#if MC < 260300
         if (scrollbarDragging && button == 0) {
+//#else
+        //$$ if (scrollbarDragging && button == 1) {
+//#endif
             List<MergedRow> displayRows = getSortedRows();
             int trackHeight = (this.height - 45) - LIST_TOP;
             int totalContentHeight = 0;
             for (MergedRow r : displayRows) totalContentHeight += r.getRowHeight();
             int maxScrollPixels = Math.max(1, totalContentHeight - trackHeight);
-            int desiredPixels = Math.max(0, Math.min(maxScrollPixels, (int)((float)(mouseY - LIST_TOP) / trackHeight * maxScrollPixels)));
+            int desiredPixels =
+                    Math.max(
+                            0,
+                            Math.min(
+                                    maxScrollPixels,
+                                    (int)
+                                            ((float) (mouseY - LIST_TOP)
+                                                    / trackHeight
+                                                    * maxScrollPixels)));
             int cumulativePixels = 0;
             int newOffset = 0;
             for (int i = 0; i < displayRows.size(); i++) {
@@ -2646,20 +3116,26 @@ public class ProjectSummaryScreen extends GuiBase {
                 cumulativePixels += h;
                 newOffset = i + 1;
             }
-            scrollOffset = Math.max(0, Math.min(newOffset, Math.max(0, displayRows.size() - visibleRows)));
+            scrollOffset =
+                    Math.max(0, Math.min(newOffset, Math.max(0, displayRows.size() - visibleRows)));
             initGui();
             return true;
         }
 
-        if (draggedSubIndex >= 0 && draggedSubParentIdx >= 0 && button == 0 && Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
+        if (draggedSubIndex >= 0
+                && draggedSubParentIdx >= 0
+//#if MC < 260300
+                && button == 0
+//#else
+                //$$ && button == 1
+//#endif
+                && Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
             List<MergedRow> display = getSortedRows();
             if (draggedSubParentIdx < display.size()) {
                 MergedRow parent = display.get(draggedSubParentIdx);
                 if (parent.expanded && Math.abs(mouseY - dragStartY) > 5) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    // 计算当前鼠标所在的可见子项索引
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    // 璁＄畻褰撳墠榧犳爣鎵€鍦ㄧ殑鍙瀛愰」绱㈠紩
+//#if MC < 12101
+//$$
 //#endif
                     int targetSubIdx = 0;
                     int subY = getRowY(draggedSubParentIdx) + ROW_HEIGHT;
@@ -2667,10 +3143,10 @@ public class ProjectSummaryScreen extends GuiBase {
                         if (parent.isSourceIgnored(parent.sources.get(j))) continue;
                         if (mouseY >= subY && mouseY < subY + ROW_HEIGHT) {
                             if (targetSubIdx != draggedSubIndex) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                                 // 将可见索引映射到实际 sources 列表索引
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                                // 灏嗗彲瑙佺储寮曟槧灏勫埌瀹為檯 sources 鍒楄〃绱㈠紩
+//#else
+//$$
 //#endif
                                 int actualFrom = -1, actualTo = -1;
                                 int visCount = 0;
@@ -2696,19 +3172,24 @@ public class ProjectSummaryScreen extends GuiBase {
             }
         }
 
-        if (draggedRow >= 0 && button == 0 && Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
+        if (draggedRow >= 0
+//#if MC < 260300
+                && button == 0
+//#else
+                //$$ && button == 1
+//#endif
+                && Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
             List<MergedRow> display = getSortedRows();
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110
             int currentRow = getRowAtY(mouseY, display);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            int currentRow = getRowAtY((int)mouseY, display);
+//#else
+            //$$ int currentRow = getRowAtY((int) mouseY, display);
 //#endif
-            if (currentRow >= 0 && currentRow < display.size() && currentRow != draggedRow && Math.abs(mouseY - dragStartY) > 5) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                // 不允许跨置顶边界拖拽
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                // 涓嶅厑璁歌法缃《杈圭晫鎷栨嫿
-//#endif
+            if (currentRow >= 0
+                    && currentRow < display.size()
+                    && currentRow != draggedRow
+                    && Math.abs(mouseY - dragStartY) > 5) {
+
                 if (allowPin) {
                     MergedRow dragged = display.get(draggedRow);
                     MergedRow target = display.get(currentRow);
@@ -2729,26 +3210,38 @@ public class ProjectSummaryScreen extends GuiBase {
                     initGui();
                 }
                 draggedRow = currentRow;
-                dragStartY = (int)mouseY;
+//#if MC < 260102
+                dragStartY = (int) mouseY;
+//#else
+                //$$ dragStartY = mouseY;
+//#endif
             }
             return true;
         }
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
         return super.mouseDragged(click, deltaX, deltaY);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        return super.mouseDragged(mouseX, mouseY, mouseButton, deltaX, deltaY);
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-//#endif
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean mouseReleased(Click click) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent click) {
+//#elseif MC < 12101
+        //$$ return super.mouseDragged(mouseX, mouseY, mouseButton, deltaX, deltaY);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean mouseReleased(double mouseX, double mouseY, int mouseButton) {
+//#elseif MC >= 12101 && MC < 12110
+        //$$ return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean mouseReleased(double mouseX, double mouseY, int button) {
+//#else
+        //$$ return super.mouseDragged(event, deltaX, deltaY);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean mouseReleased(MouseButtonEvent event) {
 //#endif
         if (scrollbarDragging) {
             scrollbarDragging = false;
@@ -2764,12 +3257,14 @@ public class ProjectSummaryScreen extends GuiBase {
             isDragging = false;
             return true;
         }
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
         return super.mouseReleased(click);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        return super.mouseReleased(mouseX, mouseY, mouseButton);
-//#elseif MC == 12101 || MC == 12104 || MC == 12108
-//$$        return super.mouseReleased(mouseX, mouseY, button);
+//#elseif MC < 12101
+        //$$ return super.mouseReleased(mouseX, mouseY, mouseButton);
+//#elseif MC >= 12101 && MC < 12110
+        //$$ return super.mouseReleased(mouseX, mouseY, button);
+//#else
+        //$$ return super.mouseReleased(event);
 //#endif
     }
 
@@ -2788,99 +3283,149 @@ public class ProjectSummaryScreen extends GuiBase {
     }
 
     @Override
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+//#if MC >= 12101
+    public boolean mouseScrolled(
+            double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+//#else
+    //$$ public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
 //#endif
         if (mouseY >= LIST_TOP && mouseY <= this.height - 45) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             scrollOffset = Math.max(0, scrollOffset - (int) verticalAmount);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            scrollOffset = Math.max(0, scrollOffset - (int) amount);
+//#else
+            //$$ scrollOffset = Math.max(0, scrollOffset - (int) amount);
 //#endif
-            scrollOffset = Math.min(scrollOffset, Math.max(0, getSortedRows().size() - visibleRows));
+            scrollOffset =
+                    Math.min(scrollOffset, Math.max(0, getSortedRows().size() - visibleRows));
             initGui();
             return true;
         }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        return super.mouseScrolled(mouseX, mouseY, amount);
+//#else
+        //$$ return super.mouseScrolled(mouseX, mouseY, amount);
 //#endif
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean keyPressed(KeyInput keyInput) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-//#endif
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
+    public boolean keyPressed(KeyEvent keyInput) {
         if (keyInput.key() == 256) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (keyCode == 256) {
+//#elseif MC < 12110
+    //$$ public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        //$$ if (keyCode == 256) {
+//#else
+    //$$ public boolean keyPressed(KeyEvent event) {
+//#endif
+//#if MC >= 260102 && MC < 260300
+        //$$ if (event.key() == 256) {
+//#elseif MC >= 260300
+        //$$ if (event.key() == 41) { // ESC（26.3 SDL scancode）
 //#endif
             if (searchActive) {
                 searchActive = false;
                 searchText = "";
+//#if MC < 260102
                 if (searchField != null) {
                     updatingSearchField = true;
-                    try { searchField.setText(""); }
-                    finally { updatingSearchField = false; }
+                    try {
+                        searchField.setValue("");
+                    } finally {
+                        updatingSearchField = false;
+                    }
                 }
+//#else
+                //$$ if (searchField != null) searchField.setValue("");
+//#endif
                 initGui();
                 return true;
             }
-            MinecraftClient.getInstance().setScreen(parent);
+//#if MC < 260102
+            Minecraft.getInstance().setScreen(parent);
+//#else
+            //$$ Minecraft.getInstance().setScreenAndShow(parent);
+//#endif
             return true;
         }
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
             if (searchField.keyPressed(keyInput)) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            if (searchField.keyPressed(keyCode, scanCode, modifiers)) {
+//#elseif MC < 12110
+            //$$ if (searchField.keyPressed(keyCode, scanCode, modifiers)) {
+//#else
+            //$$ if (searchField.keyPressed(event)) {
 //#endif
-                searchText = searchField.getText();
+                searchText = searchField.getValue();
                 initGui();
                 return true;
             }
         }
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
         return super.keyPressed(keyInput);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        return super.keyPressed(keyCode, scanCode, modifiers);
-//#endif
     }
 
     @Override
-//#if MC == 12110 || MC == 12111
-    public boolean charTyped(CharInput charInput) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$    public boolean charTyped(char chr, int modifiers) {
+    public boolean charTyped(CharacterEvent charInput) {
+//#elseif MC < 12110
+        //$$ return super.keyPressed(keyCode, scanCode, modifiers);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean charTyped(char chr, int modifiers) {
+//#else
+        //$$ return super.keyPressed(event);
+    //$$ }
+//$$
+    //$$ @Override
+    //$$ public boolean charTyped(CharacterEvent event) {
 //#endif
         if (searchActive && searchField != null && searchField.isFocused()) {
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
             if (searchField.charTyped(charInput)) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            if (searchField.charTyped(chr, modifiers)) {
+//#elseif MC < 12110
+            //$$ if (searchField.charTyped(chr, modifiers)) {
+//#else
+            //$$ if (searchField.charTyped(event)) {
 //#endif
-                searchText = searchField.getText();
+                searchText = searchField.getValue();
                 initGui();
                 return true;
             }
         }
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110 && MC < 260102
         return super.charTyped(charInput);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        return super.charTyped(chr, modifiers);
+//#elseif MC < 12110
+        //$$ return super.charTyped(chr, modifiers);
+//#else
+        //$$ return super.charTyped(event);
+    //$$ }
+//$$
+    //$$ private void drawTextureIcon(GuiContext ctx, Identifier textureId, int x, int y, int w, int h) {
+        //$$ Pair<GpuTextureView, GpuSampler> pair = ctx.bindTexture(textureId);
+        //$$ if (pair == null) return;
+        //$$ TextureSetup texSetup = TextureSetup.singleTexture(pair.getLeft(), pair.getRight());
+        //$$ BlitRenderState blit =
+                //$$ new BlitRenderState(
+//#endif
+//#if MC >= 260102 && MC < 260400
+                        //$$ RenderPipelines.GUI_TEXTURED,
+//#elseif MC == 260400
+                        //$$ GuiPipeline.TEXTURED,
+//#endif
+//#if MC >= 260102
+                        //$$ texSetup,
+                        //$$ new Matrix3x2f(),
+                        //$$ x,
+                        //$$ y,
+                        //$$ x + w,
+                        //$$ y + h,
+                        //$$ 0.0f,
+                        //$$ 1.0f,
+                        //$$ 0.0f,
+                        //$$ 1.0f,
+                        //$$ 0xFFFFFFFF,
+                        //$$ null);
+        //$$ ctx.addSimpleElementToCurrentLayer(blit);
 //#endif
     }
 }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$
-//$$
-//$$
-//$$
-//$$
-//#endif

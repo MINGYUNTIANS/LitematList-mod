@@ -1,14 +1,20 @@
 package com.litematlist.stocking;
 
 import com.litematlist.LitematListMod;
+
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.block.Block;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#else
+//$$ import net.minecraft.resources.Identifier;
+//#endif
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -24,14 +30,14 @@ import java.util.UUID;
 public final class ChestTrackerBridge {
 
     /** 从 ChestTracker 读取到的一条容器记忆 */
-    public record ContainerMemory(BlockPos root,
-                                  List<BlockPos> otherPositions,
-                                  Block block,
-                                  List<ItemStack> items,
-                                  Integer entityId,
-                                  UUID entityUuid,
-                                  boolean legacy) {
-    }
+    public record ContainerMemory(
+            BlockPos root,
+            List<BlockPos> otherPositions,
+            Block block,
+            List<ItemStack> items,
+            Integer entityId,
+            UUID entityUuid,
+            boolean legacy) {}
 
     private static boolean resolved = false;
     private static boolean available = false;
@@ -49,13 +55,13 @@ public final class ChestTrackerBridge {
 
     /** 旧版 1.1.x：red.jackf.chesttracker.memory.MemoryDatabase */
     private static boolean legacyMode = false;
+
     private static Method legacyGetCurrentMethod;
     private static Method legacyGetAllMemoriesMethod;
     private static Method legacyGetPositionMethod;
     private static Method legacyGetItemsMethod;
 
-    private ChestTrackerBridge() {
-    }
+    private ChestTrackerBridge() {}
 
     public static boolean isAvailable() {
         resolve();
@@ -69,7 +75,8 @@ public final class ChestTrackerBridge {
             return;
         }
         try {
-            Class<?> accessClass = Class.forName("red.jackf.chesttracker.api.memory.MemoryBankAccess");
+            Class<?> accessClass =
+                    Class.forName("red.jackf.chesttracker.api.memory.MemoryBankAccess");
             memoryBankAccess = accessClass.getField("INSTANCE").get(null);
             getLoadedMethod = accessClass.getMethod("getLoaded");
 
@@ -87,10 +94,14 @@ public final class ChestTrackerBridge {
             entityIdMethod = findMethod(memoryClass, "entityId", 0);
             entityUuidMethod = findMethod(memoryClass, "entityUuid", 0);
 
-            available = getLoadedMethod != null && getMemoryKeysMethod != null && getKeyMethod != null
-                    && getMemoriesMethod != null && itemsMethod != null;
+            available =
+                    getLoadedMethod != null
+                            && getMemoryKeysMethod != null
+                            && getKeyMethod != null
+                            && getMemoriesMethod != null
+                            && itemsMethod != null;
             if (available) {
-                LitematListMod.LOGGER.info("[Stocking] 已接入箱子追踪缓存（新版 API）");
+
                 return;
             }
         } catch (Throwable t) {
@@ -112,7 +123,6 @@ public final class ChestTrackerBridge {
                 legacyGetItemsMethod = getItems;
                 legacyMode = true;
                 available = true;
-                LitematListMod.LOGGER.info("[Stocking] 已接入箱子追踪缓存（旧版 1.1.x API）");
             }
         } catch (Throwable t) {
             available = false;
@@ -136,7 +146,8 @@ public final class ChestTrackerBridge {
         if (legacyMode) return getLegacyMemories(dimensionId);
         try {
             Object loadedOpt = getLoadedMethod.invoke(memoryBankAccess);
-            if (!(loadedOpt instanceof Optional<?> opt) || opt.isEmpty()) return Collections.emptyList();
+            if (!(loadedOpt instanceof Optional<?> opt) || opt.isEmpty())
+                return Collections.emptyList();
             Object bank = opt.get();
             Object keysObj = getMemoryKeysMethod.invoke(bank);
             if (!(keysObj instanceof Set<?> keys)) return Collections.emptyList();
@@ -151,7 +162,8 @@ public final class ChestTrackerBridge {
             if (matchedKey == null) return Collections.emptyList();
 
             Object keyOpt = invokeGetKey(bank, matchedKey);
-            if (!(keyOpt instanceof Optional<?> keyOpt2) || keyOpt2.isEmpty()) return Collections.emptyList();
+            if (!(keyOpt instanceof Optional<?> keyOpt2) || keyOpt2.isEmpty())
+                return Collections.emptyList();
             Object memoryKey = keyOpt2.get();
 
             Object memoriesObj = getMemoriesMethod.invoke(memoryKey);
@@ -176,7 +188,8 @@ public final class ChestTrackerBridge {
                 Block block = null;
                 if (containerMethod != null) {
                     Object containerObj = containerMethod.invoke(memory);
-                    if (containerObj instanceof Optional<?> containerOpt && containerOpt.isPresent()
+                    if (containerObj instanceof Optional<?> containerOpt
+                            && containerOpt.isPresent()
                             && containerOpt.get() instanceof Block b) {
                         block = b;
                     }
@@ -203,7 +216,9 @@ public final class ChestTrackerBridge {
                     if (uuidObj instanceof UUID uuid) entityUuid = uuid;
                 }
 
-                result.add(new ContainerMemory(root, others, block, items, entityId, entityUuid, false));
+                result.add(
+                        new ContainerMemory(
+                                root, others, block, items, entityId, entityUuid, false));
             }
             return result;
         } catch (Throwable t) {
@@ -217,10 +232,14 @@ public final class ChestTrackerBridge {
         try {
             Object database = legacyGetCurrentMethod.invoke(null);
             if (database == null) return Collections.emptyList();
-            Identifier dimId = Identifier.tryParse(dimensionId);
+//#if MC < 12111
+            ResourceLocation dimId = ResourceLocation.tryParse(dimensionId);
+//#else
+            //$$ Identifier dimId = Identifier.tryParse(dimensionId);
+//#endif
             if (dimId == null) return Collections.emptyList();
             Object memoriesObj = legacyGetAllMemoriesMethod.invoke(database, dimId);
-            if (!(memoriesObj instanceof java.util.Collection<?> memories)) return Collections.emptyList();
+            if (!(memoriesObj instanceof Collection<?> memories)) return Collections.emptyList();
 
             List<ContainerMemory> result = new ArrayList<>(memories.size());
             for (Object memory : memories) {
@@ -237,7 +256,9 @@ public final class ChestTrackerBridge {
                         }
                     }
                 }
-                result.add(new ContainerMemory(root, Collections.emptyList(), null, items, null, null, true));
+                result.add(
+                        new ContainerMemory(
+                                root, Collections.emptyList(), null, items, null, null, true));
             }
             return result;
         } catch (Throwable t) {

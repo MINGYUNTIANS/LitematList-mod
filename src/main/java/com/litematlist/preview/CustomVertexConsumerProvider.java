@@ -1,536 +1,473 @@
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
 package com.litematlist.preview;
 
-//#if MC == 12108 || MC == 12110
-import com.mojang.blaze3d.buffers.GpuBuffer;
 //#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12108 || MC == 12110 || MC == 260102
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 //#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+import com.mojang.blaze3d.pipeline.RenderTarget;
+//#endif
+//#if MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.systems.RenderPass;
 //#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.systems.RenderSystem;
-//#if MC == 12108 || MC == 12110
+//#endif
+//#if MC == 12108 || MC == 12110 || MC == 260102
+import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.textures.GpuTextureView;
 //#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+import com.mojang.blaze3d.vertex.BufferBuilder;
+//#endif
+//#if MC >= 12101 && MC < 12108
+//$$ import com.mojang.blaze3d.vertex.BufferUploader;
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+//#endif
+//#if MC == 12108 || MC == 12110 || MC == 260102
 import com.mojang.blaze3d.vertex.VertexFormat;
 //#endif
-import net.minecraft.client.gl.Framebuffer;
-//#if MC == 12108 || MC == 12110
-import net.minecraft.client.gl.ScissorState;
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+
+import net.minecraft.client.renderer.MultiBufferSource;
 //#endif
-import net.minecraft.client.render.*;
-import net.minecraft.client.util.BufferAllocator;
-//#if MC == 12110
+//#if MC >= 12101 && MC < 12111
+import net.minecraft.client.renderer.RenderType;
+
+//#elseif MC == 260102
+//$$ import net.minecraft.client.renderer.rendertype.RenderSetup;
+//$$ import net.minecraft.client.renderer.rendertype.RenderType;
+//$$
+//$$ import org.joml.Matrix4fStack;
+//#endif
+//#if MC == 12110 || MC == 260102
 import org.joml.Vector3f;
 //#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12108 || MC == 12110 || MC == 260102
 import org.joml.Vector4f;
-//#endif
-//#if MC == 12108 || MC == 12110
 
 //#endif
-//#if MC == 12108 || MC == 12110
-import java.util.OptionalDouble;
+//#if MC == 260102
+//$$ import java.util.Map;
 //#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12108 || MC == 12110 || MC == 260102
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 //#endif
-
-public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immediate {
-
-//#if MC == 12108 || MC == 12110
-    private Framebuffer framebuffer;
-//#elseif MC == 12101 || MC == 12104
-//$$    private final Framebuffer framebuffer;
+//#if MC == 260102
+//$$ import java.util.function.Consumer;
 //#endif
+//#if MC == 12108 || MC == 12110 || MC == 260102
 
-//#if MC == 12108 || MC == 12110
-    protected CustomVertexConsumerProvider(VertexConsumerProvider.Immediate delegate) {
-//#elseif MC == 12101 || MC == 12104
-//$$    protected CustomVertexConsumerProvider(VertexConsumerProvider.Immediate delegate, Framebuffer framebuffer) {
 //#endif
-        super(delegate.allocator, delegate.layerBuffers);
-//#if MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource {
+
+//#endif
+//#if MC == 12108 || MC == 12110 || MC == 260102
+    private RenderTarget framebuffer;
+
+    protected CustomVertexConsumerProvider(MultiBufferSource.BufferSource delegate) {
+//#elseif MC >= 12101 && MC < 12108
+    //$$ private final RenderTarget framebuffer;
+//$$
+    //$$ protected CustomVertexConsumerProvider(
+            //$$ MultiBufferSource.BufferSource delegate, RenderTarget framebuffer) {
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+        super(delegate.sharedBuffer, delegate.fixedBuffers);
+//#endif
+//#if MC == 12108 || MC == 12110 || MC == 260102
     }
-//#endif
-//#if MC == 12108 || MC == 12110
 
+    public void setFramebuffer(RenderTarget framebuffer) {
 //#endif
-//#if MC == 12108 || MC == 12110
-    public void setFramebuffer(Framebuffer framebuffer) {
-//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
         this.framebuffer = framebuffer;
     }
 
     @Override
-//#if MC == 12110
-    protected void draw(RenderLayer layer, BufferBuilder builder) {
-//#elseif MC == 12108
-//$$    protected void draw(RenderLayer renderLayer, BufferBuilder builder) {
 //#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12101 || MC == 12104 || MC == 12110
+    protected void endBatch(RenderType layer, BufferBuilder builder) {
+//#endif
+//#if MC >= 12101 && MC < 12108
+        //$$ MeshData builtBuffer = builder.build();
+        //$$ if (builtBuffer != null) {
+//#elseif MC == 260102
+    //$$ protected void endBatch(RenderType renderType, BufferBuilder builder) {
+//#endif
+//#if MC == 12110 || MC == 260102
         if (framebuffer == null) {
-//#endif
-//#if MC == 12108 || MC == 12110
             return;
-//#endif
-//#if MC == 12108 || MC == 12110
         }
 //#endif
-//#if MC == 12108 || MC == 12110
-        BuiltBuffer buffer = builder.endNullable();
-//#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12110
+        MeshData buffer = builder.build();
         if (buffer != null) {
 //#endif
-//#if MC == 12110
-            if (layer.isTranslucent()) {
+//#if MC == 12101 || MC == 12104 || MC == 12110
+            if (layer.sortOnUpload()) {
+                ByteBufferBuilder bufferAllocator =
+                        fixedBuffers.getOrDefault(layer, this.sharedBuffer);
 //#endif
 //#if MC == 12110
-                BufferAllocator bufferAllocator = layerBuffers.getOrDefault(layer, this.allocator);
+                buffer.sortQuads(bufferAllocator, RenderSystem.getProjectionType().vertexSorting());
+//#elseif MC == 12101
+                //$$ builtBuffer.sortQuads(bufferAllocator, RenderSystem.getVertexSorting());
+//#elseif MC == 12104
+                //$$ builtBuffer.sortQuads(
+                        //$$ bufferAllocator, RenderSystem.getProjectionType().vertexSorting());
 //#endif
-//#if MC == 12110
-                buffer.sortQuads(bufferAllocator, RenderSystem.getProjectionType().getVertexSorter());
-//#endif
-//#if MC == 12110
+//#if MC == 12101 || MC == 12104 || MC == 12110
             }
-//#endif
-//#if MC == 12110
 
+            layer.setupRenderState();
+//#endif
+//#if MC >= 12101 && MC < 12108
+            //$$ framebuffer.bindWrite(true);
+            //$$ BufferUploader.drawWithShader(builtBuffer);
+//#elseif MC == 260102
+        //$$ MeshData meshData = builder.build();
+        //$$ if (meshData != null) {
+            //$$ if (renderType.sortOnUpload()) {
+                //$$ ByteBufferBuilder byteBufferBuilder =
+                        //$$ fixedBuffers.getOrDefault(renderType, sharedBuffer);
+                //$$ meshData.sortQuads(
+                        //$$ byteBufferBuilder, RenderSystem.getProjectionType().vertexSorting());
+            //$$ }
+//$$
+            //$$ Matrix4fStack matrix4fStack = RenderSystem.getModelViewStack();
+            //$$ Consumer<Matrix4fStack> consumer = renderType.state.layeringTransform.getModifier();
+            //$$ if (consumer != null) {
+                //$$ matrix4fStack.pushMatrix();
+                //$$ consumer.accept(matrix4fStack);
+            //$$ }
+//$$
+//#endif
+//#if MC == 12110 || MC == 260102
+            GpuBufferSlice gpuBufferSlice =
+                    RenderSystem.getDynamicUniforms()
+                            .writeTransform(
+                                    RenderSystem.getModelViewMatrix(),
+                                    new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
+                                    new Vector3f(),
 //#endif
 //#if MC == 12110
-            layer.startDrawing();
+                                    RenderSystem.getTextureMatrix(),
+                                    RenderSystem.getShaderLineWidth());
+//#elseif MC == 260102
+                                    //$$ renderType.state.textureTransform.getMatrix());
+            //$$ Map<String, RenderSetup.TextureAndSampler> map = renderType.state.getTextures();
+            //$$ MeshData var6 = meshData;
+//$$
 //#endif
-//#if MC == 12110
-            GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-//#endif
-//#if MC == 12110
-                    .write(
-//#endif
-//#if MC == 12110
-                            RenderSystem.getModelViewMatrix(),
-//#endif
-//#if MC == 12110
-                            new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
-//#endif
-//#if MC == 12110
-                            new Vector3f(),
-//#endif
-//#if MC == 12110
-                            RenderSystem.getTextureMatrix(),
-//#endif
-//#if MC == 12110
-                            RenderSystem.getShaderLineWidth()
-//#endif
-//#if MC == 12110
-                    );
-//#endif
-//#if MC == 12110
+//#if MC == 12110 || MC == 260102
             try {
+                GpuBuffer gpuBuffer =
 //#endif
 //#if MC == 12110
-                GpuBuffer gpuBuffer = layer.getRenderPipeline().getVertexFormat().uploadImmediateVertexBuffer(buffer.getBuffer());
+                        layer.pipeline()
+//#elseif MC == 260102
+                        //$$ renderType
+                                //$$ .state
+                                //$$ .pipeline
+//#endif
+//#if MC == 12110 || MC == 260102
+                                .getVertexFormat()
 //#endif
 //#if MC == 12110
+                                .uploadImmediateVertexBuffer(buffer.vertexBuffer());
+//#elseif MC == 260102
+                                //$$ .uploadImmediateVertexBuffer(meshData.vertexBuffer());
+//#endif
+//#if MC == 12110 || MC == 260102
                 GpuBuffer gpuBuffer2;
-//#endif
-//#if MC == 12110
                 VertexFormat.IndexType indexType;
 //#endif
 //#if MC == 12110
-                if (buffer.getSortedBuffer() == null) {
-//#endif
-//#if MC == 12110
-                    RenderSystem.ShapeIndexBuffer shapeIndexBuffer = RenderSystem.getSequentialBuffer(buffer.getDrawParameters().mode());
-//#endif
-//#if MC == 12110
-                    gpuBuffer2 = shapeIndexBuffer.getIndexBuffer(buffer.getDrawParameters().indexCount());
-//#endif
-//#if MC == 12110
-                    indexType = shapeIndexBuffer.getIndexType();
-//#endif
-//#if MC == 12110
+                if (buffer.indexBuffer() == null) {
+                    RenderSystem.AutoStorageIndexBuffer shapeIndexBuffer =
+                            RenderSystem.getSequentialBuffer(buffer.drawState().mode());
+                    gpuBuffer2 = shapeIndexBuffer.getBuffer(buffer.drawState().indexCount());
+                    indexType = shapeIndexBuffer.type();
                 } else {
+//#elseif MC == 260102
+                //$$ if (meshData.indexBuffer() == null) {
+                    //$$ RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer =
+                            //$$ RenderSystem.getSequentialBuffer(meshData.drawState().mode());
+//#endif
+//#if MC == 12110 || MC == 260102
+                    gpuBuffer2 =
 //#endif
 //#if MC == 12110
-                    gpuBuffer2 = layer.getRenderPipeline().getVertexFormat().uploadImmediateIndexBuffer(buffer.getSortedBuffer());
+                            layer.pipeline()
+//#elseif MC == 260102
+                            //$$ autoStorageIndexBuffer.getBuffer(meshData.drawState().indexCount());
+                    //$$ indexType = autoStorageIndexBuffer.type();
+                //$$ } else {
+                    //$$ gpuBuffer2 =
+                            //$$ renderType
+                                    //$$ .state
+                                    //$$ .pipeline
+//#endif
+//#if MC == 12110 || MC == 260102
+                                    .getVertexFormat()
 //#endif
 //#if MC == 12110
-                    indexType = buffer.getDrawParameters().indexType();
-//#endif
-//#if MC == 12108
-//$$            if (renderLayer instanceof RenderLayer.MultiPhase layer) {
-//#endif
-//#if MC == 12108
-//$$                if (layer.isTranslucent()) {
-//#endif
-//#if MC == 12108
-//$$                    BufferAllocator bufferAllocator = layerBuffers.getOrDefault(layer, this.allocator);
-//#endif
-//#if MC == 12108
-//$$                    buffer.sortQuads(bufferAllocator, RenderSystem.getProjectionType().getVertexSorter());
-//#endif
-//#if MC == 12108 || MC == 12110
+                                    .uploadImmediateIndexBuffer(buffer.indexBuffer());
+                    indexType = buffer.drawState().indexType();
                 }
-//#endif
-//#if MC == 12108 || MC == 12110
 
+//#elseif MC == 260102
+                                    //$$ .uploadImmediateIndexBuffer(meshData.indexBuffer());
+                    //$$ indexType = meshData.drawState().indexType();
+                //$$ }
+//$$
+                //$$ RenderTarget renderTarget = framebuffer;
+//#endif
+//#if MC == 12110 || MC == 260102
+                GpuTextureView gpuTextureView =
+                        RenderSystem.outputColorTextureOverride != null
+                                ? RenderSystem.outputColorTextureOverride
 //#endif
 //#if MC == 12110
-                GpuTextureView gpuTextureView = RenderSystem.outputColorTextureOverride != null
+                                : framebuffer.getColorTextureView();
+//#elseif MC == 260102
+                                //$$ : renderTarget.getColorTextureView();
+//#endif
+//#if MC == 12110 || MC == 260102
+                GpuTextureView gpuTextureView2 =
 //#endif
 //#if MC == 12110
-                        ? RenderSystem.outputColorTextureOverride
+                        framebuffer.useDepth
+//#elseif MC == 260102
+                        //$$ renderTarget.useDepth
+//#endif
+//#if MC == 12110 || MC == 260102
+                                ? (RenderSystem.outputDepthTextureOverride != null
+                                        ? RenderSystem.outputDepthTextureOverride
 //#endif
 //#if MC == 12110
-                        : framebuffer.getColorAttachmentView();
+                                        : framebuffer.getDepthTextureView())
+//#elseif MC == 260102
+                                        //$$ : renderTarget.getDepthTextureView())
 //#endif
-//#if MC == 12110
-                GpuTextureView gpuTextureView2 = framebuffer.useDepthAttachment
-//#endif
-//#if MC == 12110
-                        ? (RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : framebuffer.getDepthAttachmentView())
-//#endif
-//#if MC == 12110
-                        : null;
-//#endif
-//#if MC == 12108
-//$$                layer.startDrawing();
-//#endif
-//#if MC == 12108
-//$$                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-//#endif
-//#if MC == 12108
-//$$                        .write(
-//#endif
-//#if MC == 12108
-//$$                                RenderSystem.getModelViewMatrix(),
-//#endif
-//#if MC == 12108
-//$$                                new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
-//#endif
-//#if MC == 12108
-//$$                                RenderSystem.getModelOffset(),
-//#endif
-//#if MC == 12108
-//$$                                RenderSystem.getTextureMatrix(),
-//#endif
-//#if MC == 12108
-//$$                                RenderSystem.getShaderLineWidth()
-//#endif
-//#if MC == 12108
-//$$                        );
-//#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12110 || MC == 260102
+                                : null;
 
+                try (RenderPass renderPass =
+                        RenderSystem.getDevice()
+                                .createCommandEncoder()
+                                .createRenderPass(
+                                        () -> "Immediate draw for SchematicPreview",
+                                        gpuTextureView,
+                                        OptionalInt.empty(),
+                                        gpuTextureView2,
+                                        OptionalDouble.empty())) {
 //#endif
 //#if MC == 12110
-                try (RenderPass renderPass = RenderSystem.getDevice()
+                    renderPass.setPipeline(layer.pipeline());
+//#elseif MC == 260102
+                    //$$ renderPass.setPipeline(renderType.state.pipeline);
 //#endif
-//#if MC == 12110
-                        .createCommandEncoder()
-//#endif
-//#if MC == 12110
-                        .createRenderPass(() -> "Immediate draw for SchematicPreview", gpuTextureView, OptionalInt.empty(), gpuTextureView2, OptionalDouble.empty())) {
-//#endif
-//#if MC == 12110
-                    renderPass.setPipeline(layer.getRenderPipeline());
-//#endif
-//#if MC == 12110
+//#if MC == 12110 || MC == 260102
                     ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
-//#endif
-//#if MC == 12110
-                    if (scissorState.isEnabled()) {
-//#endif
-//#if MC == 12110
-                        renderPass.enableScissor(scissorState.getX(), scissorState.getY(), scissorState.getWidth(), scissorState.getHeight());
-//#endif
-//#if MC == 12108
-//$$                try {
-//#endif
-//#if MC == 12108
-//$$                    GpuBuffer gpuBuffer = layer.getVertexFormat().uploadImmediateVertexBuffer(buffer.getBuffer());
-//#endif
-//#if MC == 12108
-//$$                    GpuBuffer gpuBuffer2;
-//#endif
-//#if MC == 12108
-//$$                    VertexFormat.IndexType indexType;
-//#endif
-//#if MC == 12108
-//$$                    if (buffer.getSortedBuffer() == null) {
-//#endif
-//#if MC == 12108
-//$$                        RenderSystem.ShapeIndexBuffer shapeIndexBuffer = RenderSystem.getSequentialBuffer(buffer.getDrawParameters().mode());
-//#endif
-//#if MC == 12108
-//$$                        gpuBuffer2 = shapeIndexBuffer.getIndexBuffer(buffer.getDrawParameters().indexCount());
-//#endif
-//#if MC == 12108
-//$$                        indexType = shapeIndexBuffer.getIndexType();
-//#endif
-//#if MC == 12108
-//$$                    } else {
-//#endif
-//#if MC == 12108
-//$$                        gpuBuffer2 = layer.getVertexFormat().uploadImmediateIndexBuffer(buffer.getSortedBuffer());
-//#endif
-//#if MC == 12108
-//$$                        indexType = buffer.getDrawParameters().indexType();
-//#endif
-//#if MC == 12108 || MC == 12110
+                    if (scissorState.enabled()) {
+                        renderPass.enableScissor(
+                                scissorState.x(),
+                                scissorState.y(),
+                                scissorState.width(),
+                                scissorState.height());
                     }
-//#endif
-//#if MC == 12108 || MC == 12110
 
-//#endif
-//#if MC == 12110
                     RenderSystem.bindDefaultUniforms(renderPass);
-//#endif
-//#if MC == 12110
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-//#endif
-//#if MC == 12110
                     renderPass.setVertexBuffer(0, gpuBuffer);
-//#endif
-//#if MC == 12108
-//$$                    GpuTextureView gpuTextureView = RenderSystem.outputColorTextureOverride != null
-//#endif
-//#if MC == 12108
-//$$                            ? RenderSystem.outputColorTextureOverride
-//#endif
-//#if MC == 12108
-//$$                            : framebuffer.getColorAttachmentView();
-//#endif
-//#if MC == 12108
-//$$                    GpuTextureView gpuTextureView2 = framebuffer.useDepthAttachment
-//#endif
-//#if MC == 12108
-//$$                            ? (RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : framebuffer.getDepthAttachmentView())
-//#endif
-//#if MC == 12108
-//$$                            : null;
-//#endif
-//#if MC == 12108 || MC == 12110
 
 //#endif
 //#if MC == 12110
                     for (int i = 0; i < 12; i++) {
-//#endif
-//#if MC == 12110
                         GpuTextureView gpuTextureView3 = RenderSystem.getShaderTexture(i);
-//#endif
-//#if MC == 12110
                         if (gpuTextureView3 != null) {
-//#endif
-//#if MC == 12110
                             renderPass.bindSampler("Sampler" + i, gpuTextureView3);
-//#endif
-//#if MC == 12108
-//$$                    try (RenderPass renderPass = RenderSystem.getDevice()
-//#endif
-//#if MC == 12108
-//$$                            .createCommandEncoder()
-//#endif
-//#if MC == 12108
-//$$                            .createRenderPass(() -> "Immediate draw for SchematicPreview", gpuTextureView, OptionalInt.empty(), gpuTextureView2, OptionalDouble.empty())) {
-//#endif
-//#if MC == 12108
-//$$                        renderPass.setPipeline(layer.pipeline);
-//#endif
-//#if MC == 12108
-//$$                        ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
-//#endif
-//#if MC == 12108
-//$$                        if (scissorState.method_72091()) {
-//#endif
-//#if MC == 12108
-//$$                            renderPass.enableScissor(scissorState.method_72092(), scissorState.method_72093(), scissorState.method_72094(), scissorState.method_72095());
-//#endif
-//#if MC == 12108 || MC == 12110
                         }
+//#elseif MC == 260102
+                    //$$ for (Map.Entry<String, RenderSetup.TextureAndSampler> entry : map.entrySet()) {
+                        //$$ renderPass.bindTexture(
+                                //$$ entry.getKey(),
+                                //$$ entry.getValue().textureView(),
+                                //$$ entry.getValue().sampler());
 //#endif
-//#if MC == 12108
-//$$
-//#endif
-//#if MC == 12108
-//$$                        RenderSystem.bindDefaultUniforms(renderPass);
-//#endif
-//#if MC == 12108
-//$$                        renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-//#endif
-//#if MC == 12108
-//$$                        renderPass.setVertexBuffer(0, gpuBuffer);
-//#endif
-//#if MC == 12108
-//$$
-//#endif
-//#if MC == 12108
-//$$                        for (int i = 0; i < 12; i++) {
-//#endif
-//#if MC == 12108
-//$$                            GpuTextureView gpuTextureView3 = RenderSystem.getShaderTexture(i);
-//#endif
-//#if MC == 12108
-//$$                            if (gpuTextureView3 != null) {
-//#endif
-//#if MC == 12108
-//$$                                renderPass.bindSampler("Sampler" + i, gpuTextureView3);
-//#endif
-//#if MC == 12108
-//$$                            }
-//#endif
-//#if MC == 12108
-//$$                        }
-//#endif
-//#if MC == 12108
-//$$
-//#endif
-//#if MC == 12108
-//$$                        renderPass.setIndexBuffer(gpuBuffer2, indexType);
-//#endif
-//#if MC == 12108
-//$$                        renderPass.drawIndexed(0, 0, buffer.getDrawParameters().indexCount(), 1);
-//#endif
-//#if MC == 12108
-//$$                    }
-//#endif
-//#if MC == 12108
-//$$                } catch (Throwable var17) {
-//#endif
-//#if MC == 12108
-//$$                    try {
-//#endif
-//#if MC == 12108
-//$$                        buffer.close();
-//#endif
-//#if MC == 12108
-//$$                    } catch (Throwable var14) {
-//#endif
-//#if MC == 12108
-//$$                        var17.addSuppressed(var14);
-//#endif
-//#if MC == 12108 || MC == 12110
+//#if MC == 12110 || MC == 260102
                     }
-//#endif
-//#if MC == 12108 || MC == 12110
 
-//#endif
-//#if MC == 12110
                     renderPass.setIndexBuffer(gpuBuffer2, indexType);
 //#endif
 //#if MC == 12110
-                    renderPass.drawIndexed(0, 0, buffer.getDrawParameters().indexCount(), 1);
-//#endif
-//#if MC == 12110
+                    renderPass.drawIndexed(0, 0, buffer.drawState().indexCount(), 1);
                 }
-//#endif
-//#if MC == 12110
             } catch (Throwable var17) {
-//#endif
-//#if MC == 12110
                 try {
-//#endif
-//#if MC == 12110
                     buffer.close();
-//#endif
-//#if MC == 12110
                 } catch (Throwable var14) {
-//#endif
-//#if MC == 12110
                     var17.addSuppressed(var14);
-//#endif
-//#if MC == 12108
-//$$                    throw var17;
-//#endif
-//#if MC == 12108 || MC == 12110
                 }
-//#endif
-//#if MC == 12108 || MC == 12110
 
-//#endif
-//#if MC == 12110
                 throw var17;
-//#endif
-//#if MC == 12110
             }
-//#endif
-//#if MC == 12108
-//$$                buffer.close();
-//#endif
-//#if MC == 12108 || MC == 12110
 
-//#endif
-//#if MC == 12110
             buffer.close();
-//#endif
-//#if MC == 12110
 
 //#endif
-//#if MC == 12110
-            layer.endDrawing();
-//#endif
-//#if MC == 12108
-//$$                layer.endDrawing();
-//#endif
-//#if MC == 12108
-//$$            } else {
-//#endif
-//#if MC == 12108
-//$$                buffer.close();
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$    protected void draw(RenderLayer layer, BufferBuilder builder) {
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$        BuiltBuffer builtBuffer = builder.endNullable();
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$        if (builtBuffer != null) {
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            if (layer.isTranslucent()) {
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$                BufferAllocator bufferAllocator = layerBuffers.getOrDefault(layer, this.allocator);
-//#endif
-//#if MC == 12101
-//$$                builtBuffer.sortQuads(bufferAllocator, RenderSystem.getVertexSorting());
-//#elseif MC == 12104
-//$$                builtBuffer.sortQuads(bufferAllocator, RenderSystem.getProjectionType().getVertexSorter());
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108
-//$$            }
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            layer.startDrawing();
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            framebuffer.beginWrite(true);
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            BufferRenderer.drawWithGlobalProgram(builtBuffer);
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            layer.endDrawing();
-//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12110
+            layer.clearRenderState();
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12110
-        if (layer.equals(currentLayer)) {
+        if (layer.equals(lastSharedType)) {
 //#elseif MC == 12108
-//$$        if (renderLayer.equals(currentLayer)) {
+    //$$ protected void endBatch(RenderType renderLayer, BufferBuilder builder) {
+        //$$ if (framebuffer == null) {
+            //$$ return;
+        //$$ }
+        //$$ MeshData buffer = builder.build();
+        //$$ if (buffer != null) {
+            //$$ if (renderLayer instanceof RenderType.CompositeRenderType layer) {
+                //$$ if (layer.sortOnUpload()) {
+                    //$$ ByteBufferBuilder bufferAllocator =
+                            //$$ fixedBuffers.getOrDefault(layer, this.sharedBuffer);
+                    //$$ buffer.sortQuads(
+                            //$$ bufferAllocator, RenderSystem.getProjectionType().vertexSorting());
+                //$$ }
+//$$
+                //$$ layer.setupRenderState();
+                //$$ GpuBufferSlice gpuBufferSlice =
+                        //$$ RenderSystem.getDynamicUniforms()
+                                //$$ .writeTransform(
+                                        //$$ RenderSystem.getModelViewMatrix(),
+                                        //$$ new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
+                                        //$$ RenderSystem.getModelOffset(),
+                                        //$$ RenderSystem.getTextureMatrix(),
+                                        //$$ RenderSystem.getShaderLineWidth());
+//$$
+                //$$ try {
+                    //$$ GpuBuffer gpuBuffer =
+                            //$$ layer.format().uploadImmediateVertexBuffer(buffer.vertexBuffer());
+                    //$$ GpuBuffer gpuBuffer2;
+                    //$$ VertexFormat.IndexType indexType;
+                    //$$ if (buffer.indexBuffer() == null) {
+                        //$$ RenderSystem.AutoStorageIndexBuffer shapeIndexBuffer =
+                                //$$ RenderSystem.getSequentialBuffer(buffer.drawState().mode());
+                        //$$ gpuBuffer2 = shapeIndexBuffer.getBuffer(buffer.drawState().indexCount());
+                        //$$ indexType = shapeIndexBuffer.type();
+                    //$$ } else {
+                        //$$ gpuBuffer2 =
+                                //$$ layer.format().uploadImmediateIndexBuffer(buffer.indexBuffer());
+                        //$$ indexType = buffer.drawState().indexType();
+                    //$$ }
+//$$
+                    //$$ GpuTextureView gpuTextureView =
+                            //$$ RenderSystem.outputColorTextureOverride != null
+                                    //$$ ? RenderSystem.outputColorTextureOverride
+                                    //$$ : framebuffer.getColorTextureView();
+                    //$$ GpuTextureView gpuTextureView2 =
+                            //$$ framebuffer.useDepth
+                                    //$$ ? (RenderSystem.outputDepthTextureOverride != null
+                                            //$$ ? RenderSystem.outputDepthTextureOverride
+                                            //$$ : framebuffer.getDepthTextureView())
+                                    //$$ : null;
+//$$
+                    //$$ try (RenderPass renderPass =
+                            //$$ RenderSystem.getDevice()
+                                    //$$ .createCommandEncoder()
+                                    //$$ .createRenderPass(
+                                            //$$ () -> "Immediate draw for SchematicPreview",
+                                            //$$ gpuTextureView,
+                                            //$$ OptionalInt.empty(),
+                                            //$$ gpuTextureView2,
+                                            //$$ OptionalDouble.empty())) {
+                        //$$ renderPass.setPipeline(layer.renderPipeline);
+                        //$$ ScissorState scissorState =
+                                //$$ RenderSystem.getScissorStateForRenderTypeDraws();
+                        //$$ if (scissorState.enabled()) {
+                            //$$ renderPass.enableScissor(
+                                    //$$ scissorState.x(),
+                                    //$$ scissorState.y(),
+                                    //$$ scissorState.width(),
+                                    //$$ scissorState.height());
+                        //$$ }
+//$$
+                        //$$ RenderSystem.bindDefaultUniforms(renderPass);
+                        //$$ renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
+                        //$$ renderPass.setVertexBuffer(0, gpuBuffer);
+//$$
+                        //$$ for (int i = 0; i < 12; i++) {
+                            //$$ GpuTextureView gpuTextureView3 = RenderSystem.getShaderTexture(i);
+                            //$$ if (gpuTextureView3 != null) {
+                                //$$ renderPass.bindSampler("Sampler" + i, gpuTextureView3);
+                            //$$ }
+                        //$$ }
+//$$
+                        //$$ renderPass.setIndexBuffer(gpuBuffer2, indexType);
+                        //$$ renderPass.drawIndexed(0, 0, buffer.drawState().indexCount(), 1);
+                    //$$ }
+                //$$ } catch (Throwable var17) {
+//#elseif MC == 260102
+                    //$$ renderPass.drawIndexed(0, 0, meshData.drawState().indexCount(), 1);
+                //$$ }
+            //$$ } catch (Throwable var20) {
+                //$$ if (meshData != null) {
 //#endif
-            currentLayer = null;
+//#if MC == 12108 || MC == 260102
+                    //$$ try {
+//#endif
+//#if MC == 12108
+                        //$$ buffer.close();
+                    //$$ } catch (Throwable var14) {
+                        //$$ var17.addSuppressed(var14);
+                    //$$ }
+//$$
+                    //$$ throw var17;
+                //$$ }
+//$$
+                //$$ buffer.close();
+//$$
+                //$$ layer.clearRenderState();
+            //$$ } else {
+                //$$ buffer.close();
+            //$$ }
+        //$$ }
+//$$
+        //$$ if (renderLayer.equals(lastSharedType)) {
+//#elseif MC == 260102
+                        //$$ var6.close();
+                    //$$ } catch (Throwable var17) {
+                        //$$ var20.addSuppressed(var17);
+                    //$$ }
+                //$$ }
+//$$
+                //$$ throw var20;
+            //$$ }
+//$$
+            //$$ if (meshData != null) {
+                //$$ meshData.close();
+            //$$ }
+//$$
+            //$$ if (consumer != null) {
+                //$$ matrix4fStack.popMatrix();
+            //$$ }
+        //$$ }
+//$$
+        //$$ if (renderType.equals(lastSharedType)) {
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102
+            lastSharedType = null;
         }
     }
-
 }
-
 //#endif

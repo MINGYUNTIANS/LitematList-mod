@@ -1,4 +1,8 @@
 {
-  "malilib.gui.button.reset": "重置",
-  "malilib.gui.button.reset.caps": "重置"
+    "malilib.gui.button.reset":  "重置",
+    "malilib.gui.button.reset.caps":  "重置",
+    "litematlist.message.pcp_upload_success":  "已将材料列表上传至 PlayerControl++",
+    "litematlist.preview.fill.save_failed":  "保存失败，修改已保留。请重试或放弃修改。",
+    "litematlist.button.add_material_list":  "添加材料列表",
+    "litematlist.tooltip.upload_to_pcp":  "独立上传成品需求，不影响 HUD 清单。"
 }

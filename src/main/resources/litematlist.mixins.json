@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.litematlist.mixin",
   "plugin": "com.litematlist.mixin.LitematListMixinPlugin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_${java_version}",
   "mixins": [],
   "client": [
     "ContainerMenuMixin",

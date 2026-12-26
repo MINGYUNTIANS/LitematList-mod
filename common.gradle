@@ -36,7 +36,7 @@ repositories {
 			content { includeGroup 'fi.dy.masa.malilib' }
 		}
 	}
-	if (mcVersion >= 12101 && mcVersion < 260300) {
+	if (mcVersion >= 12101 && mcVersion < 12111) {
 		maven {
 			name = 'Sakura-Ryoko'
 			url = 'https://masa.dy.fi/maven/sakura-ryoko'
@@ -73,7 +73,7 @@ dependencies {
 	// loom
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	if (!unobfuscated) {
-		mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+		mappings loom.officialMojangMappings()
 	}
 	autoImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
@@ -85,12 +85,8 @@ dependencies {
 		// 1.17.1：masa maven 的 malilib + Modrinth 的 litematica
 		autoImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 		autoImplementation "maven.modrinth:litematica:${project.litematica_version}"
-	} else if (mcVersion < 12101) {
-		// 1.19.4 / 1.20.1：Modrinth
-		autoImplementation "maven.modrinth:malilib:${project.malilib_version}"
-		autoImplementation "maven.modrinth:litematica:${project.litematica_version}"
-	} else if (mcVersion < 260300) {
-		// 1.21.1 ~ 26.2：Sakura-Ryoko maven
+	} else if (mcVersion >= 12101 && mcVersion < 12111) {
+		// 1.21.1 ~ 1.21.10：Sakura-Ryoko maven
 		autoImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 		autoImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
 	} else if (mcVersion == 260400) {
@@ -98,7 +94,7 @@ dependencies {
 		autoImplementation "fi.dy.masa.malilib:malilib-fabric-26.4:${project.malilib_version}"
 		autoImplementation "fi.dy.masa.litematica:litematica-fabric-26.4:${project.litematica_version}"
 	} else {
-		// 26.3：Modrinth
+		// 1.19.4、1.20.1、1.21.11 至 26.3：Modrinth
 		autoImplementation "maven.modrinth:malilib:${project.malilib_version}"
 		autoImplementation "maven.modrinth:litematica:${project.litematica_version}"
 	}
@@ -169,11 +165,19 @@ processResources {
 			"minecraft_version"   : project.minecraft_version,
 			"minecraft_dependency": project.minecraft_dependency,
 			"loader_version"      : project.loader_version,
+			"fabric_api_id"       : mcVersion < 11900 ? "fabric" : "fabric-api",
 			"java_version"        : JAVA_COMPATIBILITY.majorVersion.toString(),
 	]
 	inputs.properties(modProperties)
 
-	filesMatching("fabric.mod.json") {
+	inputs.property("hasAccessWidener", hasAccessWidener)
+	if (!hasAccessWidener) {
+		exclude 'litematlist.accesswidener'
+		filesMatching("fabric.mod.json") {
+			filter { line -> line.contains('"accessWidener"') ? null : line }
+		}
+	}
+	filesMatching(["fabric.mod.json", "litematlist.mixins.json"]) {
 		expand modProperties
 	}
 	filteringCharset = 'UTF-8'
@@ -212,11 +216,20 @@ publishing {
 	repositories {}
 }
 
-// 26common 仅作为公共源码基线：不编译、不打包，只提供 preprocessCode/resources
-if (project.name == '26common') {
-	tasks.configureEach { t ->
-		if (t.name in ['compileJava', 'processResources', 'processIncludeJars', 'classes', 'jar', 'sourcesJar', 'assemble', 'check', 'build']) {
-			t.enabled = false
-		}
-	}
+// 回归用例在各自版本的运行类路径下执行，不需要启动客户端。
+tasks.register('materialRegression', JavaExec) {
+	dependsOn tasks.named('testClasses')
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.litematlist.MaterialRegression'
+	def regressionDirectory = layout.buildDirectory.dir('regression')
+	workingDir regressionDirectory
+	doFirst { regressionDirectory.get().asFile.mkdirs() }
+}
+
+tasks.named('test') {
+	failOnNoDiscoveredTests = false
+}
+
+tasks.named('check') {
+	dependsOn tasks.named('materialRegression')
 }

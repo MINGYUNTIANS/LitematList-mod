@@ -1,173 +1,280 @@
 package com.litematlist.preview;
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.MinecraftClient;
-//#if MC == 11701 || MC == 11904
-//$$import net.minecraft.client.gui.DrawableHelper;
-//$$import net.minecraft.client.util.math.MatrixStack;
-//$$import com.mojang.blaze3d.systems.RenderSystem;
-//#elseif MC == 12001 || MC == 12101 || MC == 12104
-//$$import net.minecraft.client.gui.DrawContext;
-//$$import net.minecraft.client.util.math.MatrixStack;
-//#elseif MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.DrawContext;
+//#if MC < 12001
+//$$ import com.mojang.blaze3d.systems.RenderSystem;
 //#endif
-//#if MC == 12104
-//$$import net.minecraft.client.render.RenderLayer;
+//#if MC < 12108
+//$$ import com.mojang.blaze3d.vertex.PoseStack;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.ScreenRect;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108 && MC < 260102
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+//#elseif MC == 11701
+//$$ import com.mojang.math.Quaternion;
+//$$ import com.mojang.math.Vector3f;
+//#elseif MC >= 260102 && MC < 260300
+//$$ import com.mojang.blaze3d.textures.GpuSampler;
+//$$ import com.mojang.blaze3d.textures.GpuTextureView;
+//#elseif MC >= 260300
+//$$ import com.mojang.renderpearl.api.textures.GpuSampler;
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.gl.RenderPipelines;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.texture.TextureSetup;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.render.*;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import org.joml.Matrix3x2f;
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$import org.joml.Quaternionf;
-//#endif
-//#if MC == 11701
-//$$import net.minecraft.util.math.Quaternion;
-//$$import net.minecraft.util.math.Vec3f;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.util.math.MathHelper;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-import org.jetbrains.annotations.Nullable;
+//#if MC >= 260102
+//$$
+//$$ import fi.dy.masa.malilib.render.GuiContext;
 //#endif
 
+import net.minecraft.client.Minecraft;
+//#if MC >= 12001 && MC < 260102
+import net.minecraft.client.gui.GuiGraphics;
+//#elseif MC < 12001
+//$$ import net.minecraft.client.gui.GuiComponent;
+//#endif
+//#if MC >= 12108 && MC < 260102
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+//#elseif MC == 12104
+//$$ import net.minecraft.client.renderer.RenderType;
+//#elseif MC >= 260102
+//$$ import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
+//#if MC == 260400
+//$$ import net.minecraft.client.gui.GuiPipeline;
+//#endif
+//#if MC >= 12108
+import net.minecraft.client.gui.render.TextureSetup;
+//#endif
+//#if MC >= 12108 && MC < 260102
+import net.minecraft.client.gui.render.state.GuiElementRenderState;
+//#endif
+//#if MC >= 12108 && MC < 260400
+import net.minecraft.client.renderer.RenderPipelines;
+//#endif
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#elseif MC >= 260102
+//$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
+//#endif
+//#if MC >= 12111
+//$$ import net.minecraft.resources.Identifier;
+//#endif
+//#if MC >= 12108 && MC < 260102
+import net.minecraft.util.Mth;
+//#endif
+import net.minecraft.world.item.ItemStack;
+
+//#if MC >= 12108 && MC < 260102
+import org.jetbrains.annotations.Nullable;
+//#elseif MC >= 11904 && MC < 12108
+//$$ import org.joml.Quaternionf;
+//#elseif MC >= 260102
+//$$ import org.apache.commons.lang3.tuple.Pair;
+//#endif
+//#if MC >= 12108
+import org.joml.Matrix3x2f;
+//#endif
+//#if MC >= 11904 && MC < 260102
+
+//#endif
+//#if MC < 260102
 /**
  * 全屏预览的 2D 覆盖层绘制抽象：屏蔽各版本 GUI 绘制 API 差异。
  * 现代版本（1.21.8+）使用渲染状态批量提交，旧版本退化为扫描线填充。
  */
+//#else
+//$$ import org.joml.Matrix3x2fStack;
+//$$
+//$$ /** 26.x（Mojang 映射）的全屏预览 2D 覆盖层绘制工具。 */
+//#endif
 class PreviewOverlay {
 
-//#if MC == 11701 || MC == 11904
-//$$    private final MatrixStack matrices;
-//$$
-//$$    PreviewOverlay(MatrixStack matrices) {
-//$$        this.matrices = matrices;
-//$$    }
-//#else
-    private final DrawContext context;
+//#if MC >= 12001 && MC < 260102
+    private final GuiGraphics context;
 
-    PreviewOverlay(DrawContext context) {
-        this.context = context;
-    }
+    PreviewOverlay(GuiGraphics context) {
+//#elseif MC < 12001
+    //$$ private final PoseStack matrices;
+//$$
+    //$$ PreviewOverlay(PoseStack matrices) {
+        //$$ this.matrices = matrices;
+//#else
+    //$$ private final GuiGraphicsExtractor context;
+//$$
+    //$$ PreviewOverlay(GuiGraphicsExtractor context) {
 //#endif
+//#if MC >= 12001
+        this.context = context;
+//#endif
+    }
 
     void fill(int x1, int y1, int x2, int y2, int color) {
+//#if MC < 260102
         if (x1 == x2 || y1 == y2) {
             return;
         }
-//#if MC == 11701 || MC == 11904
-//$$        DrawableHelper.fill(this.matrices, x1, y1, x2, y2, color);
-//#else
+//#endif
+//#if MC >= 12001 && MC < 260102
         this.context.fill(x1, y1, x2, y2, color);
+//#elseif MC < 12001
+        //$$ GuiComponent.fill(this.matrices, x1, y1, x2, y2, color);
+//#else
+        //$$ if (x1 != x2 && y1 != y2) {
+            //$$ this.context.fill(x1, y1, x2, y2, color);
+        //$$ }
 //#endif
     }
 
     void text(String text, int x, int y, int color, boolean shadow) {
-        MinecraftClient client = MinecraftClient.getInstance();
-//#if MC == 11701 || MC == 11904
-//$$        if (shadow) {
-//$$            client.textRenderer.drawWithShadow(this.matrices, text, x, y, color);
-//$$        } else {
-//$$            client.textRenderer.draw(this.matrices, text, x, y, color);
-//$$        }
+//#if MC < 260102
+        Minecraft client = Minecraft.getInstance();
+//#endif
+//#if MC >= 12001 && MC < 260102
+        this.context.drawString(client.font, text, x, y, color, shadow);
+//#elseif MC < 12001
+        //$$ if (shadow) {
+            //$$ client.font.drawShadow(this.matrices, text, x, y, color);
+        //$$ } else {
+            //$$ client.font.draw(this.matrices, text, x, y, color);
+        //$$ }
 //#else
-        this.context.drawText(client.textRenderer, text, x, y, color, shadow);
+        //$$ this.context.text(Minecraft.getInstance().font, text, x, y, color, shadow);
 //#endif
     }
 
     int textWidth(String text) {
-        return MinecraftClient.getInstance().textRenderer.getWidth(text);
+        return Minecraft.getInstance().font.width(text);
     }
 
-    void item(net.minecraft.item.ItemStack stack, int x, int y) {
-//#if MC == 11701
-//$$        MinecraftClient.getInstance().getItemRenderer().renderInGui(stack, x, y);
+    void item(ItemStack stack, int x, int y) {
+//#if MC >= 12001 && MC < 260102
+        this.context.renderItem(stack, x, y);
+//#elseif MC == 11701
+        //$$ Minecraft.getInstance().getItemRenderer().renderAndDecorateFakeItem(stack, x, y);
 //#elseif MC == 11904
-//$$        MinecraftClient.getInstance().getItemRenderer().renderInGui(this.matrices, stack, x, y);
-//#else
-        this.context.drawItem(stack, x, y);
+        //$$ Minecraft.getInstance()
+                //$$ .getItemRenderer()
+                //$$ .renderAndDecorateFakeItem(this.matrices, stack, x, y);
 //#endif
+//#if MC < 260102
     }
 
     /** 将后续绘制抬到物品图标之上（旧版本物品在 GUI 中以更高 z 绘制，会盖住普通填充/文字） */
-    void pushAboveItems() {
-//#if MC == 11701 || MC == 11904
-//$$        this.matrices.push();
-//$$        this.matrices.translate(0.0, 0.0, 200.0);
-//#elseif MC == 12001 || MC == 12101 || MC == 12104
-//$$        this.context.getMatrices().push();
-//$$        this.context.getMatrices().translate(0.0F, 0.0F, 200.0F);
 //#endif
-    }
+//#if MC < 12108
+    //$$ void pushAboveItems() {
+//#endif
+//#if MC < 12001
+        //$$ this.matrices.pushPose();
+        //$$ this.matrices.translate(0.0, 0.0, 200.0);
+//#elseif MC >= 12001 && MC < 12108
+        //$$ this.context.pose().pushPose();
+        //$$ this.context.pose().translate(0.0F, 0.0F, 200.0F);
+//#endif
+//#if MC < 12108
+    //$$ }
+//$$
+    //$$ void popAboveItems() {
+//#endif
+//#if MC < 12001
+        //$$ this.matrices.popPose();
+//#elseif MC >= 12001 && MC < 12108
+        //$$ this.context.pose().popPose();
+//#endif
+//#if MC >= 12108 && MC < 260102
+    void pushAboveItems() {}
 
-    void popAboveItems() {
-//#if MC == 11701 || MC == 11904
-//$$        this.matrices.pop();
-//#elseif MC == 12001 || MC == 12101 || MC == 12104
-//$$        this.context.getMatrices().pop();
+    void popAboveItems() {}
+//#elseif MC < 12108
+    //$$ }
+//#else
+        //$$ this.context.item(stack, x, y);
+    //$$ }
 //#endif
-    }
 
     /** 绘制模组自带的 GUI 纹理（填充/替换图标等） */
     void texture(String path, int x, int y, int width, int height) {
 //#if MC == 11701
-//$$        net.minecraft.util.Identifier id = new net.minecraft.util.Identifier("litematlist", path);
-//#else
-        net.minecraft.util.Identifier id = net.minecraft.util.Identifier.of("litematlist", path);
+        //$$ ResourceLocation id = new ResourceLocation("litematlist", path);
+//#elseif MC >= 11904 && MC < 12101
+        //$$ ResourceLocation id = ResourceLocation.tryBuild("litematlist", path);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        this.context.drawTexture(RenderPipelines.GUI_TEXTURED, id,
-                x, y, 0.0F, 0.0F, width, height, width, height);
+//#if MC >= 12101 && MC < 12111
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("litematlist", path);
+//#elseif MC < 12001
+        //$$ RenderSystem.setShaderTexture(0, id);
+        //$$ GuiComponent.blit(this.matrices, x, y, 0.0F, 0.0F, width, height, width, height);
+//#endif
+//#if MC >= 12001 && MC < 12104
+        //$$ this.context.blit(id, x, y, 0.0F, 0.0F, width, height, width, height);
+//#elseif MC >= 260102
+        //$$ GuiContext ctx = GuiContext.fromGuiGraphics(this.context);
+//#endif
+//#if MC >= 12111
+        //$$ Identifier id = Identifier.fromNamespaceAndPath("litematlist", path);
+//#endif
+//#if MC >= 12104 && MC < 260102
+        this.context.blit(
+//#endif
+//#if MC >= 12108 && MC < 260102
+                RenderPipelines.GUI_TEXTURED, id, x, y, 0.0F, 0.0F, width, height, width, height);
 //#elseif MC == 12104
-//$$        this.context.drawTexture(RenderLayer::getGuiTextured, id,
-//$$                x, y, 0.0F, 0.0F, width, height, width, height);
-//#elseif MC == 12001 || MC == 12101
-//$$        this.context.drawTexture(id, x, y, 0.0F, 0.0F, width, height, width, height);
-//#elseif MC == 11701 || MC == 11904
-//$$        RenderSystem.setShaderTexture(0, id);
-//$$        DrawableHelper.drawTexture(this.matrices, x, y, 0.0F, 0.0F, width, height, width, height);
+                //$$ RenderType::guiTextured, id, x, y, 0.0F, 0.0F, width, height, width, height);
+//#elseif MC >= 260102
+        //$$ Pair<GpuTextureView, GpuSampler> pair = ctx.bindTexture(id);
+        //$$ if (pair == null) {
+            //$$ return;
+        //$$ }
+        //$$ TextureSetup texSetup = TextureSetup.singleTexture(pair.getLeft(), pair.getRight());
+        //$$ BlitRenderState blit =
+                //$$ new BlitRenderState(
+//#endif
+//#if MC >= 260102 && MC < 260400
+                        //$$ RenderPipelines.GUI_TEXTURED,
+//#elseif MC == 260400
+                        //$$ GuiPipeline.TEXTURED,
+//#endif
+//#if MC >= 260102
+                        //$$ texSetup,
+                        //$$ new Matrix3x2f(),
+                        //$$ x,
+                        //$$ y,
+                        //$$ x + width,
+                        //$$ y + height,
+                        //$$ 0.0f,
+                        //$$ 1.0f,
+                        //$$ 0.0f,
+                        //$$ 1.0f,
+                        //$$ 0xFFFFFFFF,
+                        //$$ null);
+        //$$ ctx.addSimpleElementToCurrentLayer(blit);
 //#endif
     }
 
     /** 绘制物品及其原版装饰（数量、耐久），装饰与物品处于同一渲染层，数量会盖在图标上方 */
-    void itemWithDecorations(net.minecraft.item.ItemStack stack, int x, int y) {
-//#if MC == 11701
-//$$        MinecraftClient client = MinecraftClient.getInstance();
-//$$        client.getItemRenderer().renderInGui(stack, x, y);
-//$$        client.getItemRenderer().renderGuiItemOverlay(client.textRenderer, stack, x, y);
-//#elseif MC == 11904
-//$$        MinecraftClient client = MinecraftClient.getInstance();
-//$$        client.getItemRenderer().renderInGui(this.matrices, stack, x, y);
-//$$        client.getItemRenderer().renderGuiItemOverlay(this.matrices, client.textRenderer, stack, x, y);
-//#elseif MC == 12001 || MC == 12101
-//$$        this.context.drawItem(stack, x, y);
-//$$        this.context.drawItemInSlot(MinecraftClient.getInstance().textRenderer, stack, x, y);
-//#else
-        this.context.drawItem(stack, x, y);
-        this.context.drawStackOverlay(MinecraftClient.getInstance().textRenderer, stack, x, y);
+    void itemWithDecorations(ItemStack stack, int x, int y) {
+//#if MC < 12001
+        //$$ Minecraft client = Minecraft.getInstance();
 //#endif
+//#if MC >= 12001 && MC < 260102
+        this.context.renderItem(stack, x, y);
+        this.context.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
+//#elseif MC == 11701
+        //$$ client.getItemRenderer().renderAndDecorateFakeItem(stack, x, y);
+        //$$ client.getItemRenderer().renderGuiItemDecorations(client.font, stack, x, y);
+//#elseif MC == 11904
+        //$$ client.getItemRenderer().renderAndDecorateFakeItem(this.matrices, stack, x, y);
+        //$$ client.getItemRenderer().renderGuiItemDecorations(this.matrices, client.font, stack, x, y);
+//#endif
+//#if MC < 260102
     }
 
     /** 画一条 1px 屏幕直线（旋转矩阵 + 单次 fill，避免逐像素绘制） */
+//#else
+        //$$ this.context.item(stack, x, y);
+        //$$ this.context.itemDecorations(Minecraft.getInstance().font, stack, x, y);
+    //$$ }
+//$$
+    //$$ /** 1px 屏幕直线：旋转矩阵 + 单次 fill */
+//#endif
     void line(double x1, double y1, double x2, double y2, int color) {
         double dx = x2 - x1;
         double dy = y2 - y1;
@@ -176,41 +283,74 @@ class PreviewOverlay {
             return;
         }
         float angle = (float) Math.atan2(dy, dx);
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        var matrices = this.context.getMatrices();
+//#if MC < 12001
+        //$$ this.matrices.pushPose();
+        //$$ this.matrices.translate(x1, y1, 0.0);
+//#endif
+//#if MC == 11701
+        //$$ this.matrices.mulPose(new Quaternion(Vector3f.ZP, angle, false));
+//#elseif MC == 11904
+        //$$ this.matrices.mulPose(new Quaternionf().rotateZ(angle));
+//#endif
+//#if MC >= 12108 && MC < 260102
+        var matrices = this.context.pose();
         matrices.pushMatrix();
         matrices.translate((float) x1, (float) y1);
         matrices.rotate(angle);
-        this.context.fill(0, 0, (int) Math.ceil(length), 1, color);
-        matrices.popMatrix();
-//#elseif MC == 12001 || MC == 12101 || MC == 12104
-//$$        MatrixStack matrices = this.context.getMatrices();
-//$$        matrices.push();
-//$$        matrices.translate(x1, y1, 0.0);
-//$$        matrices.multiply(new Quaternionf().rotateZ(angle));
-//$$        this.context.fill(0, 0, (int) Math.ceil(length), 1, color);
-//$$        matrices.pop();
-//#elseif MC == 11904
-//$$        this.matrices.push();
-//$$        this.matrices.translate(x1, y1, 0.0);
-//$$        this.matrices.multiply(new Quaternionf().rotateZ(angle));
-//$$        DrawableHelper.fill(this.matrices, 0, 0, (int) Math.ceil(length), 1, color);
-//$$        this.matrices.pop();
-//#elseif MC == 11701
-//$$        this.matrices.push();
-//$$        this.matrices.translate(x1, y1, 0.0);
-//$$        this.matrices.multiply(new Quaternion(Vec3f.POSITIVE_Z, angle, false));
-//$$        DrawableHelper.fill(this.matrices, 0, 0, (int) Math.ceil(length), 1, color);
-//$$        this.matrices.pop();
+//#elseif MC < 12001
+        //$$ GuiComponent.fill(this.matrices, 0, 0, (int) Math.ceil(length), 1, color);
+        //$$ this.matrices.popPose();
+//#elseif MC >= 12001 && MC < 12108
+        //$$ PoseStack matrices = this.context.pose();
+        //$$ matrices.pushPose();
+        //$$ matrices.translate(x1, y1, 0.0);
+        //$$ matrices.mulPose(new Quaternionf().rotateZ(angle));
+//#else
+        //$$ Matrix3x2fStack pose = this.context.pose();
+        //$$ pose.pushMatrix();
+        //$$ pose.translate((float) x1, (float) y1);
+        //$$ pose.rotate(angle);
 //#endif
+//#if MC >= 12001
+        this.context.fill(0, 0, (int) Math.ceil(length), 1, color);
+//#endif
+//#if MC >= 12108 && MC < 260102
+        matrices.popMatrix();
+//#elseif MC >= 12001 && MC < 12108
+        //$$ matrices.popPose();
+//#endif
+//#if MC < 260102
     }
 
-    /** 填充任意四边形（选区立方体表面） */
+//#else
+        //$$ pose.popMatrix();
+    //$$ }
+//$$
+    //$$ /** 任意四边形：逐行扫描填充（26.x 使用与 1.21.10 不同的渲染状态 API） */
+//#endif
     void quad(float[] xs, float[] ys, int color) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12108
+        //$$ scanlineQuad(xs, ys, color);
+    //$$ }
+//$$
+    //$$ /** 旧版本没有任意四边形 API：逐行扫描填充 */
+    //$$ private void scanlineQuad(float[] xs, float[] ys, int color) {
+        //$$ Minecraft client = Minecraft.getInstance();
+        //$$ int screenWidth = client.getWindow().getGuiScaledWidth();
+        //$$ int screenHeight = client.getWindow().getGuiScaledHeight();
+//#elseif MC >= 260102
+        //$$ int screenWidth = this.context.guiWidth();
+        //$$ int screenHeight = this.context.guiHeight();
+//#endif
+//#if MC >= 12108 && MC < 260102
         // GUI 管线开启背面剔除，按屏幕有向面积统一绕序
         float area = 0.0F;
+//#else
+        //$$ float minY = Float.MAX_VALUE;
+        //$$ float maxY = -Float.MAX_VALUE;
+//#endif
         for (int i = 0; i < 4; i++) {
+//#if MC >= 12108 && MC < 260102
             int next = (i + 1) % 4;
             area += xs[i] * ys[next] - xs[next] * ys[i];
         }
@@ -228,67 +368,26 @@ class PreviewOverlay {
             xs[2] = tempX;
             ys[2] = tempY;
         }
-        Matrix3x2f pose = new Matrix3x2f(this.context.getMatrices());
-        ScreenRect scissor = this.context.scissorStack.peekLast();
-        this.context.state.addSimpleElement(new QuadElement(pose, xs, ys, color, scissor));
-//#else
-//$$        scanlineQuad(xs, ys, color);
-//#endif
+        Matrix3x2f pose = new Matrix3x2f(this.context.pose());
+        ScreenRectangle scissor = this.context.scissorStack.peek();
+        this.context.guiRenderState.submitGuiElement(new QuadElement(pose, xs, ys, color, scissor));
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$    /** 旧版本没有任意四边形 API：逐行扫描填充 */
-//$$    private void scanlineQuad(float[] xs, float[] ys, int color) {
-//$$        MinecraftClient client = MinecraftClient.getInstance();
-//$$        int screenWidth = client.getWindow().getScaledWidth();
-//$$        int screenHeight = client.getWindow().getScaledHeight();
-//$$        float minY = Float.MAX_VALUE;
-//$$        float maxY = -Float.MAX_VALUE;
-//$$        for (int i = 0; i < 4; i++) {
-//$$            minY = Math.min(minY, ys[i]);
-//$$            maxY = Math.max(maxY, ys[i]);
-//$$        }
-//$$        int startY = Math.max(0, (int) Math.floor(minY));
-//$$        int endY = Math.min(screenHeight, (int) Math.ceil(maxY));
-//$$        for (int y = startY; y < endY; y++) {
-//$$            double centerY = y + 0.5;
-//$$            double minX = Double.MAX_VALUE;
-//$$            double maxX = -Double.MAX_VALUE;
-//$$            for (int i = 0; i < 4; i++) {
-//$$                int next = (i + 1) % 4;
-//$$                double ax = xs[i];
-//$$                double ay = ys[i];
-//$$                double bx = xs[next];
-//$$                double by = ys[next];
-//$$                if ((ay <= centerY && by > centerY) || (by <= centerY && ay > centerY)) {
-//$$                    double x = ax + (centerY - ay) * (bx - ax) / (by - ay);
-//$$                    minX = Math.min(minX, x);
-//$$                    maxX = Math.max(maxX, x);
-//$$                }
-//$$            }
-//$$            if (minX < maxX) {
-//$$                int startX = Math.max(0, (int) Math.floor(minX));
-//$$                int endX = Math.min(screenWidth, (int) Math.ceil(maxX));
-//$$                this.fill(startX, y, endX, y + 1, color);
-//$$            }
-//$$        }
-//$$    }
-//#endif
-
-//#if MC == 12108 || MC == 12110 || MC == 12111
     /** 任意四边形填充：与原版 GUI 颜色四边形共用管线，一次提交 4 个顶点 */
-    private static final class QuadElement implements SimpleGuiElementRenderState {
+    private static final class QuadElement implements GuiElementRenderState {
         private final Matrix3x2f pose;
         private final float[] xs;
         private final float[] ys;
         private final int color;
-        @Nullable
-        private final ScreenRect scissorArea;
-        @Nullable
-        private final ScreenRect bounds;
+        @Nullable private final ScreenRectangle scissorArea;
+        @Nullable private final ScreenRectangle bounds;
 
-        private QuadElement(Matrix3x2f pose, float[] xs, float[] ys, int color,
-                            @Nullable ScreenRect scissorArea) {
+        private QuadElement(
+                Matrix3x2f pose,
+                float[] xs,
+                float[] ys,
+                int color,
+                @Nullable ScreenRectangle scissorArea) {
             this.pose = pose;
             this.xs = xs;
             this.ys = ys;
@@ -298,34 +397,70 @@ class PreviewOverlay {
             float minY = Float.MAX_VALUE;
             float maxX = -Float.MAX_VALUE;
             float maxY = -Float.MAX_VALUE;
+//#else
+            //$$ minY = Math.min(minY, ys[i]);
+            //$$ maxY = Math.max(maxY, ys[i]);
+        //$$ }
+        //$$ int startY = Math.max(0, (int) Math.floor(minY));
+        //$$ int endY = Math.min(screenHeight, (int) Math.ceil(maxY));
+        //$$ for (int y = startY; y < endY; y++) {
+            //$$ double centerY = y + 0.5;
+            //$$ double minX = Double.MAX_VALUE;
+            //$$ double maxX = -Double.MAX_VALUE;
+//#endif
             for (int i = 0; i < 4; i++) {
+//#if MC >= 12108 && MC < 260102
                 minX = Math.min(minX, xs[i]);
                 minY = Math.min(minY, ys[i]);
                 maxX = Math.max(maxX, xs[i]);
                 maxY = Math.max(maxY, ys[i]);
             }
-            int rectX = Math.max(-100000, Math.min(100000, MathHelper.floor(minX)));
-            int rectY = Math.max(-100000, Math.min(100000, MathHelper.floor(minY)));
+            int rectX = Math.max(-100000, Math.min(100000, Mth.floor(minX)));
+            int rectY = Math.max(-100000, Math.min(100000, Mth.floor(minY)));
             int rectWidth = (int) Math.min(200000L, Math.max(1L, (long) Math.ceil(maxX - minX)));
             int rectHeight = (int) Math.min(200000L, Math.max(1L, (long) Math.ceil(maxY - minY)));
-            ScreenRect rect = new ScreenRect(rectX, rectY, rectWidth, rectHeight).transformEachVertex(pose);
+            ScreenRectangle rect =
+                    new ScreenRectangle(rectX, rectY, rectWidth, rectHeight)
+                            .transformMaxBounds(pose);
             this.bounds = scissorArea != null ? scissorArea.intersection(rect) : rect;
         }
 
         @Override
-//#if MC == 12108
-//$$        public void setupVertices(VertexConsumer vertices, float z) {
-//$$            for (int i = 0; i < 4; i++) {
-//$$                vertices.vertex(this.pose, this.xs[i], this.ys[i], z).color(this.color);
-//$$            }
-//$$        }
 //#else
-        public void setupVertices(VertexConsumer vertices) {
+                //$$ int next = (i + 1) % 4;
+                //$$ double ax = xs[i];
+                //$$ double ay = ys[i];
+                //$$ double bx = xs[next];
+                //$$ double by = ys[next];
+                //$$ if ((ay <= centerY && by > centerY) || (by <= centerY && ay > centerY)) {
+                    //$$ double x = ax + (centerY - ay) * (bx - ax) / (by - ay);
+                    //$$ minX = Math.min(minX, x);
+                    //$$ maxX = Math.max(maxX, x);
+                //$$ }
+            //$$ }
+            //$$ if (minX < maxX) {
+                //$$ int startX = Math.max(0, (int) Math.floor(minX));
+                //$$ int endX = Math.min(screenWidth, (int) Math.ceil(maxX));
+                //$$ this.fill(startX, y, endX, y + 1, color);
+            //$$ }
+//#endif
+//#if MC >= 12110 && MC < 260102
+        public void buildVertices(VertexConsumer vertices) {
+//#elseif MC == 12108
+        //$$ public void buildVertices(VertexConsumer vertices, float z) {
+//#endif
+//#if MC >= 12108 && MC < 260102
             for (int i = 0; i < 4; i++) {
-                vertices.vertex(this.pose, this.xs[i], this.ys[i]).color(this.color);
+//#endif
+//#if MC >= 12110 && MC < 260102
+                vertices.addVertexWith2DPose(this.pose, this.xs[i], this.ys[i])
+//#elseif MC == 12108
+                //$$ vertices.addVertexWith2DPose(this.pose, this.xs[i], this.ys[i], z)
+//#endif
+//#if MC >= 12108 && MC < 260102
+                        .setColor(this.color);
             }
         }
-//#endif
 
         @Override
         public RenderPipeline pipeline() {
@@ -334,21 +469,20 @@ class PreviewOverlay {
 
         @Override
         public TextureSetup textureSetup() {
-            return TextureSetup.empty();
+            return TextureSetup.noTexture();
         }
 
         @Override
         @Nullable
-        public ScreenRect scissorArea() {
+        public ScreenRectangle scissorArea() {
             return this.scissorArea;
         }
 
         @Override
         @Nullable
-        public ScreenRect bounds() {
+        public ScreenRectangle bounds() {
             return this.bounds;
+//#endif
         }
     }
-//#endif
 }
-//#endif

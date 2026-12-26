@@ -1,35 +1,78 @@
 package com.litematlist;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+import com.litematlist.config.Configs;
+import com.litematlist.schematic.LitematicaBridge;
+import com.litematlist.schematic.SchematicBlocks;
+
+//#if MC >= 12101
 import fi.dy.masa.malilib.util.nbt.NbtUtils;
-//#endif
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.enums.ChestType;
-//#if MC == 12110
-import net.minecraft.block.enums.DoubleBlockHalf;
-//#endif
-//#if MC == 12110
-import net.minecraft.block.enums.SlabType;
-//#endif
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.*;
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.registry.Registries;
-//#endif
-import net.minecraft.util.Identifier;
 
-import java.nio.file.Path;
-import java.util.*;
+//#endif
+import net.minecraft.client.Minecraft;
 //#if MC == 11701
-//$$import net.minecraft.util.registry.Registry;
+//$$ import net.minecraft.core.Registry;
+//#elseif MC >= 260102
+//$$ import net.minecraft.core.Holder;
 //#endif
+//#if MC >= 11904
+import net.minecraft.core.registries.BuiltInRegistries;
+//#endif
+import net.minecraft.nbt.ByteArrayTag;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.LongTag;
+//#if MC < 12101
+//$$ import net.minecraft.nbt.NbtIo;
+//#endif
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NumericTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+//#if MC >= 12111
+//$$ import net.minecraft.resources.Identifier;
+//#endif
+//#if MC >= 11904
+import net.minecraft.resources.RegistryOps;
+//#endif
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#endif
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12101
+//$$ import java.io.IOException;
+//$$ import java.io.InputStream;
+//$$ import java.nio.file.Files;
+//#endif
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+//#if MC >= 12101
 /**
  * 读取和解析 .litematic 文件，提取方块状态并统计每种方块对应的物品及数量。
  * 参照 Litematica 0.24.9 的 LitematicaSchematic 源码实现。
@@ -38,43 +81,55 @@ import java.util.*;
 //#endif
 public class LitematicReader {
 
-    public record MaterialEntry(Item item, String blockName, int totalCount, int missingCount,
-                                ItemStack exactStack, int category) {
+    public record MaterialEntry(
+            Item item,
+            String blockName,
+            int totalCount,
+            int missingCount,
+            ItemStack exactStack,
+            int category) {
         /** 材料分类：建筑材料（原理图方块及其掉落物、流体源等） */
         public static final int CATEGORY_BUILDING = 0;
+
         /** 材料分类：容器内数据（箱子/潜影盒/陶罐/花盆等容器内的物品） */
         public static final int CATEGORY_CONTAINER = 1;
+
         /** 材料分类：实体数据（矿车/盔甲架/船等实体本身及其装备、召唤材料、展示框展示物） */
         public static final int CATEGORY_ENTITY = 2;
+
         /** 材料分类：实体容器数据（漏斗矿车/箱船/驴羊驼箱子/展示框内潜影盒等实体容器内的物品） */
         public static final int CATEGORY_ENTITY_CONTAINER = 3;
 
         public MaterialEntry(Item item, String blockName, int totalCount) {
             this(item, blockName, totalCount, 0, null, CATEGORY_BUILDING);
         }
+
         public MaterialEntry(Item item, String blockName, int totalCount, int missingCount) {
             this(item, blockName, totalCount, missingCount, null, CATEGORY_BUILDING);
         }
-        public MaterialEntry(Item item, String blockName, int totalCount, int missingCount, ItemStack exactStack) {
+
+        public MaterialEntry(
+                Item item,
+                String blockName,
+                int totalCount,
+                int missingCount,
+                ItemStack exactStack) {
             this(item, blockName, totalCount, missingCount, exactStack, CATEGORY_BUILDING);
         }
+
         /** 是否为精确物品（带非默认组件的特殊物品，按精确ID独立成条，不参与原材料溯源） */
         public boolean isExact() {
             return exactStack != null;
         }
+
         public ItemStack toItemStack() {
             if (exactStack != null) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
                 return exactStack.copyWithCount(totalCount);
-//#endif
-//#if MC == 11701
-//$$                ItemStack copy = exactStack.copy();
-//#endif
-//#if MC == 11701
-//$$                copy.setCount(totalCount);
-//#endif
-//#if MC == 11701
-//$$                return copy;
+//#else
+                //$$ ItemStack copy = exactStack.copy();
+                //$$ copy.setCount(totalCount);
+                //$$ return copy;
 //#endif
             }
             return new ItemStack(item, totalCount);
@@ -84,17 +139,26 @@ public class LitematicReader {
     /** 精确物品（带非默认组件的特殊物品）统计项：按精确ID归并，与普通物品分开统计。 */
     private record ExactItem(Item item, ItemStack stack, int count) {}
 
-    /** 精确物品归并：同一精确ID累加数量。 */
-    private static void addExactItem(Map<String, ExactItem> exactItems, String exactId,
-                                     Item item, ItemStack stack, int count) {
-        if (exactItems == null || exactId == null || item == null || item == Items.AIR || count <= 0) {
+    private static void addExactItem(
+            Map<String, ExactItem> exactItems,
+            String exactId,
+            Item item,
+            ItemStack stack,
+            int count) {
+        if (exactItems == null
+                || exactId == null
+                || item == null
+                || item == Items.AIR
+                || count <= 0) {
             return;
         }
         ExactItem existing = exactItems.get(exactId);
         if (existing == null) {
             exactItems.put(exactId, new ExactItem(item, stack, count));
         } else {
-            exactItems.put(exactId, new ExactItem(existing.item(), existing.stack(), existing.count() + count));
+            exactItems.put(
+                    exactId,
+                    new ExactItem(existing.item(), existing.stack(), existing.count() + count));
         }
     }
 
@@ -102,52 +166,37 @@ public class LitematicReader {
      * 取物品标签中的非默认组件复合标签：1.20.5+ 为 components 键，旧格式为 tag 键。
      * 两者均缺失或为空时返回 null（普通物品）。
      */
-    private static NbtCompound nonDefaultComponents(NbtCompound itemTag) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtCompound components = itemTag.getCompound("components")
+    private static CompoundTag nonDefaultComponents(CompoundTag itemTag) {
+//#if MC < 12108
+        //$$ CompoundTag components = itemTag.getCompound("components");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                .filter(c -> c.getKeys().isEmpty() == false).orElse(null);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        CompoundTag components =
+                itemTag.getCompound("components")
+                        .filter(c -> c.keySet().isEmpty() == false)
+                        .orElse(null);
         if (components != null) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        NbtCompound components = itemTag.getCompound("components");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (components.getKeys().isEmpty() == false) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (components != null && components.getKeys().isEmpty() == false) {
+//#elseif MC < 12101
+        //$$ if (components.getAllKeys().isEmpty() == false) {
+//#else
+        //$$ if (components != null && components.getAllKeys().isEmpty() == false) {
 //#endif
             return components;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        return itemTag.getCompound("tag")
+//#if MC < 12101
+        //$$ CompoundTag tag = itemTag.getCompound("tag");
+        //$$ if (tag.getAllKeys().isEmpty() == false) {
+            //$$ return tag;
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag legacyTag = itemTag.getCompound("tag");
+        //$$ if (legacyTag != null && legacyTag.getAllKeys().isEmpty() == false) {
+            //$$ return legacyTag;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                .filter(c -> c.getKeys().isEmpty() == false).orElse(null);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtCompound tag = itemTag.getCompound("tag");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound legacyTag = itemTag.getCompound("tag");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (tag.getKeys().isEmpty() == false) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (legacyTag != null && legacyTag.getKeys().isEmpty() == false) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            return tag;
-//#elseif MC == 12101 || MC == 12104
-//$$            return legacyTag;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        return null;
+//#if MC >= 12108
+        return itemTag.getCompound("tag").filter(c -> c.keySet().isEmpty() == false).orElse(null);
+//#else
+        //$$ }
+        //$$ return null;
 //#endif
     }
 
@@ -160,9 +209,18 @@ public class LitematicReader {
      * 拼装精确物品ID：新格式 id[组件=SNBT,...]（如 minecraft:iron_nugget[custom_name='{"text":"111"}']），
      * 旧格式 id{tag SNBT}。组件值直接使用 NBT 的 SNBT 序列化（字符串自动带单引号）。
      */
-    private static String buildExactId(Identifier itemId, NbtCompound components, boolean legacy) {
+//#if MC < 12111
+    private static String buildExactId(
+            ResourceLocation itemId, CompoundTag components, boolean legacy) {
+//#else
+    //$$ private static String buildExactId(Identifier itemId, CompoundTag components, boolean legacy) {
+//#endif
         StringBuilder sb = new StringBuilder(itemId.toString());
-        if (components == null || components.getKeys().isEmpty()) {
+//#if MC >= 12108
+        if (components == null || components.keySet().isEmpty()) {
+//#else
+        //$$ if (components == null || components.getAllKeys().isEmpty()) {
+//#endif
             return sb.toString();
         }
         if (legacy) {
@@ -171,8 +229,12 @@ public class LitematicReader {
         }
         sb.append('[');
         boolean first = true;
-        for (String key : components.getKeys()) {
-            NbtElement value = components.get(key);
+//#if MC >= 12108
+        for (String key : components.keySet()) {
+//#else
+        //$$ for (String key : components.getAllKeys()) {
+//#endif
+            Tag value = components.get(key);
             if (value == null) {
                 continue;
             }
@@ -190,21 +252,17 @@ public class LitematicReader {
      * 将物品标签解码为 ItemStack（含全部组件），用于界面图标预览与悬浮提示；
      * 解码失败（旧格式 tag / 无效组件 / 无世界上下文）时退化为普通物品图标。
      */
-    private static ItemStack decodeExactStack(NbtCompound itemTag, Item fallback, int count) {
-        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
-        if (client != null && client.world != null) {
+    private static ItemStack decodeExactStack(CompoundTag itemTag, Item fallback, int count) {
+        Minecraft client = Minecraft.getInstance();
+        if (client != null && client.level != null) {
             try {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                net.minecraft.registry.RegistryOps<NbtElement> ops =
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        net.minecraft.registry.RegistryOps.of(NbtOps.INSTANCE, client.world.getRegistryManager());
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
+                RegistryOps<Tag> ops =
+                        RegistryOps.create(NbtOps.INSTANCE, client.level.registryAccess());
                 Optional<ItemStack> parsed = ItemStack.CODEC.parse(ops, itemTag).result();
-//#endif
-//#if MC == 11701
-//$$                Optional<ItemStack> parsed = ItemStack.CODEC.parse(NbtOps.INSTANCE, itemTag).result();
+//#else
+                //$$ Optional<ItemStack> parsed =
+                        //$$ ItemStack.CODEC.parse(NbtOps.INSTANCE, itemTag).result();
 //#endif
                 if (parsed.isPresent() && parsed.get().isEmpty() == false) {
                     return parsed.get();
@@ -224,79 +282,98 @@ public class LitematicReader {
      * 的特殊物品以精确ID单独归并到 exactItems，不并入普通物品；普通物品并入 itemCounts/itemNames。
      * 返回是否成功计入。
      */
-    private static boolean addItemEntry(NbtCompound itemTag, Map<Item, Integer> itemCounts,
-                                        Map<Item, String> itemNames, Map<String, ExactItem> exactItems) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+    private static boolean addItemEntry(
+            CompoundTag itemTag,
+            Map<Item, Integer> itemCounts,
+            Map<Item, String> itemNames,
+            Map<String, ExactItem> exactItems) {
+//#if MC >= 12108
         Optional<String> idOpt = itemTag.getString("id");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        String idValue = itemTag.getString("id");
-//#elseif MC == 12101 || MC == 12104
-//$$        String idOpt = itemTag.getString("id");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
         if (idOpt.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (idValue == null || idValue.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (idOpt == null || idOpt.isEmpty()) {
+//#elseif MC < 12101
+        //$$ String idValue = itemTag.getString("id");
+        //$$ if (idValue == null || idValue.isEmpty()) {
+//#else
+        //$$ String idOpt = itemTag.getString("id");
+        //$$ if (idOpt == null || idOpt.isEmpty()) {
 //#endif
             return false;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Identifier itemId = Identifier.tryParse(idOpt.get());
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        Identifier itemId = Identifier.tryParse(idValue);
-//#elseif MC == 12101 || MC == 12104
-//$$        Identifier itemId = Identifier.tryParse(idOpt);
+//#if MC >= 12108 && MC < 12111
+        ResourceLocation itemId = ResourceLocation.tryParse(idOpt.get());
+//#elseif MC < 12101
+        //$$ ResourceLocation itemId = ResourceLocation.tryParse(idValue);
+//#elseif MC >= 12101 && MC < 12108
+        //$$ ResourceLocation itemId = ResourceLocation.tryParse(idOpt);
+//#else
+        //$$ Identifier itemId = Identifier.tryParse(idOpt.get());
 //#endif
         if (itemId == null) {
             return false;
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Item item = Registries.ITEM.get(itemId);
+//#if MC >= 12104 && MC < 260102
+        Item item = BuiltInRegistries.ITEM.getValue(itemId);
 //#elseif MC == 11701
-//$$        Item item = Registry.ITEM.get(itemId);
+        //$$ Item item = Registry.ITEM.get(itemId);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ Item item = BuiltInRegistries.ITEM.get(itemId);
+//#else
+        //$$ Item item = BuiltInRegistries.ITEM.get(itemId).map(Holder::value).orElse(null);
 //#endif
         if (item == null || item == Items.AIR) {
             return false;
         }
         int itemCount = 1;
-        NbtElement countElement = itemTag.get("count");
+        Tag countElement = itemTag.get("count");
         if (countElement == null) {
             countElement = itemTag.get("Count");
         }
-        if (countElement instanceof net.minecraft.nbt.AbstractNbtNumber numberTag) {
+        if (countElement instanceof NumericTag numberTag) {
+//#if MC >= 12108
             itemCount = numberTag.intValue();
+//#else
+            //$$ itemCount = numberTag.getAsInt();
+//#endif
         }
         if (itemCount <= 0) {
             itemCount = 1;
         }
-        NbtCompound components = exactItems != null ? nonDefaultComponents(itemTag) : null;
+        CompoundTag components = exactItems != null ? nonDefaultComponents(itemTag) : null;
         if (components != null) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtCompound> modernOpt = itemTag.getCompound("components");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            boolean legacy = itemTag.contains("components", NbtElement.COMPOUND_TYPE) == false
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtCompound modern = itemTag.getCompound("components");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            boolean legacy = modernOpt.isEmpty() || modernOpt.get().getKeys().isEmpty();
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    || itemTag.getCompound("components").getKeys().isEmpty();
-//#elseif MC == 12101 || MC == 12104
-//$$            boolean legacy = modern.getKeys().isEmpty();
+//#if MC >= 12108
+            Optional<CompoundTag> modernOpt = itemTag.getCompound("components");
+            boolean legacy = modernOpt.isEmpty() || modernOpt.get().keySet().isEmpty();
+//#elseif MC < 12101
+            //$$ boolean legacy =
+                    //$$ itemTag.contains("components", Tag.TAG_COMPOUND) == false
+                            //$$ || itemTag.getCompound("components").getAllKeys().isEmpty();
+//#else
+            //$$ CompoundTag modern = itemTag.getCompound("components");
+            //$$ boolean legacy = modern.getAllKeys().isEmpty();
 //#endif
             String exactId = buildExactId(itemId, components, legacy);
-            addExactItem(exactItems, exactId, item, decodeExactStack(itemTag, item, itemCount), itemCount);
+            addExactItem(
+                    exactItems,
+                    exactId,
+                    item,
+                    decodeExactStack(itemTag, item, itemCount),
+                    itemCount);
             return true;
         }
         itemCounts.merge(item, itemCount, Integer::sum);
+//#if MC >= 12104 && MC < 260102
         itemNames.putIfAbsent(item, item.getName().getString());
+//#elseif MC < 12104
+        //$$ itemNames.putIfAbsent(item, item.getDescription().getString());
+//#elseif MC == 260102
+        //$$ itemNames.putIfAbsent(item, item.getName(new ItemStack(item)).getString());
+//#else
+        //$$ itemNames.putIfAbsent(item, new ItemStack(item).getHoverName().getString());
+//#endif
         return true;
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
     /**
      * 从文件路径加载材料列表。
      * 解析结果按「文件修改时间」缓存，供注入/HUD/界面共享，
@@ -305,26 +382,14 @@ public class LitematicReader {
 //#endif
     public static List<MaterialEntry> loadMaterialList(Path filePath) {
         return loadMaterialList(filePath, null);
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
+//#if MC < 12101
+    //$$ }
 //$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 读取压缩 NBT 文件（1.20.1 使用 NbtIo.readCompressed；旧版 malilib 无此工具方法） */
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    public static NbtCompound readNbtFile(Path filePath) throws java.io.IOException {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        try (java.io.InputStream in = java.nio.file.Files.newInputStream(filePath)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            return NbtIo.readCompressed(in);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        }
+    //$$ /** 读取压缩 NBT 文件（1.20.1 使用 NbtIo.readCompressed；旧版 malilib 无此工具方法） */
+    //$$ public static CompoundTag readNbtFile(Path filePath) throws IOException {
+        //$$ try (InputStream in = Files.newInputStream(filePath)) {
+            //$$ return NbtIo.readCompressed(in);
+        //$$ }
 //#endif
     }
 
@@ -332,7 +397,8 @@ public class LitematicReader {
      * 从文件路径加载材料列表，可按渲染层过滤（filter 为 null 时统计全部方块）。
      * 缓存同时按「文件修改时间 + 过滤签名」区分，避免不同过滤条件下互串结果。
      */
-    public static List<MaterialEntry> loadMaterialList(Path filePath, LitematicaBridge.LayerFilter filter) {
+    public static List<MaterialEntry> loadMaterialList(
+            Path filePath, LitematicaBridge.LayerFilter filter) {
         long mtime = filePath.toFile().lastModified();
         String sig = filter == null ? "all" : filter.signature();
         CachedResult cached = PARSE_CACHE.get(filePath);
@@ -340,20 +406,18 @@ public class LitematicReader {
             return cached.materials;
         }
 
-        LitematListMod.LOGGER.info("正在解析原理图: {} (层级过滤: {})", filePath.toAbsolutePath(), sig);
-
         List<MaterialEntry> result;
         try {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound rootTag = NbtUtils.readNbtFromFileAsPath(filePath);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound rootTag = readNbtFile(filePath);
+//#if MC >= 12101
+            CompoundTag rootTag = NbtUtils.readNbtFromFileAsPath(filePath);
+//#else
+            //$$ CompoundTag rootTag = readNbtFile(filePath);
 //#endif
             if (rootTag == null) {
                 LitematListMod.LOGGER.error("读取 NBT 失败: {}", filePath);
                 return Collections.emptyList();
             }
-            LitematListMod.LOGGER.info("成功读取 NBT，顶层键: {}", rootTag.getKeys());
+
             result = parseBlockStates(rootTag, filePath, filter);
         } catch (Exception e) {
             LitematListMod.LOGGER.error("解析原理图异常: {}", filePath, e);
@@ -366,375 +430,318 @@ public class LitematicReader {
         return result;
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
     /**
      * 清空解析缓存。当「是否计算容器数据」等全局解析设置变化时调用，
      * 强制下次加载按新设置重新解析。
      */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 清空解析缓存，供「是否计算容器数据」等全局解析设置变化时强制重新解析。 */
+//#else
+    //$$ /** 清空解析缓存，供「是否计算容器数据」等全局解析设置变化时强制重新解析。 */
 //#endif
     public static void clearParseCache() {
         PARSE_CACHE.clear();
     }
 
     /** 解析结果缓存条目（按文件修改时间 + 层级过滤签名失效） */
-    private record CachedResult(long lastModified, String filterSig, List<MaterialEntry> materials) {}
+    private record CachedResult(
+            long lastModified, String filterSig, List<MaterialEntry> materials) {}
 
-    /** .litematic 解析结果缓存 */
     private static final Map<Path, CachedResult> PARSE_CACHE = new HashMap<>();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12101
+//$$
+    //$$ private static final IntegerProperty FLUID_LEVEL_PROPERTY = findFluidLevelProperty();
+//$$
+    //$$ private static IntegerProperty findFluidLevelProperty() {
+        //$$ for (Property<?> property : Blocks.WATER.defaultBlockState().getProperties()) {
+            //$$ if (property instanceof IntegerProperty intProp && "level".equals(property.getName())) {
+                //$$ return intProp;
+            //$$ }
+        //$$ }
+        //$$ return null;
+    //$$ }
+//$$
+    //$$ /**
+     //$$ * 流体与含水方块的额外统计（均属「建筑材料」，受「是否计算建筑材料」门控）：
+     //$$ * - 水源头 / 岩浆源头（level=0）→ 水桶 / 岩浆桶
+     //$$ * - 细雪 → 细雪桶
+     //$$ * - 炼药锅只要含液体（哪怕不满）→ 对应一桶（水 / 岩浆 / 细雪）
+     //$$ * - 含水方块 → 额外记一个水桶
+     //$$ */
+    //$$ private static void countFluidSources(
+            //$$ BlockState state, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
+        //$$ Block block = state.getBlock();
+//$$
+        //$$ if (FLUID_LEVEL_PROPERTY != null && (block == Blocks.WATER || block == Blocks.LAVA)) {
+            //$$ if (state.getValue(FLUID_LEVEL_PROPERTY) == 0) {
+                //$$ addSpecialItem(
+                        //$$ block == Blocks.WATER ? Items.WATER_BUCKET : Items.LAVA_BUCKET,
+                        //$$ itemCounts,
+                        //$$ itemNames);
+            //$$ }
+            //$$ return;
+        //$$ }
+//$$
+        //$$ if (block == Blocks.POWDER_SNOW) {
+            //$$ addSpecialItem(Items.POWDER_SNOW_BUCKET, itemCounts, itemNames);
+            //$$ return;
+        //$$ }
+//$$
+        //$$ // 炼药锅：只要含液体（哪怕不满）即记一桶（受「统计」页「炼药锅」开关门控）
+        //$$ if (block == Blocks.WATER_CAULDRON) {
+            //$$ if (Configs.Statistics.enabled("cauldron")) {
+                //$$ addSpecialItem(Items.WATER_BUCKET, itemCounts, itemNames);
+            //$$ }
+            //$$ return;
+        //$$ }
+        //$$ if (block == Blocks.LAVA_CAULDRON) {
+            //$$ if (Configs.Statistics.enabled("cauldron")) {
+                //$$ addSpecialItem(Items.LAVA_BUCKET, itemCounts, itemNames);
+            //$$ }
+            //$$ return;
+        //$$ }
+        //$$ if (block == Blocks.POWDER_SNOW_CAULDRON) {
+            //$$ if (Configs.Statistics.enabled("cauldron")) {
+                //$$ addSpecialItem(Items.POWDER_SNOW_BUCKET, itemCounts, itemNames);
+            //$$ }
+            //$$ return;
+        //$$ }
+//$$
+        //$$ if (state.hasProperty(BlockStateProperties.WATERLOGGED)
+                //$$ && state.getValue(BlockStateProperties.WATERLOGGED)) {
+            //$$ addSpecialItem(Items.WATER_BUCKET, itemCounts, itemNames);
+        //$$ }
+    //$$ }
+//$$
+    //$$ private static void addSpecialItem(
+            //$$ Item item, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
+        //$$ addSpecialItem(item, itemCounts, itemNames, 1);
+    //$$ }
+//$$
+    //$$ private static void addSpecialItem(
+            //$$ Item item, Map<Item, Integer> itemCounts, Map<Item, String> itemNames, int amount) {
+        //$$ if (item != Items.AIR && amount > 0) {
+            //$$ itemCounts.merge(item, amount, Integer::sum);
+            //$$ itemNames.putIfAbsent(item, item.getDescription().getString());
+        //$$ }
+    //$$ }
+//#endif
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static List<MaterialEntry> parseBlockStates(NbtCompound rootTag, Path filePath, LitematicaBridge.LayerFilter filter) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static List<MaterialEntry> parseBlockStates(
+            CompoundTag rootTag, Path filePath, LitematicaBridge.LayerFilter filter) {
         // 按四个分类分别累积，最后合并（同一物品取最早分类）并按分类分组、组内数量降序输出
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         MaterialSink buildingSink = new MaterialSink();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         MaterialSink containerSink = new MaterialSink();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         MaterialSink entitySink = new MaterialSink();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         MaterialSink entityContainerSink = new MaterialSink();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         int regionCount = 0;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         int failedRegions = 0;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 检查 Version
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         if (!rootTag.contains("Version")) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             LitematListMod.LOGGER.warn("缺少 Version 字段，不是有效的 Litematica 原理图");
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             return Collections.emptyList();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
+//#if MC < 12108
+        //$$ int version = rootTag.getInt("Version");
+//$$
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12101
+        //$$ if (rootTag.contains("Regions", Tag.TAG_COMPOUND)) {
+            //$$ CompoundTag regions = rootTag.getCompound("Regions");
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag regions = rootTag.getCompound("Regions");
+        //$$ if (regions.isEmpty() == false) {
+//#endif
+//#if MC < 12108
+//$$
+            //$$ for (String regionName : regions.getAllKeys()) {
+//#endif
+//#if MC >= 12108
         int version = rootTag.getInt("Version").orElse(-1);
-//#elseif MC == 12101 || MC == 12104
-//$$        int version = rootTag.getInt("Version");
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        LitematListMod.LOGGER.info("原理图版本: {}", version);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 读取 Regions（Litematica 原生格式）
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> regionsOpt = rootTag.getCompound("Regions");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+        Optional<CompoundTag> regionsOpt = rootTag.getCompound("Regions");
         if (regionsOpt.isPresent()) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound regions = regionsOpt.get();
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$        NbtCompound regions = rootTag.getCompound("Regions");
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$        if (regions.isEmpty() == false) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            LitematListMod.LOGGER.info("找到 Regions，共 {} 个子区域", regions.getKeys().size());
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+            CompoundTag regions = regionsOpt.get();
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            for (String regionName : regions.getKeys()) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                Optional<NbtCompound> regionOpt = regions.getCompound(regionName);
-//#elseif MC == 12101 || MC == 12104
-//$$                NbtCompound regionOpt = regions.getCompound(regionName);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            for (String regionName : regions.keySet()) {
+                Optional<CompoundTag> regionOpt = regions.getCompound(regionName);
                 if (regionOpt.isPresent()) {
-//#elseif MC == 12101 || MC == 12104
-//$$                if (regionOpt.isEmpty() == false) {
+//#elseif MC < 12101
+                //$$ if (regions.contains(regionName, Tag.TAG_COMPOUND)) {
+//#else
+                //$$ CompoundTag regionOpt = regions.getCompound(regionName);
+                //$$ if (regionOpt.isEmpty() == false) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     try {
+                        parseRegion(
+//#if MC >= 12108
+                                regionOpt.get(),
+//#elseif MC < 12101
+                                //$$ regions.getCompound(regionName),
+//#else
+                                //$$ regionOpt,
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                        parseRegion(regionOpt.get(), buildingSink, containerSink, entitySink,
-//#elseif MC == 12101 || MC == 12104
-//$$                        parseRegion(regionOpt, buildingSink, containerSink, entitySink,
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                entityContainerSink, regionName, version, filter);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                                buildingSink,
+                                containerSink,
+                                entitySink,
+                                entityContainerSink,
+                                regionName,
+                                version,
+                                filter);
                         regionCount++;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     } catch (Exception e) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                         failedRegions++;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        LitematListMod.LOGGER.error("解析 Region '{}' 失败，跳过该区域: {}", regionName, e.getMessage());
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                        LitematListMod.LOGGER.error(
+                                "解析 Region '{}' 失败，跳过该区域: {}", regionName, e.getMessage());
                         LitematListMod.LOGGER.debug("Region '{}' 异常详情:", regionName, e);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                     }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
+//#if MC >= 12101
+        // 尝试 Sponge v1/v2 的调色板和方块数据
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 尝试 Sponge 格式（Blocks 键）
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        if (regionCount == 0 && rootTag.contains("Blocks")) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            LitematListMod.LOGGER.info("尝试解析 Sponge 格式...");
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        if (regionCount == 0 && rootTag.contains("Palette") && rootTag.contains("BlockData")) {
+
             try {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 parseSpongeFormat(rootTag, buildingSink, containerSink, filter);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 regionCount++;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             } catch (Exception e) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 LitematListMod.LOGGER.error("Sponge 格式解析失败: {}", e.getMessage());
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        LitematListMod.LOGGER.info("解析了 {} 个 Region，失败 {} 个，共 {} 种方块",
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                regionCount, failedRegions, buildingSink.itemCounts.size());
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         List<MaterialEntry> result = new ArrayList<>();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         Map<Item, Integer> normalIndex = new HashMap<>();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         Map<String, Integer> exactIndex = new HashMap<>();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         appendSink(result, normalIndex, exactIndex, buildingSink, MaterialEntry.CATEGORY_BUILDING);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        appendSink(result, normalIndex, exactIndex, containerSink, MaterialEntry.CATEGORY_CONTAINER);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        appendSink(
+                result, normalIndex, exactIndex, containerSink, MaterialEntry.CATEGORY_CONTAINER);
         appendSink(result, normalIndex, exactIndex, entitySink, MaterialEntry.CATEGORY_ENTITY);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        appendSink(result, normalIndex, exactIndex, entityContainerSink, MaterialEntry.CATEGORY_ENTITY_CONTAINER);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+        appendSink(
+                result,
+                normalIndex,
+                exactIndex,
+                entityContainerSink,
+                MaterialEntry.CATEGORY_ENTITY_CONTAINER);
         // 分类优先：建筑材料 → 容器数据 → 实体数据 → 实体容器数据（组内按数量降序）
+        result.sort(
+//#if MC >= 12101
+                Comparator.comparingInt(MaterialEntry::category)
+//#else
+                //$$ Comparator.comparingInt((MaterialEntry m) -> m.category())
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        result.sort(Comparator.comparingInt(MaterialEntry::category)
+                        .thenComparing(
+//#if MC >= 12101
+                                Comparator.comparingInt(MaterialEntry::totalCount).reversed()));
+//#else
+                                //$$ Comparator.comparingInt((MaterialEntry m) -> m.totalCount())
+                                        //$$ .reversed()));
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                .thenComparing(Comparator.comparingInt(MaterialEntry::totalCount).reversed()));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         return result;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /** 材料分类累积器：每个分类各自维护普通物品/名称/精确物品映射。 */
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     private static final class MaterialSink {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         final Map<Item, Integer> itemCounts = new LinkedHashMap<>();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         final Map<Item, String> itemNames = new LinkedHashMap<>();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         final Map<String, ExactItem> exactItems = new LinkedHashMap<>();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
 
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     /**
      * 将某一分类的累积结果并入总列表：同一物品（或同一精确ID）已在更早分类出现时并入该条目，
      * 保留最早分类与名称；否则新建条目。index 映射用于跨分类去重。
      */
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-    private static void appendSink(List<MaterialEntry> out, Map<Item, Integer> normalIndex,
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                                   Map<String, Integer> exactIndex, MaterialSink sink, int category) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static void appendSink(
+            List<MaterialEntry> out,
+            Map<Item, Integer> normalIndex,
+            Map<String, Integer> exactIndex,
+            MaterialSink sink,
+            int category) {
         for (Map.Entry<Item, Integer> entry : sink.itemCounts.entrySet()) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             Item item = entry.getKey();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             int count = entry.getValue();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             Integer idx = normalIndex.get(item);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             if (idx != null) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 MaterialEntry old = out.get(idx);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                out.set(idx, new MaterialEntry(old.item(), old.blockName(), old.totalCount() + count,
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        old.missingCount(), old.exactStack(), old.category()));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                out.set(
+                        idx,
+                        new MaterialEntry(
+                                old.item(),
+                                old.blockName(),
+                                old.totalCount() + count,
+                                old.missingCount(),
+                                old.exactStack(),
+                                old.category()));
             } else {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 normalIndex.put(item, out.size());
+                out.add(
+                        new MaterialEntry(
+                                item,
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                                //$$ sink.itemNames.getOrDefault(
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                out.add(new MaterialEntry(item, sink.itemNames.getOrDefault(item, item.getName().getString()),
+//#if MC >= 12104 && MC < 260102
+                                sink.itemNames.getOrDefault(item, item.getName().getString()),
+//#elseif MC < 12104
+                                        //$$ item, item.getDescription().getString()),
+//#elseif MC == 260102
+                                        //$$ item, item.getName(new ItemStack(item)).getString()),
+//#else
+                                        //$$ item, new ItemStack(item).getHoverName().getString()),
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        count, 0, null, category));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                                count,
+                                0,
+                                null,
+                                category));
             }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         for (Map.Entry<String, ExactItem> entry : sink.exactItems.entrySet()) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             String exactId = entry.getKey();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             ExactItem exact = entry.getValue();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             Integer idx = exactIndex.get(exactId);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             if (idx != null) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
                 MaterialEntry old = out.get(idx);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                out.set(idx, new MaterialEntry(old.item(), old.blockName(), old.totalCount() + exact.count(),
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                        old.missingCount(), old.exactStack(), old.category()));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                out.set(
+                        idx,
+                        new MaterialEntry(
+                                old.item(),
+                                old.blockName(),
+                                old.totalCount() + exact.count(),
+                                old.missingCount(),
+                                old.exactStack(),
+                                old.category()));
             } else {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                ItemStack stack = exact.stack() != null ? exact.stack() : new ItemStack(exact.item(), 1);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                ItemStack stack =
+                        exact.stack() != null ? exact.stack() : new ItemStack(exact.item(), 1);
                 exactIndex.put(exactId, out.size());
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                out.add(new MaterialEntry(exact.item(), exactId, exact.count(), 0, stack, category));
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                out.add(
+                        new MaterialEntry(
+                                exact.item(), exactId, exact.count(), 0, stack, category));
             }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
     }
+
+//#if MC >= 260102
+    //$$ /**
+     //$$ * 流体源头等级属性：从水方块默认状态解析一次，避免硬编码属性名。
+     //$$ * level 值为 0 时代表静水/静岩浆源头。
+     //$$ */
 //#endif
+//#if MC >= 12101
+    private static final IntegerProperty FLUID_LEVEL_PROPERTY = findFluidLevelProperty();
 
-    /**
-     * 流体源头等级属性：从水方块默认状态解析一次，避免硬编码 Yarn 属性名。
-     * level 值为 0 时代表静水/静岩浆源头。
-     */
-    private static final net.minecraft.state.property.IntProperty FLUID_LEVEL_PROPERTY = findFluidLevelProperty();
-
-    private static net.minecraft.state.property.IntProperty findFluidLevelProperty() {
-        for (net.minecraft.state.property.Property<?> property : Blocks.WATER.getDefaultState().getProperties()) {
-            if (property instanceof net.minecraft.state.property.IntProperty intProp
-                    && "level".equals(property.getName())) {
+    private static IntegerProperty findFluidLevelProperty() {
+        for (Property<?> property : Blocks.WATER.defaultBlockState().getProperties()) {
+            if (property instanceof IntegerProperty intProp && "level".equals(property.getName())) {
                 return intProp;
             }
         }
         return null;
     }
 
+//#endif
+//#if MC >= 12101 && MC < 260102
     /**
      * 流体与含水方块的额外统计（均属「建筑材料」，受「是否计算建筑材料」门控）：
      * - 水源头 / 岩浆源头（level=0）→ 水桶 / 岩浆桶
@@ -742,19 +749,30 @@ public class LitematicReader {
      * - 炼药锅只要含液体（哪怕不满）→ 对应一桶（水 / 岩浆 / 细雪）
      * - 含水方块 → 额外记一个水桶
      */
-    private static void countFluidSources(BlockState state, Map<Item, Integer> itemCounts,
-                                          Map<Item, String> itemNames) {
+//#elseif MC >= 260102
+    //$$ /**
+     //$$ * 流体与含水方块的额外统计（均属「建筑材料」）：
+     //$$ * - 水源头 / 岩浆源头（level=0）→ 水桶 / 岩浆桶
+     //$$ * - 细雪 → 细雪桶
+     //$$ * - 炼药锅只要含液体（哪怕不满）→ 对应一桶（水 / 岩浆 / 细雪）
+     //$$ * - 含水方块 → 额外记一个水桶
+     //$$ */
+//#endif
+//#if MC >= 12101
+    private static void countFluidSources(
+            BlockState state, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
         Block block = state.getBlock();
 
-        // 静水 / 静岩浆源头
         if (FLUID_LEVEL_PROPERTY != null && (block == Blocks.WATER || block == Blocks.LAVA)) {
-            if (state.get(FLUID_LEVEL_PROPERTY) == 0) {
-                addSpecialItem(block == Blocks.WATER ? Items.WATER_BUCKET : Items.LAVA_BUCKET, itemCounts, itemNames);
+            if (state.getValue(FLUID_LEVEL_PROPERTY) == 0) {
+                addSpecialItem(
+                        block == Blocks.WATER ? Items.WATER_BUCKET : Items.LAVA_BUCKET,
+                        itemCounts,
+                        itemNames);
             }
             return;
         }
 
-        // 细雪（方块本身即源头）
         if (block == Blocks.POWDER_SNOW) {
             addSpecialItem(Items.POWDER_SNOW_BUCKET, itemCounts, itemNames);
             return;
@@ -762,350 +780,54 @@ public class LitematicReader {
 
         // 炼药锅：只要含液体（哪怕不满）即记一桶（受「统计」页「炼药锅」开关门控）
         if (block == Blocks.WATER_CAULDRON) {
-            if (com.litematlist.config.Configs.Statistics.enabled("cauldron")) {
+            if (Configs.Statistics.enabled("cauldron")) {
                 addSpecialItem(Items.WATER_BUCKET, itemCounts, itemNames);
             }
             return;
         }
         if (block == Blocks.LAVA_CAULDRON) {
-            if (com.litematlist.config.Configs.Statistics.enabled("cauldron")) {
+            if (Configs.Statistics.enabled("cauldron")) {
                 addSpecialItem(Items.LAVA_BUCKET, itemCounts, itemNames);
             }
             return;
         }
         if (block == Blocks.POWDER_SNOW_CAULDRON) {
-            if (com.litematlist.config.Configs.Statistics.enabled("cauldron")) {
+            if (Configs.Statistics.enabled("cauldron")) {
                 addSpecialItem(Items.POWDER_SNOW_BUCKET, itemCounts, itemNames);
             }
             return;
         }
 
-        // 含水方块：额外记一个水桶
-        if (state.contains(net.minecraft.state.property.Properties.WATERLOGGED)
-                && state.get(net.minecraft.state.property.Properties.WATERLOGGED)) {
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)
+                && state.getValue(BlockStateProperties.WATERLOGGED)) {
             addSpecialItem(Items.WATER_BUCKET, itemCounts, itemNames);
         }
     }
 
-    private static void addSpecialItem(Item item, Map<Item, Integer> itemCounts,
-                                       Map<Item, String> itemNames) {
+    private static void addSpecialItem(
+            Item item, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
         addSpecialItem(item, itemCounts, itemNames, 1);
     }
 
-    private static void addSpecialItem(Item item, Map<Item, Integer> itemCounts,
-                                       Map<Item, String> itemNames, int amount) {
+    private static void addSpecialItem(
+            Item item, Map<Item, Integer> itemCounts, Map<Item, String> itemNames, int amount) {
         if (item != Items.AIR && amount > 0) {
             itemCounts.merge(item, amount, Integer::sum);
+//#endif
+//#if MC >= 12104 && MC < 260102
             itemNames.putIfAbsent(item, item.getName().getString());
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private static List<MaterialEntry> parseBlockStates(NbtCompound rootTag, Path filePath, LitematicaBridge.LayerFilter filter) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 按四个分类分别累积，最后合并（同一物品取最早分类）并按分类分组、组内数量降序输出
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        MaterialSink buildingSink = new MaterialSink();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        MaterialSink containerSink = new MaterialSink();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        MaterialSink entitySink = new MaterialSink();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        MaterialSink entityContainerSink = new MaterialSink();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        int regionCount = 0;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        int failedRegions = 0;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (!rootTag.contains("Version")) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            LitematListMod.LOGGER.warn("缺少 Version 字段，不是有效的 Litematica 原理图");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            return Collections.emptyList();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        int version = rootTag.getInt("Version");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        LitematListMod.LOGGER.info("原理图版本: {}", version);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (rootTag.contains("Regions", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound regions = rootTag.getCompound("Regions");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            LitematListMod.LOGGER.info("找到 Regions，共 {} 个子区域", regions.getKeys().size());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            for (String regionName : regions.getKeys()) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                if (regions.contains(regionName, NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    try {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        parseRegion(regions.getCompound(regionName), buildingSink, containerSink, entitySink,
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                                entityContainerSink, regionName, version, filter);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        regionCount++;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    } catch (Exception e) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        failedRegions++;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        LitematListMod.LOGGER.error("解析 Region '{}' 失败，跳过该区域: {}", regionName, e.getMessage());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        LitematListMod.LOGGER.debug("Region '{}' 异常详情:", regionName, e);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (regionCount == 0 && rootTag.contains("Blocks")) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            LitematListMod.LOGGER.info("尝试解析 Sponge 格式...");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            try {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                parseSpongeFormat(rootTag, buildingSink, containerSink, filter);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                regionCount++;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            } catch (Exception e) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                LitematListMod.LOGGER.error("Sponge 格式解析失败: {}", e.getMessage());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        LitematListMod.LOGGER.info("解析了 {} 个 Region，失败 {} 个，共 {} 种方块",
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                regionCount, failedRegions, buildingSink.itemCounts.size());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        List<MaterialEntry> result = new ArrayList<>();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        Map<Item, Integer> normalIndex = new HashMap<>();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        Map<String, Integer> exactIndex = new HashMap<>();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        appendSink(result, normalIndex, exactIndex, buildingSink, MaterialEntry.CATEGORY_BUILDING);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        appendSink(result, normalIndex, exactIndex, containerSink, MaterialEntry.CATEGORY_CONTAINER);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        appendSink(result, normalIndex, exactIndex, entitySink, MaterialEntry.CATEGORY_ENTITY);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        appendSink(result, normalIndex, exactIndex, entityContainerSink, MaterialEntry.CATEGORY_ENTITY_CONTAINER);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 分类优先：建筑材料 → 容器数据 → 实体数据 → 实体容器数据（组内按数量降序）
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        result.sort(Comparator.comparingInt((MaterialEntry m) -> m.category())
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                .thenComparing(Comparator.comparingInt((MaterialEntry m) -> m.totalCount()).reversed()));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        return result;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    /** 材料分类累积器：每个分类各自维护普通物品/名称/精确物品映射。 */
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private static final class MaterialSink {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        final Map<Item, Integer> itemCounts = new LinkedHashMap<>();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        final Map<Item, String> itemNames = new LinkedHashMap<>();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        final Map<String, ExactItem> exactItems = new LinkedHashMap<>();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    /**
-//$$     * 将某一分类的累积结果并入总列表：同一物品（或同一精确ID）已在更早分类出现时并入该条目，
-//$$     * 保留最早分类与名称；否则新建条目。index 映射用于跨分类去重。
-//$$     */
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    private static void appendSink(List<MaterialEntry> out, Map<Item, Integer> normalIndex,
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                                   Map<String, Integer> exactIndex, MaterialSink sink, int category) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        for (Map.Entry<Item, Integer> entry : sink.itemCounts.entrySet()) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            Item item = entry.getKey();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int count = entry.getValue();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            Integer idx = normalIndex.get(item);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (idx != null) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                MaterialEntry old = out.get(idx);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                out.set(idx, new MaterialEntry(old.item(), old.blockName(), old.totalCount() + count,
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        old.missingCount(), old.exactStack(), old.category()));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            } else {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                normalIndex.put(item, out.size());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                out.add(new MaterialEntry(item, sink.itemNames.getOrDefault(item, item.getName().getString()),
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        count, 0, null, category));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        for (Map.Entry<String, ExactItem> entry : sink.exactItems.entrySet()) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            String exactId = entry.getKey();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            ExactItem exact = entry.getValue();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            Integer idx = exactIndex.get(exactId);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (idx != null) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                MaterialEntry old = out.get(idx);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                out.set(idx, new MaterialEntry(old.item(), old.blockName(), old.totalCount() + exact.count(),
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        old.missingCount(), old.exactStack(), old.category()));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            } else {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                ItemStack stack = exact.stack() != null ? exact.stack() : new ItemStack(exact.item(), 1);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                exactIndex.put(exactId, out.size());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                out.add(new MaterialEntry(exact.item(), exactId, exact.count(), 0, stack, category));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
+//#elseif MC == 12101
+            //$$ itemNames.putIfAbsent(item, item.getDescription().getString());
+//#elseif MC == 260102
+            //$$ itemNames.putIfAbsent(item, item.getName(new ItemStack(item)).getString());
+//#elseif MC >= 260200
+            //$$ itemNames.putIfAbsent(item, new ItemStack(item).getHoverName().getString());
+//#endif
+//#if MC >= 12101
         }
     }
 
+//#endif
 //#if MC == 12110
     /**
      * 方块实际消耗/掉落的物品份数：海泡菜（pickles）、蜡烛含16色（candles）、
@@ -1114,54 +836,39 @@ public class LitematicReader {
      * <p>门/床/高花等「一件物品占上下两格」的方块只在下半格计 1（上半格计 0，否则会被算成两件）；
      * 双半砖（slab type=double）一格内实为两块半砖，按 2 计。
      */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111
-//$$    /**
-//$$     * 方块实际消耗/掉落的物品份数：海泡菜（pickles）、蜡烛含16色（candles）、
-//$$     * 粉色花瓣（flower_amount）、海龟蛋（eggs）等「一格内可堆叠多份」的方块按 state 数量属性计
-//$$     * （如 pickles=4 建造需 4 个海泡菜、掉落也是 4 个），其余方块固定为 1。
-//$$     */
+//#else
+    //$$ /**
+     //$$ * 方块实际消耗/掉落的物品份数：海泡菜（pickles）、蜡烛含16色（candles）、
+     //$$ * 粉色花瓣（flower_amount）、海龟蛋（eggs）等「一格内可堆叠多份」的方块按 state 数量属性计
+     //$$ * （如 pickles=4 建造需 4 个海泡菜、掉落也是 4 个），其余方块固定为 1。
+     //$$ */
 //#endif
     private static int getBlockStateItemCount(BlockState state) {
-        if (state.contains(net.minecraft.state.property.Properties.PICKLES)) {
-            return state.get(net.minecraft.state.property.Properties.PICKLES);
+        if (state.hasProperty(BlockStateProperties.PICKLES)) {
+            return state.getValue(BlockStateProperties.PICKLES);
         }
-        if (state.contains(net.minecraft.state.property.Properties.CANDLES)) {
-            return state.get(net.minecraft.state.property.Properties.CANDLES);
+        if (state.hasProperty(BlockStateProperties.CANDLES)) {
+            return state.getValue(BlockStateProperties.CANDLES);
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        if (state.contains(net.minecraft.state.property.Properties.FLOWER_AMOUNT)) {
-//#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            return state.get(net.minecraft.state.property.Properties.FLOWER_AMOUNT);
-//#endif
-//#if MC == 11701
-//$$        // 粉色花瓣（1.20+）：本版本无该属性常量，按属性序列化名读取
-//#endif
-//#if MC == 11701
-//$$        int flowerAmount = getIntStateProperty(state, "flower_amount");
-//#endif
-//#if MC == 11701
-//$$        if (flowerAmount > 0) {
-//#endif
-//#if MC == 11701
-//$$            return flowerAmount;
+//#if MC >= 11904
+        if (state.hasProperty(BlockStateProperties.FLOWER_AMOUNT)) {
+            return state.getValue(BlockStateProperties.FLOWER_AMOUNT);
+//#else
+        //$$ // 粉色花瓣（1.20+）：本版本无该属性常量，按属性序列化名读取
+        //$$ int flowerAmount = getIntStateProperty(state, "flower_amount");
+        //$$ if (flowerAmount > 0) {
+            //$$ return flowerAmount;
 //#endif
         }
-        if (state.contains(net.minecraft.state.property.Properties.EGGS)) {
-            return state.get(net.minecraft.state.property.Properties.EGGS);
+        if (state.hasProperty(BlockStateProperties.EGGS)) {
+            return state.getValue(BlockStateProperties.EGGS);
+//#if MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
         }
-//#if MC == 12110
         // 蛋糕：被吃掉一部分的蛋糕（bites>0）仍按一整个计算（计 1 个蛋糕）
-//#endif
-//#if MC == 12110
-        if (state.contains(net.minecraft.state.property.Properties.BITES)) {
-//#endif
-//#if MC == 12110
+        if (state.hasProperty(BlockStateProperties.BITES)) {
             return 1;
 //#endif
-//#if MC == 12110
         }
-//#endif
         // 雪片（顶层雪，layers=1..8）：一格内可叠多层，按状态层数计
         int layers = getIntStateProperty(state, "layers");
         if (layers > 0) {
@@ -1174,26 +881,21 @@ public class LitematicReader {
         }
 //#if MC == 12110
         // 门/高花（大花等）：同一件物品占据上下两格，只统计下半格
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        // 门/床/高花：同一件物品占据上下两格，只统计下半格
-//#elseif MC == 12111
-//$$        // 门/高花：同一件物品占据上下两格，只统计下半格
+//#elseif MC < 12110
+        //$$ // 门/床/高花：同一件物品占据上下两格，只统计下半格
+//#else
+        //$$ // 门/高花：同一件物品占据上下两格，只统计下半格
 //#endif
-        if (state.contains(net.minecraft.state.property.Properties.DOUBLE_BLOCK_HALF)) {
-//#if MC == 12110
-            return state.get(net.minecraft.state.property.Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? 1 : 0;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111
-//$$            return state.get(net.minecraft.state.property.Properties.DOUBLE_BLOCK_HALF) == net.minecraft.block.enums.DoubleBlockHalf.LOWER ? 1 : 0;
-//#endif
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+            return state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER
+                    ? 1
+                    : 0;
         }
-//#if MC == 12110 || MC == 12111
+//#if MC >= 12110
         // 床：一张床由尾/头两格构成（part=foot/head），只统计尾端一格，避免一张床被计为两张；
-//#endif
-//#if MC == 12110 || MC == 12111
         // 26.3 新增的麦秆床同属床类、带同样的 part 属性，走本分支
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        // 床：一张床由尾/头两格构成（part=foot/head），只统计尾端一格，避免一张床被计为两张
+//#else
+        //$$ // 床：一张床由尾/头两格构成（part=foot/head），只统计尾端一格，避免一张床被计为两张
 //#endif
         String bedPart = getEnumStateConstant(state, "part");
         if ("FOOT".equals(bedPart)) {
@@ -1203,41 +905,15 @@ public class LitematicReader {
             return 0;
         }
         // 双半砖：一格内由两块半砖合成，按两件计
-        if (state.contains(net.minecraft.state.property.Properties.SLAB_TYPE)) {
-//#if MC == 12111
-//$$            return state.get(net.minecraft.state.property.Properties.SLAB_TYPE) == net.minecraft.block.enums.SlabType.DOUBLE ? 2 : 1;
-//#endif
-//#if MC == 12111
-//$$        }
-//#endif
-//#if MC == 12111
-//$$        // 蛋糕：被吃掉一部分的蛋糕（bites>0）仍按一整个计算（计 1 个蛋糕）
-//#endif
-//#if MC == 12111
-//$$        if (state.contains(net.minecraft.state.property.Properties.BITES)) {
-//#endif
-//#if MC == 12111
-//$$            return 1;
-//#endif
-//#if MC == 12110
-            return state.get(net.minecraft.state.property.Properties.SLAB_TYPE) == SlabType.DOUBLE ? 2 : 1;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            return state.get(net.minecraft.state.property.Properties.SLAB_TYPE) == net.minecraft.block.enums.SlabType.DOUBLE ? 2 : 1;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        // 蛋糕：被吃掉一部分的蛋糕（bites>0）仍按一整个计算（计 1 个蛋糕）
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$        if (state.contains(net.minecraft.state.property.Properties.BITES)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
-//$$            return 1;
-//#endif
+        if (state.hasProperty(BlockStateProperties.SLAB_TYPE)) {
+            return state.getValue(BlockStateProperties.SLAB_TYPE) == SlabType.DOUBLE ? 2 : 1;
         }
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111
+        //$$ // 蛋糕：被吃掉一部分的蛋糕（bites>0）仍按一整个计算（计 1 个蛋糕）
+        //$$ if (state.hasProperty(BlockStateProperties.BITES)) {
+            //$$ return 1;
+        //$$ }
+//#endif
         return 1;
     }
 
@@ -1247,10 +923,10 @@ public class LitematicReader {
      * 属性不存在时返回 -1。
      */
     private static int getIntStateProperty(BlockState state, String propertyName) {
-        for (net.minecraft.state.property.Property<?> property : state.getProperties()) {
+        for (Property<?> property : state.getProperties()) {
             if (property.getName().equals(propertyName)
-                    && property instanceof net.minecraft.state.property.IntProperty intProperty) {
-                return state.get(intProperty);
+                    && property instanceof IntegerProperty intProperty) {
+                return state.getValue(intProperty);
             }
         }
         return -1;
@@ -1258,10 +934,10 @@ public class LitematicReader {
 
     /** 按状态属性的序列化名读取布尔属性值（如 eye）；属性不存在时返回 false。 */
     private static boolean getBoolStateProperty(BlockState state, String propertyName) {
-        for (net.minecraft.state.property.Property<?> property : state.getProperties()) {
+        for (Property<?> property : state.getProperties()) {
             if (property.getName().equals(propertyName)
-                    && property instanceof net.minecraft.state.property.BooleanProperty boolProperty) {
-                return state.get(boolProperty);
+                    && property instanceof BooleanProperty boolProperty) {
+                return state.getValue(boolProperty);
             }
         }
         return false;
@@ -1273,9 +949,9 @@ public class LitematicReader {
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static String getEnumStateConstant(BlockState state, String propertyName) {
-        for (net.minecraft.state.property.Property<?> property : state.getProperties()) {
+        for (Property<?> property : state.getProperties()) {
             if (property.getName().equals(propertyName)) {
-                return String.valueOf(state.get((net.minecraft.state.property.Property) property));
+                return String.valueOf(state.getValue((Property) property));
             }
         }
         return null;
@@ -1288,97 +964,98 @@ public class LitematicReader {
      */
     private static void countContainerBlockStateData(BlockState state, MaterialSink containerSink) {
         int charges = getIntStateProperty(state, "charges");
-        if (charges > 0 && com.litematlist.config.Configs.Statistics.enabled("respawnAnchor")) {
-            addSpecialItem(Items.GLOWSTONE, containerSink.itemCounts, containerSink.itemNames, charges);
+        if (charges > 0 && Configs.Statistics.enabled("respawnAnchor")) {
+            addSpecialItem(
+                    Items.GLOWSTONE, containerSink.itemCounts, containerSink.itemNames, charges);
         }
-        if (getBoolStateProperty(state, "eye")
-                && com.litematlist.config.Configs.Statistics.enabled("endPortalFrame")) {
+        if (getBoolStateProperty(state, "eye") && Configs.Statistics.enabled("endPortalFrame")) {
             addSpecialItem(Items.ENDER_EYE, containerSink.itemCounts, containerSink.itemNames);
         }
     }
 
+//#if MC < 260102
     /**
      * 解析 Sponge 格式（byte[] BlockData + NbtCompound Palette）。
      */
-    private static void parseSpongeFormat(NbtCompound rootTag, MaterialSink buildingSink,
-                                      MaterialSink containerSink,
-                                      LitematicaBridge.LayerFilter filter) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 读取尺寸（使用绝对值以防负数）
+//#elseif MC == 260102
+    //$$ /**
+     //$$ * 解析 Sponge 格式（byte[] BlockData + CompoundTag Palette）。
+     //$$ */
+//#else
+    //$$ /**
+     //$$ * 解析 Sponge 格式（byte[] CompoundTag Palette）。
+     //$$ */
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        short width = (short) Math.abs(rootTag.getShort("Width").orElse((short) 0));
-//#elseif MC == 12101 || MC == 12104
-//$$        short width = (short) Math.abs(rootTag.getShort("Width"));
+    private static void parseSpongeFormat(
+            CompoundTag rootTag,
+            MaterialSink buildingSink,
+            MaterialSink containerSink,
+            LitematicaBridge.LayerFilter filter) {
+//#if MC >= 12108
+        int width = Math.abs(rootTag.getShort("Width").orElse((short) 0));
+        int height = Math.abs(rootTag.getShort("Height").orElse((short) 0));
+        int length = Math.abs(rootTag.getShort("Length").orElse((short) 0));
+//#elseif MC < 12101
+        //$$ short width =
+                //$$ rootTag.contains("Width", Tag.TAG_SHORT)
+                        //$$ ? (short) Math.abs(rootTag.getShort("Width"))
+                        //$$ : 0;
+        //$$ short height =
+                //$$ rootTag.contains("Height", Tag.TAG_SHORT)
+                        //$$ ? (short) Math.abs(rootTag.getShort("Height"))
+                        //$$ : 0;
+        //$$ short length =
+                //$$ rootTag.contains("Length", Tag.TAG_SHORT)
+                        //$$ ? (short) Math.abs(rootTag.getShort("Length"))
+                        //$$ : 0;
+//#else
+        //$$ int width = Math.abs(rootTag.getShort("Width"));
+        //$$ int height = Math.abs(rootTag.getShort("Height"));
+        //$$ int length = Math.abs(rootTag.getShort("Length"));
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        short height = (short) Math.abs(rootTag.getShort("Height").orElse((short) 0));
-//#elseif MC == 12101 || MC == 12104
-//$$        short height = (short) Math.abs(rootTag.getShort("Height"));
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        short length = (short) Math.abs(rootTag.getShort("Length").orElse((short) 0));
-//#elseif MC == 12101 || MC == 12104
-//$$        short length = (short) Math.abs(rootTag.getShort("Length"));
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        short width = rootTag.contains("Width", NbtElement.SHORT_TYPE) ? (short) Math.abs(rootTag.getShort("Width")) : 0;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        short height = rootTag.contains("Height", NbtElement.SHORT_TYPE) ? (short) Math.abs(rootTag.getShort("Height")) : 0;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        short length = rootTag.contains("Length", NbtElement.SHORT_TYPE) ? (short) Math.abs(rootTag.getShort("Length")) : 0;
-//#endif
-        int totalBlocks = width * height * length;
-        LitematListMod.LOGGER.info("Sponge 格式尺寸: {}x{}x{} ({} 方块)", width, height, length, totalBlocks);
+        int totalBlocks = SchematicBlocks.volume(width, height, length);
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
         // 读取 Palette（NbtCompound 格式，key=blockStateString, value=index）
+//#elseif MC < 12101
+        //$$ CompoundTag palette;
+        //$$ if (rootTag.contains("Palette", Tag.TAG_COMPOUND)) {
+            //$$ palette = rootTag.getCompound("Palette");
+        //$$ } else {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> paletteOpt = rootTag.getCompound("Palette");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound palette = rootTag.getCompound("Palette");
+//#if MC >= 12101 && MC < 12108
+        //$$ CompoundTag palette = rootTag.getCompound("Palette");
+        //$$ if (palette.isEmpty()) {
+//#elseif MC >= 260102
+        //$$ // 读取 Palette（CompoundTag 格式，key=blockStateString, value=index）
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<CompoundTag> paletteOpt = rootTag.getCompound("Palette");
         if (paletteOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (palette.isEmpty()) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtCompound palette;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (rootTag.contains("Palette", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            palette = rootTag.getCompound("Palette");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        } else {
 //#endif
             LitematListMod.LOGGER.warn("Sponge 格式缺少 Palette");
             return;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtCompound palette = paletteOpt.get();
+//#if MC >= 12108
+        CompoundTag palette = paletteOpt.get();
+        int paletteSize = palette.keySet().size();
+//#else
+        //$$ int paletteSize = palette.getAllKeys().size();
 //#endif
-        int paletteSize = palette.getKeys().size();
-        LitematListMod.LOGGER.info("Sponge 调色板大小: {}", paletteSize);
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         // 解析调色板：index -> BlockState
 //#endif
         List<BlockState> paletteStates = new ArrayList<>(paletteSize);
         for (int i = 0; i < paletteSize; i++) {
-            paletteStates.add(Blocks.AIR.getDefaultState());
+            paletteStates.add(Blocks.AIR.defaultBlockState());
         }
-        for (String key : palette.getKeys()) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        for (String key : palette.keySet()) {
             int index = palette.getInt(key).orElse(-1);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            int index = palette.getInt(key);
+//#else
+        //$$ for (String key : palette.getAllKeys()) {
+            //$$ int index = palette.getInt(key);
 //#endif
             if (index >= 0 && index < paletteSize) {
                 try {
@@ -1390,50 +1067,36 @@ public class LitematicReader {
             }
         }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         // 读取 BlockData（byte[]，可变长度整数编码）
+//#else
+        //$$ byte[] blockData;
+        //$$ if (rootTag.contains("BlockData", Tag.TAG_BYTE_ARRAY)) {
+            //$$ blockData = rootTag.getByteArray("BlockData");
+        //$$ } else {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
         Optional<byte[]> blockDataOpt = rootTag.getByteArray("BlockData");
-//#elseif MC == 12101 || MC == 12104
-//$$        byte[] blockData = rootTag.getByteArray("BlockData");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
         if (blockDataOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (blockData.length == 0) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        byte[] blockData;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (rootTag.contains("BlockData", NbtElement.BYTE_ARRAY_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            blockData = rootTag.getByteArray("BlockData");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        } else {
+//#elseif MC >= 12101 && MC < 12108
+        //$$ byte[] blockData = rootTag.getByteArray("BlockData");
+        //$$ if (blockData.length == 0) {
 //#endif
             LitematListMod.LOGGER.warn("Sponge 格式缺少 BlockData");
             return;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
         byte[] blockData = blockDataOpt.get();
 //#endif
-        LitematListMod.LOGGER.info("Sponge BlockData 大小: {} 字节", blockData.length);
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        // 解码可变长度整数
-//#endif
         int bitsPerBlock = Math.max(2, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
-        int[] decoded = decodeVarIntArray(blockData);
+        int[] decoded = SchematicBlocks.decode(blockData, totalBlocks, paletteSize);
         // 「是否计算建筑材料」关闭时，方块（建筑材料）不计入材料列表
         boolean calcBuildingMaterials =
-                com.litematlist.config.Configs.FeatureToggles.CALC_BUILDING_MATERIALS.getBooleanValue();
+                Configs.FeatureToggles.CALC_BUILDING_MATERIALS.getBooleanValue();
         // 「是否计算容器数据」：花盆内的植物等按容器数据归类统计
         boolean calcContainerData =
-                com.litematlist.config.Configs.FeatureToggles.CALCULATE_CONTAINER_DATA.getBooleanValue();
+                Configs.FeatureToggles.CALCULATE_CONTAINER_DATA.getBooleanValue();
 
         int decodedBlocks = 0;
         for (int index : decoded) {
@@ -1444,11 +1107,12 @@ public class LitematicReader {
                     int relX = decodedBlocks % width;
                     int relZ = (decodedBlocks / width) % length;
                     int relY = decodedBlocks / (width * length);
-                    int relK = switch (filter.axis()) {
-                        case 0 -> relX;
-                        case 1 -> relY;
-                        default -> relZ;
-                    };
+                    int relK =
+                            switch (filter.axis()) {
+                                case 0 -> relX;
+                                case 1 -> relY;
+                                default -> relZ;
+                            };
                     if (filter.contains(relK) == false) {
                         decodedBlocks++;
                         continue;
@@ -1461,14 +1125,16 @@ public class LitematicReader {
                         int count = getBlockStateItemCount(state);
                         if (item != Items.AIR && count > 0) {
                             buildingSink.itemCounts.merge(item, count, Integer::sum);
-                            buildingSink.itemNames.putIfAbsent(item, state.getBlock().getName().getString());
+                            buildingSink.itemNames.putIfAbsent(
+                                    item, state.getBlock().getName().getString());
                         }
                         // 流体源头/含水方块/炼药锅液体（均属建筑材料）额外统计
                         countFluidSources(state, buildingSink.itemCounts, buildingSink.itemNames);
                     }
                     // 花盆：统计盆内种植的植物（归类为容器数据）
-                    if (calcContainerData && com.litematlist.config.Configs.Statistics.enabled("flowerPot")) {
-                        countFlowerPotContent(state, containerSink.itemCounts, containerSink.itemNames);
+                    if (calcContainerData && Configs.Statistics.enabled("flowerPot")) {
+                        countFlowerPotContent(
+                                state, containerSink.itemCounts, containerSink.itemNames);
                     }
                     // 重生锚充能→萤石、末地传送门框架上的末影之眼（均归类为容器数据）
                     if (calcContainerData) {
@@ -1478,38 +1144,14 @@ public class LitematicReader {
             }
             decodedBlocks++;
         }
-        LitematListMod.LOGGER.info("Sponge 格式解码了 {} 个方块", decodedBlocks);
 
         // Sponge 格式的容器数据（v1: TileEntities；v2+: BlockEntities）
         if (calcContainerData) {
-            parseTileEntityList(rootTag, "BlockEntities", containerSink, "Sponge", 0, 0, 0, filter, null);
-            parseTileEntityList(rootTag, "TileEntities", containerSink, "Sponge", 0, 0, 0, filter, null);
+            parseTileEntityList(
+                    rootTag, "BlockEntities", containerSink, "Sponge", 0, 0, 0, filter, null);
+            parseTileEntityList(
+                    rootTag, "TileEntities", containerSink, "Sponge", 0, 0, 0, filter, null);
         }
-    }
-
-    /**
-     * 解码可变长度整数数组（Sponge 格式）。
-     */
-    private static int[] decodeVarIntArray(byte[] data) {
-        List<Integer> result = new ArrayList<>();
-        int i = 0;
-        while (i < data.length) {
-            int value = 0;
-            int shift = 0;
-            byte b;
-            do {
-                if (i >= data.length) break;
-                b = data[i++];
-                value |= (b & 0x7F) << shift;
-                shift += 7;
-            } while ((b & 0x80) != 0);
-            result.add(value);
-        }
-        int[] arr = new int[result.size()];
-        for (int j = 0; j < result.size(); j++) {
-            arr[j] = result.get(j);
-        }
-        return arr;
     }
 
     /**
@@ -1528,25 +1170,33 @@ public class LitematicReader {
             blockName = stateString;
         }
 
-        Identifier blockId = Identifier.tryParse(blockName);
+//#if MC < 12111
+        ResourceLocation blockId = ResourceLocation.tryParse(blockName);
+//#else
+        //$$ Identifier blockId = Identifier.tryParse(blockName);
+//#endif
         if (blockId == null) {
             LitematListMod.LOGGER.warn("Sponge 调色板条目 #{} 无法解析 ID: {}", index, blockName);
-            return Blocks.AIR.getDefaultState();
+            return Blocks.AIR.defaultBlockState();
         }
 
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Block block = Registries.BLOCK.get(blockId);
+//#if MC >= 12104 && MC < 260102
+        Block block = BuiltInRegistries.BLOCK.getValue(blockId);
 //#elseif MC == 11701
-//$$        Block block = Registry.BLOCK.get(blockId);
+        //$$ Block block = Registry.BLOCK.get(blockId);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ Block block = BuiltInRegistries.BLOCK.get(blockId);
+//#else
+        //$$ Block block = BuiltInRegistries.BLOCK.get(blockId).get().value();
 //#endif
-        BlockState state = block.getDefaultState();
+        BlockState state = block.defaultBlockState();
 
         if (propsStr != null && !propsStr.isEmpty()) {
             String[] props = propsStr.split(",");
             for (String prop : props) {
                 String[] kv = prop.split("=", 2);
                 if (kv.length == 2) {
-                    for (net.minecraft.state.property.Property<?> property : state.getProperties()) {
+                    for (Property<?> property : state.getProperties()) {
                         if (property.getName().equals(kv[0].trim())) {
                             state = applyProperty(state, property, kv[1].trim());
                             break;
@@ -1562,158 +1212,125 @@ public class LitematicReader {
     /**
      * 解析单个 Region（Litematica 原生格式）。
      */
-    private static void parseRegion(NbtCompound region, MaterialSink buildingSink, MaterialSink containerSink,
-                                 MaterialSink entitySink, MaterialSink entityContainerSink,
-                                 String regionName, int version,
-                                 LitematicaBridge.LayerFilter filter) {
+    private static void parseRegion(
+            CompoundTag region,
+            MaterialSink buildingSink,
+            MaterialSink containerSink,
+            MaterialSink entitySink,
+            MaterialSink entityContainerSink,
+            String regionName,
+            int version,
+            LitematicaBridge.LayerFilter filter) {
         // 0. 读取区域原点（Position），用于渲染层过滤时换算相对层级（缺失时视为 0）
         int posX = 0, posY = 0, posZ = 0;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> posOpt = region.getCompound("Position");
+//#if MC < 12101
+        //$$ if (region.contains("Position", Tag.TAG_COMPOUND)) {
+            //$$ CompoundTag posTag = region.getCompound("Position");
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag posTag = region.getCompound("Position");
+        //$$ if (posTag.isEmpty() == false) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<CompoundTag> posOpt = region.getCompound("Position");
         if (posOpt.isPresent()) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound posTag = posOpt.get();
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            CompoundTag posTag = posOpt.get();
             posX = posTag.getInt("x").orElse(0);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             posY = posTag.getInt("y").orElse(0);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             posZ = posTag.getInt("z").orElse(0);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (region.contains("Position", NbtElement.COMPOUND_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound posTag = region.getCompound("Position");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound posTag = region.getCompound("Position");
-//#elseif MC == 12101 || MC == 12104
-//$$        if (posTag.isEmpty() == false) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            posX = posTag.getInt("x");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            posY = posTag.getInt("y");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            posZ = posTag.getInt("z");
+//#else
+            //$$ posX = posTag.getInt("x");
+            //$$ posY = posTag.getInt("y");
+            //$$ posZ = posTag.getInt("z");
 //#endif
         }
         // 1. 读取 Size
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> sizeOpt = region.getCompound("Size");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound sizeTag = region.getCompound("Size");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<CompoundTag> sizeOpt = region.getCompound("Size");
         if (sizeOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (sizeTag.isEmpty()) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtCompound sizeTag;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (region.contains("Size", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            sizeTag = region.getCompound("Size");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        } else {
+//#elseif MC < 12101
+        //$$ CompoundTag sizeTag;
+        //$$ if (region.contains("Size", Tag.TAG_COMPOUND)) {
+            //$$ sizeTag = region.getCompound("Size");
+        //$$ } else {
+//#else
+        //$$ CompoundTag sizeTag = region.getCompound("Size");
+        //$$ if (sizeTag.isEmpty()) {
 //#endif
             LitematListMod.LOGGER.warn("Region '{}' 缺少 Size 字段", regionName);
             return;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtCompound sizeTag = sizeOpt.get();
+//#if MC >= 12108
+        CompoundTag sizeTag = sizeOpt.get();
 //#endif
         // 与投影 PositionUtils.getMinCorner 一致：Size 为负的轴，Position 保存的是该轴的
         // 「最大角」而非最小角，最小角 = Position + Size + 1（原理图可向负方向延伸）
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
         int rawSx = sizeTag.getInt("x").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        int rawSx = sizeTag.getInt("x");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
         int rawSy = sizeTag.getInt("y").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        int rawSy = sizeTag.getInt("y");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
         int rawSz = sizeTag.getInt("z").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        int rawSz = sizeTag.getInt("z");
+//#else
+        //$$ int rawSx = sizeTag.getInt("x");
+        //$$ int rawSy = sizeTag.getInt("y");
+        //$$ int rawSz = sizeTag.getInt("z");
 //#endif
-        if (rawSx < 0) { posX = posX + rawSx + 1; }
-        if (rawSy < 0) { posY = posY + rawSy + 1; }
-        if (rawSz < 0) { posZ = posZ + rawSz + 1; }
+        if (rawSx < 0) {
+            posX = posX + rawSx + 1;
+        }
+        if (rawSy < 0) {
+            posY = posY + rawSy + 1;
+        }
+        if (rawSz < 0) {
+            posZ = posZ + rawSz + 1;
+        }
         // 实际方块数 = |x| * |y| * |z|
         int sx = Math.abs(rawSx);
         int sy = Math.abs(rawSy);
         int sz = Math.abs(rawSz);
-        if (filter != null) {
-            LitematListMod.LOGGER.info("Region '{}' 最小角: ({}, {}, {})", regionName, posX, posY, posZ);
-        }
-        int totalBlocks = sx * sy * sz;
-        LitematListMod.LOGGER.info("Region '{}' 尺寸: {}x{}x{} ({} 方块)", regionName, sx, sy, sz, totalBlocks);
+        int totalBlocks = SchematicBlocks.volume(sx, sy, sz);
 
         // 2. 读取 BlockStatePalette
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtList> paletteOpt = region.getList("BlockStatePalette");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtList palette = region.getList("BlockStatePalette", 10);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<ListTag> paletteOpt = region.getList("BlockStatePalette");
         if (paletteOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (palette.isEmpty()) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtList palette;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (region.contains("BlockStatePalette", NbtElement.LIST_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            palette = region.getList("BlockStatePalette", NbtElement.COMPOUND_TYPE);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        } else {
+//#elseif MC < 12101
+        //$$ ListTag palette;
+        //$$ if (region.contains("BlockStatePalette", Tag.TAG_LIST)) {
+            //$$ palette = region.getList("BlockStatePalette", Tag.TAG_COMPOUND);
+        //$$ } else {
+//#else
+        //$$ ListTag palette = region.getList("BlockStatePalette", 10);
+        //$$ if (palette.isEmpty()) {
 //#endif
             LitematListMod.LOGGER.warn("Region '{}' 缺少 BlockStatePalette", regionName);
             return;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtList palette = paletteOpt.get();
+//#if MC >= 12108
+        ListTag palette = paletteOpt.get();
 //#endif
-        LitematListMod.LOGGER.info("Region '{}' 调色板大小: {}", regionName, palette.size());
 
-        // 解析调色板条目
         List<BlockState> paletteStates = new ArrayList<>(palette.size());
         int failedEntries = 0;
         for (int i = 0; i < palette.size(); i++) {
-            NbtElement element = palette.get(i);
-            if (element instanceof NbtCompound stateTag) {
+            Tag element = palette.get(i);
+            if (element instanceof CompoundTag stateTag) {
                 try {
                     paletteStates.add(parsePaletteEntry(stateTag, i));
                 } catch (Exception e) {
                     failedEntries++;
                     LitematListMod.LOGGER.warn("调色板条目 #{} 解析失败，使用空气方块替代: {}", i, e.getMessage());
-                    paletteStates.add(Blocks.AIR.getDefaultState());
+                    paletteStates.add(Blocks.AIR.defaultBlockState());
                 }
             } else {
                 failedEntries++;
-                LitematListMod.LOGGER.warn("调色板条目 #{} 不是 NbtCompound，类型: {}", i,
+                LitematListMod.LOGGER.warn(
+//#if MC < 260102
+                        "调色板条目 #{} 不是 NbtCompound，类型: {}",
+//#else
+                        //$$ "调色板条目 #{} 不是 CompoundTag，类型: {}",
+//#endif
+                        i,
                         element != null ? element.getClass().getSimpleName() : "null");
-                paletteStates.add(Blocks.AIR.getDefaultState());
+                paletteStates.add(Blocks.AIR.defaultBlockState());
             }
         }
         if (failedEntries > 0) {
@@ -1725,64 +1342,71 @@ public class LitematicReader {
         }
 
         // 3. 读取 BlockStates
-        NbtElement blockStatesElement = region.get("BlockStates");
+        Tag blockStatesElement = region.get("BlockStates");
         if (blockStatesElement == null) {
             LitematListMod.LOGGER.warn("Region '{}' 缺少 BlockStates", regionName);
             return;
         }
 
         long[] blockStates = null;
-        int blockStatesType = blockStatesElement.getType();
+        int blockStatesType = blockStatesElement.getId();
 
-        if (blockStatesType == NbtElement.LONG_ARRAY_TYPE) {
-            blockStates = ((NbtLongArray) blockStatesElement).getLongArray();
-            LitematListMod.LOGGER.info("Region '{}' BlockStates 类型: NbtLongArray ({} 个 long)", regionName, blockStates.length);
-        } else if (blockStatesType == NbtElement.INT_ARRAY_TYPE) {
+        if (blockStatesType == Tag.TAG_LONG_ARRAY) {
+            blockStates = ((LongArrayTag) blockStatesElement).getAsLongArray();
+
+        } else if (blockStatesType == Tag.TAG_INT_ARRAY) {
             // 兼容：某些工具可能使用 int[] 存储
-            int[] intArray = ((NbtIntArray) blockStatesElement).getIntArray();
+            int[] intArray = ((IntArrayTag) blockStatesElement).getAsIntArray();
             blockStates = new long[intArray.length];
             for (int i = 0; i < intArray.length; i++) {
                 blockStates[i] = intArray[i] & 0xFFFFFFFFL;
             }
-            LitematListMod.LOGGER.info("Region '{}' BlockStates 类型: NbtIntArray ({} 个 int)", regionName, blockStates.length);
-        } else if (blockStatesType == NbtElement.BYTE_ARRAY_TYPE) {
-            // 兼容：Sponge 格式内嵌
-            byte[] byteArray = ((NbtByteArray) blockStatesElement).getByteArray();
-            int[] decoded = decodeVarIntArray(byteArray);
-            int bitsPerBlock = Math.max(2, 32 - Integer.numberOfLeadingZeros(paletteStates.size() - 1));
+
+        } else if (blockStatesType == Tag.TAG_BYTE_ARRAY) {
+
+            byte[] byteArray = ((ByteArrayTag) blockStatesElement).getAsByteArray();
+            int[] decoded = SchematicBlocks.decode(byteArray, totalBlocks, paletteStates.size());
+            int bitsPerBlock =
+                    Math.max(2, 32 - Integer.numberOfLeadingZeros(paletteStates.size() - 1));
             long mask = (1L << bitsPerBlock) - 1;
-            int longCount = (decoded.length * bitsPerBlock + 63) / 64;
+            int longCount = SchematicBlocks.wordCount(decoded.length, bitsPerBlock);
             blockStates = new long[longCount];
             for (int i = 0; i < decoded.length; i++) {
-                int bitIndex = i * bitsPerBlock;
-                int longIdx = bitIndex / 64;
-                int bitOffset = bitIndex % 64;
+                long bitIndex = (long) i * bitsPerBlock;
+                int longIdx = (int) (bitIndex / 64);
+                int bitOffset = (int) (bitIndex % 64);
                 blockStates[longIdx] |= ((long) decoded[i] & mask) << bitOffset;
                 if (bitOffset + bitsPerBlock > 64) {
                     blockStates[longIdx + 1] |= ((long) decoded[i] & mask) >>> (64 - bitOffset);
                 }
             }
-            LitematListMod.LOGGER.info("Region '{}' BlockStates 类型: NbtByteArray ({} 字节，解码后 {} 个 long)",
-                    regionName, byteArray.length, blockStates.length);
-        } else if (blockStatesType == NbtElement.LIST_TYPE) {
-            NbtList list = (NbtList) blockStatesElement;
+
+        } else if (blockStatesType == Tag.TAG_LIST) {
+            ListTag list = (ListTag) blockStatesElement;
             blockStates = new long[list.size()];
             int validCount = 0;
             for (int i = 0; i < list.size(); i++) {
-                NbtElement item = list.get(i);
-                if (item instanceof NbtLong nbtLong) {
+                Tag item = list.get(i);
+                if (item instanceof LongTag nbtLong) {
+//#if MC >= 12108
                     blockStates[i] = nbtLong.longValue();
+//#else
+                    //$$ blockStates[i] = nbtLong.getAsLong();
+//#endif
                     validCount++;
-                } else if (item instanceof NbtInt nbtInt) {
+                } else if (item instanceof IntTag nbtInt) {
+//#if MC >= 12108
                     blockStates[i] = nbtInt.intValue() & 0xFFFFFFFFL;
+//#else
+                    //$$ blockStates[i] = nbtInt.getAsInt() & 0xFFFFFFFFL;
+//#endif
                     validCount++;
                 }
             }
-            LitematListMod.LOGGER.info("Region '{}' BlockStates 类型: NbtList ({} 个 long，{} 有效)",
-                    regionName, blockStates.length, validCount);
+
         } else {
-            LitematListMod.LOGGER.warn("Region '{}' BlockStates 类型不支持: type={}",
-                    regionName, blockStatesType);
+            LitematListMod.LOGGER.warn(
+                    "Region '{}' BlockStates 类型不支持: type={}", regionName, blockStatesType);
             return;
         }
 
@@ -1794,69 +1418,66 @@ public class LitematicReader {
         // 4. 解码方块状态（连续位流，条目可跨 long 边界）
         int paletteSize = paletteStates.size();
         int bitsPerBlock = Math.max(2, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
-        long mask = (1L << bitsPerBlock) - 1;
+        if (blockStates.length < SchematicBlocks.wordCount(totalBlocks, bitsPerBlock)) {
+            throw new IllegalArgumentException("BlockStates 数据不足");
+        }
         // 「是否计算建筑材料」关闭时，方块（建筑材料）不计入材料列表
         boolean calcBuildingMaterials =
-                com.litematlist.config.Configs.FeatureToggles.CALC_BUILDING_MATERIALS.getBooleanValue();
+                Configs.FeatureToggles.CALC_BUILDING_MATERIALS.getBooleanValue();
         // 「是否计算容器数据」：花盆内的植物等按容器数据归类统计
         boolean calcContainerData =
-                com.litematlist.config.Configs.FeatureToggles.CALCULATE_CONTAINER_DATA.getBooleanValue();
+                Configs.FeatureToggles.CALCULATE_CONTAINER_DATA.getBooleanValue();
         // 「是否计算原理图实体」：特殊纹饰陶罐的瓦片数据同属方块实体数据，本开关也参与门控
         boolean calcSchematicEntities =
-                com.litematlist.config.Configs.FeatureToggles.CALC_SCHEMATIC_ENTITIES.getBooleanValue();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+                Configs.FeatureToggles.CALC_SCHEMATIC_ENTITIES.getBooleanValue();
+//#if MC >= 12101
 
 //#endif
         // 特殊纹饰陶罐预扫描：带非默认瓦片（非 brick）的陶罐，其方块本身以「含特殊瓦片的变种」
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
         // 精确物品计入材料列表（ID 含 block_entity_data），而非普通陶罐方块。
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 精确物品计入材料列表（ID 含 BlockEntityTag.sherds 瓦片），而非普通陶罐方块。
+//#elseif MC < 12101
+        //$$ // 精确物品计入材料列表（ID 含 BlockEntityTag.sherds 瓦片），而非普通陶罐方块。
+//#else
+        //$$ // 精确物品计入材料列表（ID 含 pot_decorations），而非普通陶罐方块。
 //#endif
         // 瓦片数据来自方块实体，故「是否计算原理图实体」「是否计算容器数据」任一项开启即解析。
-        Map<String, NbtList> specialPots = (calcContainerData || calcSchematicEntities)
-                ? collectSpecialDecoratedPots(region, "TileEntities", posX, posY, posZ, filter)
-                : Collections.emptyMap();
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110
+        Map<String, ListTag> specialPots =
+                (calcContainerData || calcSchematicEntities)
+                        ? collectSpecialDecoratedPots(
+                                region, "TileEntities", posX, posY, posZ, filter)
+                        : Collections.emptyMap();
+//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
 
 //#endif
         // 箱类方块状态表（区域相对坐标 "x,y,z" → 方块状态），供容器方块实体分类：
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
         // 1.21.9+ 箱子类方块实体的 id 统一为 minecraft:chest（含全部铜箱子），无法从 id 区分家族；
-//#elseif MC == 11701
-//$$        // 箱子类方块实体的 id 可能统一化为 minecraft:chest，无法从 id 区分家族；
+//#else
+        //$$ // 箱子类方块实体的 id 可能统一化为 minecraft:chest，无法从 id 区分家族；
 //#endif
         // 且方块状态的 type=left/right 是「属于大型箱子」的权威标记，孤立半箱也应判为大型箱子，
         // 不应依赖相邻方块判定（原理图状态墙等场景中半箱彼此并不相邻）。
         Map<String, BlockState> chestFamilyStates = new HashMap<>();
-//#if MC == 12104
-//$$
-//#endif
-//#if MC == 12110 || MC == 12111
+//#if MC == 12104 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
 
 //#endif
         int decodedBlocks = 0;
         int airCount = 0;
 
         for (int i = 0; i < totalBlocks; i++) {
-            int bitIndex = i * bitsPerBlock;
-            int longIndex = bitIndex / 64;
-            int bitOffset = bitIndex % 64;
-            int paletteIndex = (int) ((blockStates[longIndex] >>> bitOffset) & mask);
-            if (bitOffset + bitsPerBlock > 64) {
-                // 条目跨两个相邻 long，从下一个 long 取高位
-                paletteIndex |= (int) ((blockStates[longIndex + 1] << (64 - bitOffset)) & mask);
-            }
+            int paletteIndex = SchematicBlocks.unpack(blockStates, i, bitsPerBlock);
             // 渲染层过滤：索引映射与 LitematicaBlockStateContainer 一致
             if (filter != null) {
                 int relX = posX + i % sx;
                 int relZ = posZ + (i / sx) % sz;
                 int relY = posY + i / (sx * sz);
-                int relK = switch (filter.axis()) {
-                    case 0 -> relX;
-                    case 1 -> relY;
-                    default -> relZ;
-                };
+                int relK =
+                        switch (filter.axis()) {
+                            case 0 -> relX;
+                            case 1 -> relY;
+                            default -> relZ;
+                        };
                 if (filter.contains(relK) == false) {
                     continue;
                 }
@@ -1866,16 +1487,20 @@ public class LitematicReader {
                 if (!state.isAir()) {
                     // 记录箱类方块的实际状态（坐标与 TileEntities 的 x/y/z 同为区域相对坐标）
                     if (state.getBlock() instanceof ChestBlock) {
-                        chestFamilyStates.put((i % sx) + "," + (i / (sx * sz)) + "," + ((i / sx) % sz), state);
+                        chestFamilyStates.put(
+                                (i % sx) + "," + (i / (sx * sz)) + "," + ((i / sx) % sz), state);
                     }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
                     // 特殊纹饰陶罐：以精确ID（含 block_entity_data.sherds）计入，不再按普通陶罐方块统计。
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                    // 特殊纹饰陶罐：以精确ID（含 BlockEntityTag.sherds 瓦片）计入，不再按普通陶罐方块统计。
+//#elseif MC < 12101
+                    //$$ // 特殊纹饰陶罐：以精确ID（含 BlockEntityTag.sherds 瓦片）计入，不再按普通陶罐方块统计。
+//#else
+                    //$$ // 特殊纹饰陶罐：以精确ID计入，不再按普通陶罐方块统计。
 //#endif
                     // 方块索引 → 区域内相对坐标：x 最快、其次 z、最慢 y（与 BlockStates 位流一致）。
-                    NbtList potSherds = specialPots.get(
-                            (i % sx) + "," + (i / (sx * sz)) + "," + ((i / sx) % sz));
+                    ListTag potSherds =
+                            specialPots.get(
+                                    (i % sx) + "," + (i / (sx * sz)) + "," + ((i / sx) % sz));
                     if (potSherds != null) {
                         addDecoratedPotExact(potSherds, buildingSink.exactItems);
                     } else if (calcBuildingMaterials) {
@@ -1883,14 +1508,16 @@ public class LitematicReader {
                         int count = getBlockStateItemCount(state);
                         if (item != Items.AIR && count > 0) {
                             buildingSink.itemCounts.merge(item, count, Integer::sum);
-                            buildingSink.itemNames.putIfAbsent(item, state.getBlock().getName().getString());
+                            buildingSink.itemNames.putIfAbsent(
+                                    item, state.getBlock().getName().getString());
                         }
                         // 流体源头/含水方块/炼药锅液体（均属建筑材料）额外统计
                         countFluidSources(state, buildingSink.itemCounts, buildingSink.itemNames);
                     }
                     // 花盆：统计盆内种植的植物（归类为容器数据）
-                    if (calcContainerData && com.litematlist.config.Configs.Statistics.enabled("flowerPot")) {
-                        countFlowerPotContent(state, containerSink.itemCounts, containerSink.itemNames);
+                    if (calcContainerData && Configs.Statistics.enabled("flowerPot")) {
+                        countFlowerPotContent(
+                                state, containerSink.itemCounts, containerSink.itemNames);
                     }
                     // 重生锚充能→萤石、末地传送门框架上的末影之眼（均归类为容器数据）
                     if (calcContainerData) {
@@ -1902,22 +1529,29 @@ public class LitematicReader {
             }
             decodedBlocks++;
         }
-        LitematListMod.LOGGER.info("Region '{}' 解码了 {} 个方块，其中空气 {} 个，非空气 {} 个",
-                regionName, decodedBlocks, airCount, decodedBlocks - airCount);
 
         // 5. 读取容器数据（开关开启时统计 TileEntities 中的物品）
         if (calcContainerData) {
-            parseTileEntityList(region, "TileEntities", containerSink, regionName, posX, posY, posZ, filter,
+            parseTileEntityList(
+                    region,
+                    "TileEntities",
+                    containerSink,
+                    regionName,
+                    posX,
+                    posY,
+                    posZ,
+                    filter,
                     chestFamilyStates);
         }
 
         // 6. 读取实体（「是否计算原理图实体」开启时，统计矿车/盔甲架/船/箱船等实体对应的物品）
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        if (com.litematlist.config.Configs.FeatureToggles.CALC_SCHEMATIC_ENTITIES.getBooleanValue()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (calcSchematicEntities) {
+//#if MC >= 12101 && MC < 260102
+        if (Configs.FeatureToggles.CALC_SCHEMATIC_ENTITIES.getBooleanValue()) {
+//#else
+        //$$ if (calcSchematicEntities) {
 //#endif
-            parseEntityList(region, entitySink, entityContainerSink, regionName, posX, posY, posZ, filter);
+            parseEntityList(
+                    region, entitySink, entityContainerSink, regionName, posX, posY, posZ, filter);
         }
     }
 
@@ -1926,12 +1560,14 @@ public class LitematicReader {
      * 花盆内物品归类为容器数据，仅当「是否计算容器数据」与「统计-花盆」开关均开启时调用。
      * 少数花盆方块名与物品名不一致（杜鹃），单独映射；无法解析出物品时忽略。
      */
-    private static void countFlowerPotContent(BlockState state, Map<Item, Integer> itemCounts,
-                                              Map<Item, String> itemNames) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Identifier blockId = Registries.BLOCK.getId(state.getBlock());
+    private static void countFlowerPotContent(
+            BlockState state, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
+//#if MC >= 11904 && MC < 12111
+        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 //#elseif MC == 11701
-//$$        Identifier blockId = Registry.BLOCK.getId(state.getBlock());
+        //$$ ResourceLocation blockId = Registry.BLOCK.getKey(state.getBlock());
+//#else
+        //$$ Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 //#endif
         if (blockId == null || !"minecraft".equals(blockId.getNamespace())) {
             return;
@@ -1947,29 +1583,40 @@ public class LitematicReader {
         } else if ("flowering_azalea_bush".equals(plant)) {
             plant = "flowering_azalea";
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Item item = Registries.ITEM.get(Identifier.tryParse("minecraft:" + plant));
+//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+        Item item =
+//#elseif MC == 11701
+        //$$ ResourceLocation plantId = ResourceLocation.tryParse("minecraft:" + plant);
+        //$$ if (plantId == null) {
+            //$$ return;
+        //$$ }
+        //$$ Item item = Registry.ITEM.get(plantId);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ Item item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse("minecraft:" + plant));
 //#endif
-//#if MC == 11701
-//$$        Identifier plantId = Identifier.tryParse("minecraft:" + plant);
-//#endif
-//#if MC == 11701
-//$$        if (plantId == null) {
-//#endif
-//#if MC == 11701
-//$$            return;
-//#endif
-//#if MC == 11701
-//$$        }
-//#endif
-//#if MC == 11701
-//$$        Item item = Registry.ITEM.get(plantId);
+//#if MC >= 12104 && MC < 12111
+                BuiltInRegistries.ITEM.getValue(ResourceLocation.tryParse("minecraft:" + plant));
+//#elseif MC == 12111
+        //$$ Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse("minecraft:" + plant));
+//#elseif MC >= 260102
+                //$$ BuiltInRegistries.ITEM
+                        //$$ .get(Identifier.tryParse("minecraft:" + plant))
+                        //$$ .map(Holder::value)
+                        //$$ .orElse(null);
 //#endif
         if (item == null || item == Items.AIR) {
             return;
         }
         itemCounts.merge(item, 1, Integer::sum);
+//#if MC >= 12104 && MC < 260102
         itemNames.putIfAbsent(item, item.getName().getString());
+//#elseif MC < 12104
+        //$$ itemNames.putIfAbsent(item, item.getDescription().getString());
+//#elseif MC == 260102
+        //$$ itemNames.putIfAbsent(item, item.getName(new ItemStack(item)).getString());
+//#else
+        //$$ itemNames.putIfAbsent(item, new ItemStack(item).getHoverName().getString());
+//#endif
     }
 
     /**
@@ -1977,39 +1624,42 @@ public class LitematicReader {
      * 兼容 Litematica 原生格式（TileEntities，方块实体数据内联）
      * 与 Sponge 格式（v1: TileEntities + TileNBT 嵌套；v2+: BlockEntities）。
      */
-    private static void parseTileEntityList(NbtCompound containerTag, String listKey,
-                                            MaterialSink sink, String regionName,
-                                            int regionPosX, int regionPosY, int regionPosZ,
-                                            LitematicaBridge.LayerFilter filter,
-                                            Map<String, BlockState> chestFamilyStates) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static void parseTileEntityList(
+            CompoundTag containerTag,
+            String listKey,
+            MaterialSink sink,
+            String regionName,
+            int regionPosX,
+            int regionPosY,
+            int regionPosZ,
+            LitematicaBridge.LayerFilter filter,
+            Map<String, BlockState> chestFamilyStates) {
+//#if MC >= 12101
         if (containerTag.contains(listKey) == false) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (containerTag.contains(listKey, NbtElement.LIST_TYPE) == false) {
+//#else
+        //$$ if (containerTag.contains(listKey, Tag.TAG_LIST) == false) {
+            //$$ return;
+        //$$ }
+        //$$ ListTag teList = containerTag.getList(listKey, Tag.TAG_COMPOUND);
 //#endif
+//#if MC >= 12101 && MC < 12110
+            //$$ return;
+        //$$ }
+//#endif
+//#if MC >= 12101 && MC < 12108
+        //$$ ListTag teList = containerTag.getList(listKey, 10);
+        //$$ if (teList.isEmpty()) {
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
             return;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtList> teListOpt = containerTag.getList(listKey);
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtList teList = containerTag.getList(listKey, 10);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<ListTag> teListOpt = containerTag.getList(listKey);
         if (teListOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (teList.isEmpty()) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             return;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtList teList = containerTag.getList(listKey, NbtElement.COMPOUND_TYPE);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtList teList = teListOpt.get();
+        ListTag teList = teListOpt.get();
 //#endif
         int containerItemCount = 0;
 
@@ -2019,56 +1669,43 @@ public class LitematicReader {
         Set<String> trappedChestCoords = new HashSet<>();
         Set<String> copperChestCoords = new HashSet<>();
         for (int i = 0; i < teList.size(); i++) {
-            NbtElement element = teList.get(i);
-            if (!(element instanceof NbtCompound teTag)) {
+            Tag element = teList.get(i);
+            if (!(element instanceof CompoundTag teTag)) {
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtCompound> tileNbtOpt = teTag.getCompound("TileNBT");
+//#if MC < 12101
+            //$$ CompoundTag tileNbt =
+                    //$$ teTag.contains("TileNBT", Tag.TAG_COMPOUND)
+                            //$$ ? teTag.getCompound("TileNBT")
+                            //$$ : teTag;
+//#elseif MC >= 12101 && MC < 12108
+            //$$ CompoundTag tileNbt = teTag.contains("TileNBT") ? teTag.getCompound("TileNBT") : teTag;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound tileNbt = tileNbtOpt.orElse(teTag);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+            Optional<CompoundTag> tileNbtOpt = teTag.getCompound("TileNBT");
+            CompoundTag tileNbt = tileNbtOpt.orElse(teTag);
             Optional<String> idOpt = tileNbt.getString("id");
+            if (idOpt.isEmpty()
+//#else
+            //$$ String teId = tileNbt.getString("id");
+            //$$ if (teId == null
+                    //$$ || teId.isEmpty()
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            if (idOpt.isEmpty() || !teTag.contains("x") || !teTag.contains("y") || !teTag.contains("z")) {
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            NbtCompound tileNbt = teTag.contains("TileNBT") ? teTag.getCompound("TileNBT") : teTag;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound tileNbt = teTag.contains("TileNBT", NbtElement.COMPOUND_TYPE)
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    ? teTag.getCompound("TileNBT") : teTag;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String teId = tileNbt.getString("id");
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            if (teId == null || teId.isEmpty() || !teTag.contains("x") || !teTag.contains("y") || !teTag.contains("z")) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (teId == null || teId.isEmpty()
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    || !teTag.contains("x") || !teTag.contains("y") || !teTag.contains("z")) {
-//#endif
+                    || !teTag.contains("x")
+                    || !teTag.contains("y")
+                    || !teTag.contains("z")) {
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             String teId = idOpt.get();
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            String coord = teTag.getInt("x").orElse(0) + "," + teTag.getInt("y").orElse(0)
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                    + "," + teTag.getInt("z").orElse(0);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String coord = teTag.getInt("x") + "," + teTag.getInt("y") + "," + teTag.getInt("z");
+            String coord =
+                    teTag.getInt("x").orElse(0)
+                            + ","
+                            + teTag.getInt("y").orElse(0)
+                            + ","
+                            + teTag.getInt("z").orElse(0);
+//#else
+            //$$ String coord = teTag.getInt("x") + "," + teTag.getInt("y") + "," + teTag.getInt("z");
 //#endif
             if ("minecraft:chest".equals(teId)) {
                 chestCoords.add(coord);
@@ -2080,99 +1717,85 @@ public class LitematicReader {
         }
 
         for (int i = 0; i < teList.size(); i++) {
-            NbtElement element = teList.get(i);
-            if (!(element instanceof NbtCompound teTag)) {
+            Tag element = teList.get(i);
+            if (!(element instanceof CompoundTag teTag)) {
                 continue;
             }
             // 渲染层过滤：方块实体的 x/y/z 为区域内相对坐标（缺失时跳过过滤，保留原行为）
-            if (filter != null && teTag.contains("x") && teTag.contains("y") && teTag.contains("z")) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            if (filter != null
+                    && teTag.contains("x")
+                    && teTag.contains("y")
+                    && teTag.contains("z")) {
+//#if MC >= 12108
                 int teX = teTag.getInt("x").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                int teX = teTag.getInt("x");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 int teY = teTag.getInt("y").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                int teY = teTag.getInt("y");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 int teZ = teTag.getInt("z").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                int teZ = teTag.getInt("z");
+//#else
+                //$$ int teX = teTag.getInt("x");
+                //$$ int teY = teTag.getInt("y");
+                //$$ int teZ = teTag.getInt("z");
 //#endif
-                int relK = switch (filter.axis()) {
-                    case 0 -> regionPosX + teX;
-                    case 1 -> regionPosY + teY;
-                    default -> regionPosZ + teZ;
-                };
+                int relK =
+                        switch (filter.axis()) {
+                            case 0 -> regionPosX + teX;
+                            case 1 -> regionPosY + teY;
+                            default -> regionPosZ + teZ;
+                        };
                 if (filter.contains(relK) == false) {
                     continue;
                 }
             }
             // 兼容 Sponge v1：方块实体数据嵌套在 TileNBT 键下
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtCompound> tileNbtOpt = teTag.getCompound("TileNBT");
+//#if MC < 12101
+            //$$ CompoundTag tileNbt =
+                    //$$ teTag.contains("TileNBT", Tag.TAG_COMPOUND)
+                            //$$ ? teTag.getCompound("TileNBT")
+                            //$$ : teTag;
+//#elseif MC >= 12101 && MC < 12108
+            //$$ CompoundTag tileNbt = teTag.contains("TileNBT") ? teTag.getCompound("TileNBT") : teTag;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound tileNbt = tileNbtOpt.orElse(teTag);
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$            NbtCompound tileNbt = teTag.contains("TileNBT") ? teTag.getCompound("TileNBT") : teTag;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound tileNbt = teTag.contains("TileNBT", NbtElement.COMPOUND_TYPE)
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    ? teTag.getCompound("TileNBT") : teTag;
-//#endif
+//#if MC >= 12108
+            Optional<CompoundTag> tileNbtOpt = teTag.getCompound("TileNBT");
+            CompoundTag tileNbt = tileNbtOpt.orElse(teTag);
 
-//#if MC == 12108 || MC == 12110 || MC == 12111
             Optional<String> idOpt = tileNbt.getString("id");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String teId = tileNbt.getString("id");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             if (idOpt.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            if (teId == null || teId.isEmpty()) {
+//#else
+//$$
+            //$$ String teId = tileNbt.getString("id");
+            //$$ if (teId == null || teId.isEmpty()) {
 //#endif
                 // 无 id 的方块实体（少数模组容器）：维持旧行为直接解析 Items
                 containerItemCount += parseContainerItems(tileNbt, sink);
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             String teId = idOpt.get();
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             int teX = teTag.getInt("x").orElse(0);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             int teY = teTag.getInt("y").orElse(0);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             int teZ = teTag.getInt("z").orElse(0);
+//#elseif MC < 12101
+            //$$ int teX = teTag.contains("x") ? teTag.getInt("x") : 0;
+            //$$ int teY = teTag.contains("y") ? teTag.getInt("y") : 0;
+            //$$ int teZ = teTag.contains("z") ? teTag.getInt("z") : 0;
+//#else
+            //$$ int teX = teTag.getInt("x");
+            //$$ int teY = teTag.getInt("y");
+            //$$ int teZ = teTag.getInt("z");
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int teX = teTag.contains("x") ? teTag.getInt("x") : 0;
-//#elseif MC == 12101 || MC == 12104
-//$$            int teX = teTag.getInt("x");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int teY = teTag.contains("y") ? teTag.getInt("y") : 0;
-//#elseif MC == 12101 || MC == 12104
-//$$            int teY = teTag.getInt("y");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            int teZ = teTag.contains("z") ? teTag.getInt("z") : 0;
-//#elseif MC == 12101 || MC == 12104
-//$$            int teZ = teTag.getInt("z");
-//#endif
-            String typeKey = classifyContainerTe(teId, teX, teY, teZ,
-                    chestFamilyStates, chestCoords, trappedChestCoords, copperChestCoords);
+            String typeKey =
+                    classifyContainerTe(
+                            teId,
+                            teX,
+                            teY,
+                            teZ,
+                            chestFamilyStates,
+                            chestCoords,
+                            trappedChestCoords,
+                            copperChestCoords);
 
             // 「统计」页类型开关：已知类型未开启则跳过；未知类型不受影响（维持旧行为）
-            if (typeKey != null && com.litematlist.config.Configs.Statistics.enabled(typeKey) == false) {
+            if (typeKey != null && Configs.Statistics.enabled(typeKey) == false) {
                 continue;
             }
 
@@ -2180,10 +1803,16 @@ public class LitematicReader {
                 case "lectern" -> {
                     // 讲台：书带非默认组件（成书内容/重命名等）时按精确ID单独统计，否则按「书与笔」计 1 本
                     if (tileNbt.contains("Book")) {
-                        NbtElement bookElement = tileNbt.get("Book");
+                        Tag bookElement = tileNbt.get("Book");
                         boolean counted = false;
-                        if (bookElement instanceof NbtCompound bookTag && nonDefaultComponents(bookTag) != null) {
-                            counted = addItemEntry(bookTag, sink.itemCounts, sink.itemNames, sink.exactItems);
+                        if (bookElement instanceof CompoundTag bookTag
+                                && nonDefaultComponents(bookTag) != null) {
+                            counted =
+                                    addItemEntry(
+                                            bookTag,
+                                            sink.itemCounts,
+                                            sink.itemNames,
+                                            sink.exactItems);
                         }
                         if (counted == false) {
                             addSpecialItem(Items.WRITABLE_BOOK, sink.itemCounts, sink.itemNames);
@@ -2192,18 +1821,13 @@ public class LitematicReader {
                     }
                 }
                 case "chiseledBookshelf" ->
-                        containerItemCount += countChiseledBookshelfBooks(tileNbt, sink.itemCounts, sink.itemNames, sink.exactItems);
-                case "decoratedPot" ->
-                        containerItemCount += countDecoratedPotItem(tileNbt, sink);
-                case "jukebox" ->
-                        containerItemCount += countJukeboxRecord(tileNbt, sink);
+                        containerItemCount +=
+                                countChiseledBookshelfBooks(
+                                        tileNbt, sink.itemCounts, sink.itemNames, sink.exactItems);
+                case "decoratedPot" -> containerItemCount += countDecoratedPotItem(tileNbt, sink);
+                case "jukebox" -> containerItemCount += countJukeboxRecord(tileNbt, sink);
                 default -> containerItemCount += parseContainerItems(tileNbt, sink);
             }
-        }
-
-        if (containerItemCount > 0) {
-            LitematListMod.LOGGER.info("Region '{}' 容器数据({})解析: 计入了 {} 个物品",
-                    regionName, listKey, containerItemCount);
         }
     }
 
@@ -2213,21 +1837,27 @@ public class LitematicReader {
      * （±1 于 x/z、同 y）同类配对」判定。其余已知容器/特殊方块实体返回对应
      * 「统计」页类型 key；未知返回 null。
      */
-    private static String classifyContainerTe(String teId, int x, int y, int z,
-                                              Map<String, BlockState> chestFamilyStates,
-                                              Set<String> chestCoords,
-                                              Set<String> trappedChestCoords,
-                                              Set<String> copperChestCoords) {
+    private static String classifyContainerTe(
+            String teId,
+            int x,
+            int y,
+            int z,
+            Map<String, BlockState> chestFamilyStates,
+            Set<String> chestCoords,
+            Set<String> trappedChestCoords,
+            Set<String> copperChestCoords) {
         // 优先按方块实体所在位置的实际方块状态分类（精确到箱子家族与半箱类型）
-        BlockState state = chestFamilyStates == null ? null : chestFamilyStates.get(x + "," + y + "," + z);
+        BlockState state =
+                chestFamilyStates == null ? null : chestFamilyStates.get(x + "," + y + "," + z);
         if (state != null && state.getBlock() instanceof ChestBlock) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            String path = Registries.BLOCK.getId(state.getBlock()).getPath();
-//#elseif MC == 11701
-//$$            String path = Registry.BLOCK.getId(state.getBlock()).getPath();
+//#if MC >= 11904
+            String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+//#else
+            //$$ String path = Registry.BLOCK.getKey(state.getBlock()).getPath();
 //#endif
-            boolean large = state.contains(ChestBlock.CHEST_TYPE)
-                    && state.get(ChestBlock.CHEST_TYPE) != ChestType.SINGLE;
+            boolean large =
+                    state.hasProperty(ChestBlock.TYPE)
+                            && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE;
             if (path.contains("copper_chest")) {
                 return large ? "largeCopperChest" : "copperChest";
             }
@@ -2243,10 +1873,14 @@ public class LitematicReader {
             return hasAdjacentSameType(chestCoords, x, y, z) ? "largeChest" : "chest";
         }
         if ("minecraft:trapped_chest".equals(teId)) {
-            return hasAdjacentSameType(trappedChestCoords, x, y, z) ? "largeTrappedChest" : "trappedChest";
+            return hasAdjacentSameType(trappedChestCoords, x, y, z)
+                    ? "largeTrappedChest"
+                    : "trappedChest";
         }
         if (teId.contains("copper_chest")) {
-            return hasAdjacentSameType(copperChestCoords, x, y, z) ? "largeCopperChest" : "copperChest";
+            return hasAdjacentSameType(copperChestCoords, x, y, z)
+                    ? "largeCopperChest"
+                    : "copperChest";
         }
         if (teId.endsWith("_shulker_box")) {
             return "shulkerBox";
@@ -2264,7 +1898,7 @@ public class LitematicReader {
             case "minecraft:decorated_pot" -> "decoratedPot";
             case "minecraft:chiseled_bookshelf" -> "chiseledBookshelf";
             case "minecraft:lectern" -> "lectern";
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001
             // 展示架（1.21.9+，各木种共用方块实体 id）与唱片机
 //#endif
             case "minecraft:shelf" -> "shelf";
@@ -2286,74 +1920,85 @@ public class LitematicReader {
      * 每个占用槽（有合法物品 id 且非空气）计 1 本 minecraft:book；
      * 带非默认组件（附魔/成书内容等）的书以精确ID单独统计，不并入普通书。
      */
-    private static int countChiseledBookshelfBooks(NbtCompound tileNbt, Map<Item, Integer> itemCounts,
-                                                   Map<Item, String> itemNames,
-                                                   Map<String, ExactItem> exactItems) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static int countChiseledBookshelfBooks(
+            CompoundTag tileNbt,
+            Map<Item, Integer> itemCounts,
+            Map<Item, String> itemNames,
+            Map<String, ExactItem> exactItems) {
+//#if MC >= 12101
         if (tileNbt.contains("Items") == false) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (tileNbt.contains("Items", NbtElement.LIST_TYPE) == false) {
+//#else
+        //$$ if (tileNbt.contains("Items", Tag.TAG_LIST) == false) {
 //#endif
             return 0;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtList> itemsOpt = tileNbt.getList("Items");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtList items = tileNbt.getList("Items", 10);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<ListTag> itemsOpt = tileNbt.getList("Items");
         if (itemsOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (items.isEmpty()) {
+//#elseif MC < 12101
+        //$$ ListTag items = tileNbt.getList("Items", Tag.TAG_COMPOUND);
+//#else
+        //$$ ListTag items = tileNbt.getList("Items", 10);
+        //$$ if (items.isEmpty()) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             return 0;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtList items = tileNbt.getList("Items", NbtElement.COMPOUND_TYPE);
 //#endif
         int books = 0;
         int exactBooks = 0;
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
         for (int i = 0; i < itemsOpt.get().size(); i++) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        for (int i = 0; i < items.size(); i++) {
+            Tag element = itemsOpt.get().get(i);
+//#else
+        //$$ for (int i = 0; i < items.size(); i++) {
+            //$$ Tag element = items.get(i);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtElement element = itemsOpt.get().get(i);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            NbtElement element = items.get(i);
-//#endif
-            if (!(element instanceof NbtCompound itemTag)) {
+            if (!(element instanceof CompoundTag itemTag)) {
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             Optional<String> idOpt = itemTag.getString("id");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String id = itemTag.getString("id");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             if (idOpt.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            if (id == null || id.isEmpty()) {
+//#else
+            //$$ String id = itemTag.getString("id");
+            //$$ if (id == null || id.isEmpty()) {
 //#endif
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Identifier itemId = Identifier.tryParse(idOpt.get());
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            Identifier itemId = Identifier.tryParse(id);
+//#if MC < 12108
+            //$$ ResourceLocation itemId = ResourceLocation.tryParse(id);
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            if (itemId == null || Registries.ITEM.get(itemId) == Items.AIR) {
+//#if MC >= 12108 && MC < 12111
+            ResourceLocation itemId = ResourceLocation.tryParse(idOpt.get());
 //#elseif MC == 11701
-//$$            if (itemId == null || Registry.ITEM.get(itemId) == Items.AIR) {
+            //$$ if (itemId == null || Registry.ITEM.get(itemId) == Items.AIR) {
+//#elseif MC >= 11904 && MC < 12104
+            //$$ if (itemId == null || BuiltInRegistries.ITEM.get(itemId) == Items.AIR) {
+//#elseif MC >= 12111
+            //$$ Identifier itemId = Identifier.tryParse(idOpt.get());
+//#endif
+//#if MC >= 12104 && MC < 260102
+            if (itemId == null || BuiltInRegistries.ITEM.getValue(itemId) == Items.AIR) {
+//#elseif MC >= 260102 && MC < 260300
+            //$$ if (itemId == null) {
+//#elseif MC >= 260300
+            //$$ if (itemId == null
+                    //$$ || BuiltInRegistries.ITEM.get(itemId).map(Holder::value).orElse(Items.AIR)
+                            //$$ == Items.AIR) {
 //#endif
                 continue;
+//#if MC == 260102 || MC == 260200 || MC == 260400
+            //$$ }
+//#endif
+//#if MC >= 260102 && MC < 260300
+            //$$ Item item = BuiltInRegistries.ITEM.get(itemId).map(Holder::value).orElse(null);
+            //$$ if (item == null || item == Items.AIR) {
+                //$$ continue;
+//#endif
+//#if MC < 260400
             }
+//#endif
             if (nonDefaultComponents(itemTag) != null) {
                 // 带组件的书（附魔书/成书等）：以精确ID单独统计，不再并入普通书
                 if (addItemEntry(itemTag, itemCounts, itemNames, exactItems)) {
@@ -2374,150 +2019,129 @@ public class LitematicReader {
      * 返回：区域内相对坐标 "x,y,z" → 该陶罐的 sherds 列表副本。
      * 层过滤与 parseTileEntityList 保持一致（x/y/z 为区域相对坐标，比较时叠加区域原点）。
      */
-    private static Map<String, NbtList> collectSpecialDecoratedPots(NbtCompound region, String listKey,
-                                                                    int regionPosX, int regionPosY, int regionPosZ,
-                                                                    LitematicaBridge.LayerFilter filter) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static Map<String, ListTag> collectSpecialDecoratedPots(
+            CompoundTag region,
+            String listKey,
+            int regionPosX,
+            int regionPosY,
+            int regionPosZ,
+            LitematicaBridge.LayerFilter filter) {
+//#if MC >= 12101
         if (region.contains(listKey) == false) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (region.contains(listKey, NbtElement.LIST_TYPE) == false) {
+//#else
+        //$$ if (region.contains(listKey, Tag.TAG_LIST) == false) {
 //#endif
             return Collections.emptyMap();
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtList> teListOpt = region.getList(listKey);
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtList teList = region.getList(listKey, 10);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<ListTag> teListOpt = region.getList(listKey);
         if (teListOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (teList.isEmpty()) {
+//#elseif MC < 12101
+        //$$ ListTag teList = region.getList(listKey, Tag.TAG_COMPOUND);
+//#else
+        //$$ ListTag teList = region.getList(listKey, 10);
+        //$$ if (teList.isEmpty()) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             return Collections.emptyMap();
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtList teList = region.getList(listKey, NbtElement.COMPOUND_TYPE);
+//#if MC >= 12108
+        ListTag teList = teListOpt.get();
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtList teList = teListOpt.get();
-//#endif
-        Map<String, NbtList> result = new LinkedHashMap<>();
+        Map<String, ListTag> result = new LinkedHashMap<>();
         for (int i = 0; i < teList.size(); i++) {
-            NbtElement element = teList.get(i);
-            if (!(element instanceof NbtCompound teTag)) {
+            Tag element = teList.get(i);
+            if (!(element instanceof CompoundTag teTag)) {
                 continue;
             }
             // 兼容 Sponge v1：数据嵌套在 TileNBT 键下
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound tileNbt = teTag.getCompound("TileNBT").orElse(teTag);
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtCompound tileNbt = teTag.contains("TileNBT") ? teTag.getCompound("TileNBT") : teTag;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+            CompoundTag tileNbt = teTag.getCompound("TileNBT").orElse(teTag);
             Optional<String> idOpt = tileNbt.getString("id");
-//#elseif MC == 12101 || MC == 12104
-//$$            String teId = tileNbt.getString("id");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             if (idOpt.isEmpty() || !"minecraft:decorated_pot".equals(idOpt.get())) {
-//#elseif MC == 12101 || MC == 12104
-//$$            if (teId == null || !"minecraft:decorated_pot".equals(teId)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound tileNbt = teTag.contains("TileNBT", NbtElement.COMPOUND_TYPE)
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    ? teTag.getCompound("TileNBT") : teTag;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            String idValue = tileNbt.getString("id");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (idValue == null || !"minecraft:decorated_pot".equals(idValue)) {
+//#elseif MC < 12101
+            //$$ CompoundTag tileNbt =
+                    //$$ teTag.contains("TileNBT", Tag.TAG_COMPOUND)
+                            //$$ ? teTag.getCompound("TileNBT")
+                            //$$ : teTag;
+            //$$ String idValue = tileNbt.getString("id");
+            //$$ if (idValue == null || !"minecraft:decorated_pot".equals(idValue)) {
+//#else
+            //$$ CompoundTag tileNbt = teTag.contains("TileNBT") ? teTag.getCompound("TileNBT") : teTag;
+            //$$ String teId = tileNbt.getString("id");
+            //$$ if (teId == null || !"minecraft:decorated_pot".equals(teId)) {
 //#endif
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtList> sherdsOpt = tileNbt.getList("sherds");
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtList sherds = tileNbt.getList("sherds", 8);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+            Optional<ListTag> sherdsOpt = tileNbt.getList("sherds");
             if (sherdsOpt.isEmpty() || !hasSpecialSherds(sherdsOpt.get())) {
-//#elseif MC == 12101 || MC == 12104
-//$$            if (sherds.isEmpty() || !hasSpecialSherds(sherds)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (!tileNbt.contains("sherds", NbtElement.LIST_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                continue;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtList sherds = tileNbt.getList("sherds", NbtElement.STRING_TYPE);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (!hasSpecialSherds(sherds)) {
+//#elseif MC < 12101
+            //$$ if (!tileNbt.contains("sherds", Tag.TAG_LIST)) {
+//#else
+            //$$ ListTag sherds = tileNbt.getList("sherds", 8);
+            //$$ if (sherds.isEmpty() || !hasSpecialSherds(sherds)) {
 //#endif
                 continue;
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
             }
+//#endif
+//#if MC < 12101
+            //$$ ListTag sherds = tileNbt.getList("sherds", Tag.TAG_STRING);
+            //$$ if (!hasSpecialSherds(sherds)) {
+                //$$ continue;
+//#endif
+//#if MC < 12108
+            //$$ }
+//#endif
             boolean hasCoords = teTag.contains("x") && teTag.contains("y") && teTag.contains("z");
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             int teX = teTag.getInt("x").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            int teX = teTag.getInt("x");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             int teY = teTag.getInt("y").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            int teY = teTag.getInt("y");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             int teZ = teTag.getInt("z").orElse(0);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            int teZ = teTag.getInt("z");
+//#else
+            //$$ int teX = teTag.getInt("x");
+            //$$ int teY = teTag.getInt("y");
+            //$$ int teZ = teTag.getInt("z");
 //#endif
             if (filter != null && hasCoords) {
-                int relK = switch (filter.axis()) {
-                    case 0 -> regionPosX + teX;
-                    case 1 -> regionPosY + teY;
-                    default -> regionPosZ + teZ;
-                };
+                int relK =
+                        switch (filter.axis()) {
+                            case 0 -> regionPosX + teX;
+                            case 1 -> regionPosY + teY;
+                            default -> regionPosZ + teZ;
+                        };
                 if (filter.contains(relK) == false) {
                     continue;
                 }
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            result.put(teX + "," + teY + "," + teZ, (NbtList) sherdsOpt.get().copy());
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            result.put(teX + "," + teY + "," + teZ, (NbtList) sherds.copy());
+//#if MC >= 12108 && MC < 260102
+            result.put(teX + "," + teY + "," + teZ, (ListTag) sherdsOpt.get().copy());
+//#elseif MC < 12108
+            //$$ result.put(teX + "," + teY + "," + teZ, (ListTag) sherds.copy());
+//#else
+            //$$ result.put(teX + "," + teY + "," + teZ, sherdsOpt.get().copy());
 //#endif
         }
         return result;
     }
 
     /** sherds 中是否存在非默认瓦片（minecraft:brick 为无纹饰默认值）。 */
-    private static boolean hasSpecialSherds(NbtList sherds) {
+    private static boolean hasSpecialSherds(ListTag sherds) {
         for (int i = 0; i < sherds.size(); i++) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<String> value = sherds.getString(i);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String value = sherds.getString(i);
+//#if MC < 12108
+            //$$ String value = sherds.getString(i);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+            Optional<String> value = sherds.getString(i);
             if (value.isPresent() && "minecraft:brick".equals(value.get()) == false) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (value != null && value.isEmpty() == false && "minecraft:brick".equals(value) == false) {
-//#elseif MC == 12101 || MC == 12104
-//$$            if (value != null && "minecraft:brick".equals(value) == false) {
+//#elseif MC < 12101
+            //$$ if (value != null
+                    //$$ && value.isEmpty() == false
+                    //$$ && "minecraft:brick".equals(value) == false) {
+//#else
+            //$$ if (value != null && "minecraft:brick".equals(value) == false) {
 //#endif
                 return true;
             }
@@ -2525,7 +2149,7 @@ public class LitematicReader {
         return false;
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
     /**
      * 把「带特殊瓦片的陶罐」以精确物品计入：ID 形如
      * {@code minecraft:decorated_pot[pot_decorations=["minecraft:flow_pottery_sherd",...]]}。
@@ -2534,70 +2158,60 @@ public class LitematicReader {
      * 旧实现用 {@code block_entity_data.sherds} 属方块实体数据，物品模型/提示均不识别，
      * 故图标恒为无纹饰默认材质、悬停也无四行瓦片信息。
      */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /**
-//$$     * 把「带特殊瓦片的陶罐」以精确物品计入：本版本为物品 NBT 时代，陶罐纹饰存放于
-//$$     * {@code tag.BlockEntityTag.sherds}（瓦片 ID 列表），物品模型与悬停提示均从该处读取；
-//$$     * 精确ID 形如 {@code minecraft:decorated_pot{BlockEntityTag:{id:"minecraft:decorated_pot",
-//$$     * sherds:["minecraft:flow_pottery_sherd",...]}}}。
-//$$     * （1.20.5+ 起改为物品组件 {@code minecraft:pot_decorations}，本版本不适用。）
-//$$     */
+//#elseif MC < 12101
+    //$$ /**
+     //$$ * 把「带特殊瓦片的陶罐」以精确物品计入：本版本为物品 NBT 时代，陶罐纹饰存放于
+     //$$ * {@code tag.BlockEntityTag.sherds}（瓦片 ID 列表），物品模型与悬停提示均从该处读取；
+     //$$ * 精确ID 形如 {@code minecraft:decorated_pot{BlockEntityTag:{id:"minecraft:decorated_pot",
+     //$$ * sherds:["minecraft:flow_pottery_sherd",...]}}}。
+     //$$ * （1.20.5+ 起改为物品组件 {@code minecraft:pot_decorations}，本版本不适用。）
+     //$$ */
+//#else
+    //$$ /**
+     //$$ * 把「带特殊瓦片的陶罐」以精确物品计入：ID 形如
+     //$$ * {@code minecraft:decorated_pot[pot_decorations=["minecraft:flow_pottery_sherd",...]]}。
+     //$$ * 1.20.5+ 起陶罐纹饰使用物品组件 {@code minecraft:pot_decorations}（瓦片 ID 列表），
+     //$$ * 该组件驱动物品模型（按瓦片显示纹饰材质）与悬停提示（名称下方四行瓦片信息）；
+     //$$ * 旧实现用 {@code block_entity_data.sherds} 属方块实体数据，物品模型/提示均不识别。
+     //$$ */
 //#endif
-    private static void addDecoratedPotExact(NbtList sherds, Map<String, ExactItem> exactItems) {
+    private static void addDecoratedPotExact(ListTag sherds, Map<String, ExactItem> exactItems) {
         if (exactItems == null) {
             return;
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
         Item item = Items.DECORATED_POT;
-//#elseif MC == 11701
-//$$        Item item = blockItem("decorated_pot");
+//#else
+        //$$ Item item = blockItem("decorated_pot");
 //#endif
         if (item == null || item == Items.AIR) {
             return;
         }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        NbtCompound components = new NbtCompound();
+//#if MC < 12101
+        //$$ // 与游戏写出的物品形态一致：BlockEntityTag 含 id（方块实体写出）与 sherds（瓦片列表）
+        //$$ CompoundTag blockEntityTag = new CompoundTag();
+        //$$ blockEntityTag.putString("id", "minecraft:decorated_pot");
+        //$$ blockEntityTag.put("sherds", sherds.copy());
+        //$$ CompoundTag tag = new CompoundTag();
+        //$$ tag.put("BlockEntityTag", blockEntityTag);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
+        CompoundTag components = new CompoundTag();
         components.put("minecraft:pot_decorations", sherds);
+        String exactId = buildExactId(BuiltInRegistries.ITEM.getKey(item), components, false);
+//#elseif MC == 11701
+        //$$ String exactId = buildExactId(Registry.ITEM.getKey(item), tag, true);
+//#else
+        //$$ String exactId = buildExactId(BuiltInRegistries.ITEM.getKey(item), tag, true);
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        String exactId = buildExactId(Registries.ITEM.getId(item), components, false);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 与游戏写出的物品形态一致：BlockEntityTag 含 id（方块实体写出）与 sherds（瓦片列表）
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtCompound blockEntityTag = new NbtCompound();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        blockEntityTag.putString("id", "minecraft:decorated_pot");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        blockEntityTag.put("sherds", sherds.copy());
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtCompound tag = new NbtCompound();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        tag.put("BlockEntityTag", blockEntityTag);
-//#endif
-//#if MC == 11701
-//$$        String exactId = buildExactId(Registry.ITEM.getId(item), tag, true);
-//#elseif MC == 11904 || MC == 12001
-//$$        String exactId = buildExactId(Registries.ITEM.getId(item), tag, true);
-//#endif
-        NbtCompound itemTag = new NbtCompound();
+        CompoundTag itemTag = new CompoundTag();
         itemTag.putString("id", "minecraft:decorated_pot");
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
         itemTag.putInt("count", 1);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        itemTag.putInt("Count", 1);
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         itemTag.put("components", components);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        itemTag.put("tag", tag);
+//#else
+        //$$ itemTag.putInt("Count", 1);
+        //$$ itemTag.put("tag", tag);
 //#endif
         addExactItem(exactItems, exactId, item, decodeExactStack(itemTag, item, 1), 1);
     }
@@ -2606,12 +2220,12 @@ public class LitematicReader {
      * 陶罐：单格存储物品，读 "item" 键（新格式为 {id, count/Count} 复合标签，
      * 旧格式为物品 id 字符串），计入材料统计。
      */
-    private static int countDecoratedPotItem(NbtCompound tileNbt, MaterialSink sink) {
+    private static int countDecoratedPotItem(CompoundTag tileNbt, MaterialSink sink) {
         if (tileNbt.contains("item") == false) {
             return 0;
         }
-        NbtElement itemElement = tileNbt.get("item");
-        if (itemElement instanceof NbtCompound itemTag) {
+        Tag itemElement = tileNbt.get("item");
+        if (itemElement instanceof CompoundTag itemTag) {
             // 统一入口：带非默认组件时以精确ID单独统计
             if (addItemEntry(itemTag, sink.itemCounts, sink.itemNames, sink.exactItems) == false) {
                 return 0;
@@ -2619,31 +2233,40 @@ public class LitematicReader {
             // 罐内存物若本身带容器数据（潜影盒/收纳袋等），其内部物品一并解析
             parseItemEmbeddedContainer(itemTag, sink, 1);
             return 1;
-        } else if (itemElement instanceof NbtString idTag) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<String> idValue = idTag.asString();
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String idValue = idTag.asString();
+        } else if (itemElement instanceof StringTag idTag) {
+//#if MC < 12108
+            //$$ String idValue = idTag.getAsString();
+//#elseif MC == 260102
+            //$$ String idValue = idTag.value();
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+            Optional<String> idValue = idTag.asString();
             if (idValue.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            if (idValue == null || idValue.isEmpty()) {
+//#else
+            //$$ if (idValue == null || idValue.isEmpty()) {
 //#endif
                 return 0;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Identifier itemId = Identifier.tryParse(idValue.get());
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            Identifier itemId = Identifier.tryParse(idValue);
+//#if MC >= 12108 && MC < 12111
+            ResourceLocation itemId = ResourceLocation.tryParse(idValue.get());
+//#elseif MC < 12108
+            //$$ ResourceLocation itemId = ResourceLocation.tryParse(idValue);
+//#elseif MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
+            //$$ Identifier itemId = Identifier.tryParse(idValue.get());
+//#else
+            //$$ Identifier itemId = Identifier.tryParse(idValue);
 //#endif
             if (itemId == null) {
                 return 0;
             }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            Item item = Registries.ITEM.get(itemId);
+//#if MC >= 12104 && MC < 260102
+            Item item = BuiltInRegistries.ITEM.getValue(itemId);
 //#elseif MC == 11701
-//$$            Item item = Registry.ITEM.get(itemId);
+            //$$ Item item = Registry.ITEM.get(itemId);
+//#elseif MC >= 11904 && MC < 12104
+            //$$ Item item = BuiltInRegistries.ITEM.get(itemId);
+//#else
+            //$$ Item item = BuiltInRegistries.ITEM.get(itemId).map(Holder::value).orElse(null);
 //#endif
             if (item == null || item == Items.AIR) {
                 return 0;
@@ -2654,22 +2277,22 @@ public class LitematicReader {
         return 0;
     }
 
-//#if MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12001
     /**
      * 唱片机：统计机内放入的唱片（归类为容器数据）。1.21+ 唱片内容保存在方块实体的
      * RecordItem 复合标签中；为避免不同版本键名差异，依次尝试常见键名，
      * 均未命中时回退为通用 Items 列表解析。返回计入的物品数。
      */
-//#elseif MC == 11701 || MC == 11904
-//$$    /**
-//$$     * 唱片机：统计机内放入的唱片（归类为容器数据）。不同版本唱片内容键名不同，
-//$$     * 依次尝试常见键名，均未命中时回退为通用 Items 列表解析。返回计入的物品数。
-//$$     */
+//#else
+    //$$ /**
+     //$$ * 唱片机：统计机内放入的唱片（归类为容器数据）。不同版本唱片内容键名不同，
+     //$$ * 依次尝试常见键名，均未命中时回退为通用 Items 列表解析。返回计入的物品数。
+     //$$ */
 //#endif
-    private static int countJukeboxRecord(NbtCompound tileNbt, MaterialSink sink) {
-        for (String key : new String[]{"RecordItem", "record_item", "Record"}) {
-            NbtElement element = tileNbt.get(key);
-            if (element instanceof NbtCompound recordTag
+    private static int countJukeboxRecord(CompoundTag tileNbt, MaterialSink sink) {
+        for (String key : new String[] {"RecordItem", "record_item", "Record"}) {
+            Tag element = tileNbt.get(key);
+            if (element instanceof CompoundTag recordTag
                     && addItemEntry(recordTag, sink.itemCounts, sink.itemNames, sink.exactItems)) {
                 return 1;
             }
@@ -2680,37 +2303,35 @@ public class LitematicReader {
     /**
      * 从单个方块实体 NBT 中读取 Items 列表并计入材料统计，返回计入的物品数。
      */
-    private static int parseContainerItems(NbtCompound tileNbt, MaterialSink sink) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static int parseContainerItems(CompoundTag tileNbt, MaterialSink sink) {
+        return parseContainerItems(tileNbt, sink, 0);
+    }
+
+    private static int parseContainerItems(CompoundTag tileNbt, MaterialSink sink, int depth) {
+//#if MC >= 12101
         if (tileNbt.contains("Items") == false) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (tileNbt.contains("Items", NbtElement.LIST_TYPE) == false) {
+//#else
+        //$$ if (tileNbt.contains("Items", Tag.TAG_LIST) == false) {
 //#endif
             return 0;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtList> itemsOpt = tileNbt.getList("Items");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtList items = tileNbt.getList("Items", 10);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<ListTag> itemsOpt = tileNbt.getList("Items");
         if (itemsOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (items.isEmpty()) {
+//#elseif MC < 12101
+        //$$ ListTag items = tileNbt.getList("Items", Tag.TAG_COMPOUND);
+//#else
+        //$$ ListTag items = tileNbt.getList("Items", 10);
+        //$$ if (items.isEmpty()) {
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             return 0;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtList items = tileNbt.getList("Items", NbtElement.COMPOUND_TYPE);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        return parseItemList(itemsOpt.get(), sink);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        return parseItemList(items, sink);
+//#if MC >= 12108
+        return parseItemList(itemsOpt.get(), sink, depth);
+//#else
+        //$$ return parseItemList(items, sink, depth);
 //#endif
     }
 
@@ -2722,16 +2343,12 @@ public class LitematicReader {
      * 带非默认组件的特殊物品以精确ID单独归并；普通物品并入 itemCounts/itemNames。
      * 条目自身若为潜影盒/收纳袋等自带容器的物品，其内部物品一并解析（陶罐内放潜影盒等场景）。
      */
-    private static int parseItemList(NbtList items, MaterialSink sink) {
-        return parseItemList(items, sink, 0);
-    }
-
-    private static int parseItemList(NbtList items, MaterialSink sink, int depth) {
+    private static int parseItemList(ListTag items, MaterialSink sink, int depth) {
         int count = 0;
 
         for (int i = 0; i < items.size(); i++) {
-            NbtElement element = items.get(i);
-            if (!(element instanceof NbtCompound itemTag)) {
+            Tag element = items.get(i);
+            if (!(element instanceof CompoundTag itemTag)) {
                 continue;
             }
             if (addItemEntry(itemTag, sink.itemCounts, sink.itemNames, sink.exactItems)) {
@@ -2746,7 +2363,90 @@ public class LitematicReader {
         return count;
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12101
+    //$$ /**
+     //$$ * 解析原理图 Region 中的实体列表（开关「是否计算原理图实体」开启时调用）。
+     //$$ * 实体 "Pos" 为区域相对坐标（相对区域最小角，double 三元组），据此做渲染层过滤。
+     //$$ * 支持：
+     //$$ *  - 可直接映射物品的实体 id（minecraft:minecart/chest_minecart/hopper_minecart、
+     //$$ *    armor_stand、tnt_minecart、furnace_minecart、spawner_minecart 及新版按木种拆分的
+     //$$ *    船实体如 oak_chest_boat、bamboo_raft）
+     //$$ *  - 旧格式通用船实体 minecraft:boat / minecraft:chest_boat 带 "Type" 字段
+     //$$ *    （oak/spruce/.../bamboo/pale_oak），映射为 &lt;type&gt;_boat / &lt;type&gt;_chest_boat
+     //$$ *    （bamboo 为 bamboo_raft / bamboo_chest_raft）
+     //$$ * 容器实体（漏斗矿车、箱船、驴背箱子等）在「是否计算原理图实体容器数据」
+     //$$ * 开启时统计其容器数据；盔甲架穿戴/手持的物品跟随本开关一并统计。
+     //$$ */
+//#elseif MC >= 260102
+    //$$ /**
+     //$$ * 解析物品内嵌容器中的物品（展示框内潜影盒/收纳袋、以及任意容器内的潜影盒/收纳袋等），
+     //$$ * 归类为容器数据。兼容现代组件格式：潜影盒 {@code components."minecraft:container"}
+     //$$ * （{slot,item} 条目）、收纳袋 {@code components."minecraft:bundle_contents"}（物品条目列表）；
+     //$$ * 以及旧格式：物品携带的 {@code BlockEntityTag.Items} 或顶层 {@code Items}。
+     //$$ * depth 用于限制嵌套容器递归深度（潜影盒内再套潜影盒等）。
+     //$$ */
+    //$$ private static int parseItemEmbeddedContainer(CompoundTag itemTag, MaterialSink sink) {
+        //$$ return parseItemEmbeddedContainer(itemTag, sink, 0);
+    //$$ }
+//$$
+    //$$ private static int parseItemEmbeddedContainer(
+            //$$ CompoundTag itemTag, MaterialSink sink, int depth) {
+        //$$ int count = 0;
+        //$$ Optional<CompoundTag> componentsOpt = itemTag.getCompound("components");
+        //$$ if (componentsOpt.isPresent()) {
+            //$$ CompoundTag components = componentsOpt.get();
+            //$$ // 潜影盒等容器组件：minecraft:container -> [{slot, item:{id,count,...}}, ...]
+            //$$ Optional<ListTag> containerOpt = components.getList("minecraft:container");
+            //$$ if (containerOpt.isPresent()) {
+                //$$ ListTag slots = containerOpt.get();
+                //$$ for (int i = 0; i < slots.size(); i++) {
+                    //$$ if (!(slots.get(i) instanceof CompoundTag slotEntry)) {
+                        //$$ continue;
+                    //$$ }
+                    //$$ Optional<CompoundTag> innerOpt = slotEntry.getCompound("item");
+                    //$$ if (innerOpt.isPresent()
+                            //$$ && addItemEntry(
+                                    //$$ innerOpt.get(),
+                                    //$$ sink.itemCounts,
+                                    //$$ sink.itemNames,
+                                    //$$ sink.exactItems)) {
+                        //$$ count++;
+                        //$$ // 容器内再放的潜影盒/收纳袋同样展开其内部物品
+                        //$$ if (depth < MAX_CONTAINER_NEST_DEPTH) {
+                            //$$ count += parseItemEmbeddedContainer(innerOpt.get(), sink, depth + 1);
+                        //$$ }
+                    //$$ }
+                //$$ }
+            //$$ }
+            //$$ // 收纳袋组件：minecraft:bundle_contents -> [{id,count,...}, ...]
+            //$$ Optional<ListTag> bundleOpt = components.getList("minecraft:bundle_contents");
+            //$$ if (bundleOpt.isPresent() && depth < MAX_CONTAINER_NEST_DEPTH) {
+                //$$ count += parseItemList(bundleOpt.get(), sink, depth + 1);
+            //$$ }
+        //$$ }
+        //$$ // 旧格式（1.20.4- 及更早）：物品自定义数据在 tag 键内——
+        //$$ // 潜影盒/箱类 tag.BlockEntityTag.Items、收纳袋 tag.Items
+        //$$ Optional<CompoundTag> legacyTagOpt = itemTag.getCompound("tag");
+        //$$ if (legacyTagOpt.isPresent()) {
+            //$$ Optional<CompoundTag> legacyBlockEntityOpt =
+                    //$$ legacyTagOpt.get().getCompound("BlockEntityTag");
+            //$$ if (legacyBlockEntityOpt.isPresent()) {
+                //$$ count += parseContainerItems(legacyBlockEntityOpt.get(), sink, depth);
+            //$$ }
+            //$$ count += parseContainerItems(legacyTagOpt.get(), sink, depth);
+        //$$ }
+        //$$ // 旧格式：物品携带的 BlockEntityTag.Items（潜影盒物品）
+        //$$ Optional<CompoundTag> blockEntityOpt = itemTag.getCompound("BlockEntityTag");
+        //$$ if (blockEntityOpt.isPresent()) {
+            //$$ count += parseContainerItems(blockEntityOpt.get(), sink, depth);
+        //$$ }
+        //$$ // 旧格式（1.20.4-）：物品顶层直接带 Items
+        //$$ count += parseContainerItems(itemTag, sink, depth);
+        //$$ return count;
+    //$$ }
+//$$
+//#endif
+//#if MC >= 12101
     /**
      * 解析原理图 Region 中的实体列表（开关「是否计算原理图实体」开启时调用）。
      * 实体 "Pos" 为区域相对坐标（相对区域最小角，double 三元组），据此做渲染层过滤。
@@ -2760,114 +2460,94 @@ public class LitematicReader {
      * 容器实体（漏斗矿车、箱船、驴背箱子等）在「是否计算原理图实体容器数据」
      * 开启时统计其容器数据；盔甲架穿戴/手持的物品跟随本开关一并统计。
      */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /**
-//$$     * 解析原理图 Region 中的实体列表（开关「是否计算原理图实体」开启时调用）。
-//$$     * 实体 "Pos" 为区域相对坐标（相对区域最小角，double 三元组），据此做渲染层过滤。
-//$$     * 支持：
-//$$     *  - 可直接映射物品的实体 id（minecraft:minecart/chest_minecart/hopper_minecart、
-//$$     *    armor_stand、tnt_minecart、furnace_minecart、spawner_minecart 及新版按木种拆分的
-//$$     *    船实体如 oak_chest_boat、bamboo_raft）
-//$$     *  - 旧格式通用船实体 minecraft:boat / minecraft:chest_boat 带 "Type" 字段
-//$$     *    （oak/spruce/.../bamboo/pale_oak），映射为 &lt;type&gt;_boat / &lt;type&gt;_chest_boat
-//$$     *    （bamboo 为 bamboo_raft / bamboo_chest_raft）
-//$$     * 容器实体（漏斗矿车、箱船、驴背箱子等）在「是否计算原理图实体容器数据」
-//$$     * 开启时统计其容器数据；盔甲架穿戴/手持的物品跟随本开关一并统计。
-//$$     */
 //#endif
-    private static void parseEntityList(NbtCompound region, MaterialSink entitySink,
-                                        MaterialSink entityContainerSink,
-                                        String regionName,
-                                        int regionPosX, int regionPosY, int regionPosZ,
-                                        LitematicaBridge.LayerFilter filter) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+    private static void parseEntityList(
+            CompoundTag region,
+            MaterialSink entitySink,
+            MaterialSink entityContainerSink,
+            String regionName,
+            int regionPosX,
+            int regionPosY,
+            int regionPosZ,
+            LitematicaBridge.LayerFilter filter) {
+//#if MC >= 12101
         if (region.contains("Entities") == false) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (region.contains("Entities", NbtElement.LIST_TYPE) == false) {
+//#else
+        //$$ if (region.contains("Entities", Tag.TAG_LIST) == false) {
+            //$$ return;
+        //$$ }
+        //$$ ListTag entities = region.getList("Entities", Tag.TAG_COMPOUND);
 //#endif
+//#if MC >= 12101 && MC < 12110
+            //$$ return;
+        //$$ }
+//#endif
+//#if MC >= 12101 && MC < 12108
+        //$$ ListTag entities = region.getList("Entities", 10);
+        //$$ if (entities.isEmpty()) {
+//#endif
+//#if MC == 12101 || MC == 12104 || MC == 12110 || MC == 12111 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
             return;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtList> entitiesOpt = region.getList("Entities");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtList entities = region.getList("Entities", 10);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+        Optional<ListTag> entitiesOpt = region.getList("Entities");
         if (entitiesOpt.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (entities.isEmpty()) {
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
             return;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        NbtList entities = region.getList("Entities", NbtElement.COMPOUND_TYPE);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        NbtList entities = entitiesOpt.get();
+        ListTag entities = entitiesOpt.get();
 //#endif
         boolean calcEntityContainers =
-                com.litematlist.config.Configs.FeatureToggles.CALC_SCHEMATIC_ENTITY_CONTAINERS.getBooleanValue();
+                Configs.FeatureToggles.CALC_SCHEMATIC_ENTITY_CONTAINERS.getBooleanValue();
         int entityCount = 0;
         int containerItemCount = 0;
 
         for (int i = 0; i < entities.size(); i++) {
-            NbtElement element = entities.get(i);
-            if (!(element instanceof NbtCompound entityTag)) {
+            Tag element = entities.get(i);
+            if (!(element instanceof CompoundTag entityTag)) {
                 continue;
             }
             // 渲染层过滤：Pos 为区域相对坐标（相对区域最小角）
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
             if (filter != null && entityTag.contains("Pos")) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (filter != null && entityTag.contains("Pos", NbtElement.LIST_TYPE)) {
+//#else
+            //$$ if (filter != null && entityTag.contains("Pos", Tag.TAG_LIST)) {
+                //$$ ListTag pos = entityTag.getList("Pos", Tag.TAG_DOUBLE);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                Optional<NbtList> posOpt = entityTag.getList("Pos");
+//#if MC >= 12101 && MC < 12108
+                //$$ ListTag pos = entityTag.getList("Pos", 6);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+                Optional<ListTag> posOpt = entityTag.getList("Pos");
                 if (posOpt.isPresent() && posOpt.get().size() >= 3) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                    NbtList pos = posOpt.get();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                NbtList pos = entityTag.getList("Pos", NbtElement.DOUBLE_TYPE);
-//#elseif MC == 12101 || MC == 12104
-//$$                NbtList pos = entityTag.getList("Pos", 6);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                if (pos.size() >= 3) {
+                    ListTag pos = posOpt.get();
+//#else
+                //$$ if (pos.size() >= 3) {
 //#endif
                     double px = listNumber(pos.get(0));
                     double py = listNumber(pos.get(1));
                     double pz = listNumber(pos.get(2));
-                    int relK = switch (filter.axis()) {
-                        case 0 -> regionPosX + (int) Math.floor(px);
-                        case 1 -> regionPosY + (int) Math.floor(py);
-                        default -> regionPosZ + (int) Math.floor(pz);
-                    };
+                    int relK =
+                            switch (filter.axis()) {
+                                case 0 -> regionPosX + (int) Math.floor(px);
+                                case 1 -> regionPosY + (int) Math.floor(py);
+                                default -> regionPosZ + (int) Math.floor(pz);
+                            };
                     if (filter.contains(relK) == false) {
                         continue;
                     }
                 }
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             Optional<String> idOpt = entityTag.getString("id");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String entityId = entityTag.getString("id");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             if (idOpt.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            if (entityId == null || entityId.isEmpty()) {
+//#else
+            //$$ String entityId = entityTag.getString("id");
+            //$$ if (entityId == null || entityId.isEmpty()) {
 //#endif
                 continue;
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             String entityId = idOpt.get();
 //#endif
 
@@ -2875,7 +2555,18 @@ public class LitematicReader {
             Item entityItem = resolveEntityItem(entityId, entityTag);
             if (entityItem != null && entityItem != Items.AIR) {
                 entitySink.itemCounts.merge(entityItem, 1, Integer::sum);
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 260102 || MC == 260200 || MC == 260300 || MC == 260400
+                //$$ entitySink.itemNames.putIfAbsent(
+//#endif
+//#if MC >= 12104 && MC < 260102
                 entitySink.itemNames.putIfAbsent(entityItem, entityItem.getName().getString());
+//#elseif MC < 12104
+                        //$$ entityItem, entityItem.getDescription().getString());
+//#elseif MC == 260102
+                        //$$ entityItem, entityItem.getName(new ItemStack(entityItem)).getString());
+//#else
+                        //$$ entityItem, new ItemStack(entityItem).getHoverName().getString());
+//#endif
                 entityCount++;
             }
 
@@ -2883,31 +2574,43 @@ public class LitematicReader {
             // 跟随「是否计算原理图实体」一并统计（盔甲物品 + 纹饰模板 + 镶嵌材质），
             // 受「统计」页「盔甲架上的盔甲」开关门控（默认开启）
             if ("minecraft:armor_stand".equals(entityId)) {
-                if (com.litematlist.config.Configs.Statistics.enabled("armorStandArmor")) {
-                    containerItemCount += parseArmorStandItems(entityTag, entitySink.itemCounts,
-                            entitySink.itemNames, entitySink.exactItems);
+                if (Configs.Statistics.enabled("armorStandArmor")) {
+                    containerItemCount +=
+                            parseArmorStandItems(
+                                    entityTag,
+                                    entitySink.itemCounts,
+                                    entitySink.itemNames,
+                                    entitySink.exactItems);
                 }
             }
 
             // 物品展示框/发光物品展示框：统计框内展示的物品（归类为实体数据）；
             // 受「统计」页对应展示框开关门控；框内含物品的潜影盒/收纳袋内容归类为实体容器数据
-            if ("minecraft:item_frame".equals(entityId) || "minecraft:glow_item_frame".equals(entityId)) {
-                containerItemCount += parseItemFrameContent(entityId, entityTag, entitySink,
-                        entityContainerSink, calcEntityContainers);
+            if ("minecraft:item_frame".equals(entityId)
+                    || "minecraft:glow_item_frame".equals(entityId)) {
+                containerItemCount +=
+                        parseItemFrameContent(
+                                entityId,
+                                entityTag,
+                                entitySink,
+                                entityContainerSink,
+                                calcEntityContainers);
             }
 
+//#if MC >= 260200
+            //$$ // 硫方怪（26.2+）：吞下的方块存于装备栏 BODY 槽，计入实体数据
+            //$$ if ("minecraft:sulfur_cube".equals(entityId)) {
+                //$$ containerItemCount += parseSulfurCubeContent(entityTag, entitySink);
+            //$$ }
+//$$
+//#endif
             // 傀儡/凋零等实体的召唤材料（按实体数量 × 配方材料）
             countSummonMaterials(entityId, entityTag, entitySink.itemCounts, entitySink.itemNames);
 
-            // 容器实体：统计容器数据
             if (calcEntityContainers) {
-                containerItemCount += parseEntityContainer(entityId, entityTag, entityContainerSink);
+                containerItemCount +=
+                        parseEntityContainer(entityId, entityTag, entityContainerSink);
             }
-        }
-
-        if (entityCount > 0 || containerItemCount > 0) {
-            LitematListMod.LOGGER.info("Region '{}' 实体解析: 计入了 {} 个实体、{} 个实体容器物品",
-                    regionName, entityCount, containerItemCount);
         }
     }
 
@@ -2917,22 +2620,27 @@ public class LitematicReader {
      * 若展示物品为内含物品的潜影盒/收纳袋，其内部物品归类为实体容器数据，
      * 需「是否计算原理图实体容器数据」开关开启。返回计入的物品数。
      */
-    private static int parseItemFrameContent(String entityId, NbtCompound entityTag,
-                                             MaterialSink entitySink, MaterialSink entityContainerSink,
-                                             boolean calcEntityContainers) {
-        String typeKey = "minecraft:glow_item_frame".equals(entityId) ? "glowItemFrame" : "itemFrame";
-        if (com.litematlist.config.Configs.Statistics.enabled(typeKey) == false) {
+    private static int parseItemFrameContent(
+            String entityId,
+            CompoundTag entityTag,
+            MaterialSink entitySink,
+            MaterialSink entityContainerSink,
+            boolean calcEntityContainers) {
+        String typeKey =
+                "minecraft:glow_item_frame".equals(entityId) ? "glowItemFrame" : "itemFrame";
+        if (Configs.Statistics.enabled(typeKey) == false) {
             return 0;
         }
         if (entityTag.contains("Item") == false) {
             return 0;
         }
-        NbtElement itemElement = entityTag.get("Item");
-        if (!(itemElement instanceof NbtCompound frameItemTag)) {
+        Tag itemElement = entityTag.get("Item");
+        if (!(itemElement instanceof CompoundTag frameItemTag)) {
             return 0;
         }
         int count = 0;
-        if (addItemEntry(frameItemTag, entitySink.itemCounts, entitySink.itemNames, entitySink.exactItems)) {
+        if (addItemEntry(
+                frameItemTag, entitySink.itemCounts, entitySink.itemNames, entitySink.exactItems)) {
             count++;
         }
         if (calcEntityContainers) {
@@ -2941,7 +2649,7 @@ public class LitematicReader {
         return count;
     }
 
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101 && MC < 260102
     /**
      * 解析物品内嵌容器中的物品（展示框内潜影盒/收纳袋、以及任意容器内的潜影盒/收纳袋等），
      * 归类为容器数据。兼容现代组件格式：潜影盒 {@code components."minecraft:container"}
@@ -2949,216 +2657,282 @@ public class LitematicReader {
      * 以及旧格式：物品携带的 {@code BlockEntityTag.Items} 或顶层 {@code Items}。
      * depth 用于限制嵌套容器递归深度（潜影盒内再套潜影盒等）。
      */
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$    /**
-//$$     * 解析物品内嵌容器中的物品（展示框内潜影盒/收纳袋、以及任意容器内的潜影盒/收纳袋等），
-//$$     * 归类为容器数据。兼容现代组件格式：潜影盒 {@code components."minecraft:container"}
-//$$     * （{slot,item} 条目）、收纳袋 {@code components."minecraft:bundle_contents"}（物品条目列表）；
-//$$     * 以及旧格式（本版本原生）：物品自定义数据在 {@code tag} 键内——
-//$$     * 潜影盒/箱类 {@code tag.BlockEntityTag.Items}、收纳袋 {@code tag.Items}。
-//$$     * depth 用于限制嵌套容器递归深度（潜影盒内再套潜影盒等）。
-//$$     */
+//#elseif MC < 12101
+    //$$ /**
+     //$$ * 解析物品内嵌容器中的物品（展示框内潜影盒/收纳袋、以及任意容器内的潜影盒/收纳袋等），
+     //$$ * 归类为容器数据。兼容现代组件格式：潜影盒 {@code components."minecraft:container"}
+     //$$ * （{slot,item} 条目）、收纳袋 {@code components."minecraft:bundle_contents"}（物品条目列表）；
+     //$$ * 以及旧格式（本版本原生）：物品自定义数据在 {@code tag} 键内——
+     //$$ * 潜影盒/箱类 {@code tag.BlockEntityTag.Items}、收纳袋 {@code tag.Items}。
+     //$$ * depth 用于限制嵌套容器递归深度（潜影盒内再套潜影盒等）。
+     //$$ */
 //#endif
-    private static int parseItemEmbeddedContainer(NbtCompound itemTag, MaterialSink sink) {
+//#if MC < 260102
+    private static int parseItemEmbeddedContainer(CompoundTag itemTag, MaterialSink sink) {
         return parseItemEmbeddedContainer(itemTag, sink, 0);
     }
 
-    private static int parseItemEmbeddedContainer(NbtCompound itemTag, MaterialSink sink, int depth) {
+    private static int parseItemEmbeddedContainer(
+            CompoundTag itemTag, MaterialSink sink, int depth) {
         int count = 0;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> componentsOpt = itemTag.getCompound("components");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108 && MC < 260102
+        Optional<CompoundTag> componentsOpt = itemTag.getCompound("components");
         if (componentsOpt.isPresent()) {
+            CompoundTag components = componentsOpt.get();
+//#elseif MC < 12101
+        //$$ if (itemTag.contains("components", Tag.TAG_COMPOUND)) {
+            //$$ CompoundTag components = itemTag.getCompound("components");
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag components = itemTag.getCompound("components");
+        //$$ if (components.isEmpty() == false) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound components = componentsOpt.get();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (itemTag.contains("components", NbtElement.COMPOUND_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound components = itemTag.getCompound("components");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound components = itemTag.getCompound("components");
-//#elseif MC == 12101 || MC == 12104
-//$$        if (components.isEmpty() == false) {
-//#endif
+//#if MC < 260102
             // 潜影盒等容器组件：minecraft:container -> [{slot, item:{id,count,...}}, ...]
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtList> containerOpt = components.getList("minecraft:container");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108 && MC < 260102
+            Optional<ListTag> containerOpt = components.getList("minecraft:container");
             if (containerOpt.isPresent()) {
+                ListTag slots = containerOpt.get();
+//#elseif MC < 12101
+            //$$ if (components.contains("minecraft:container", Tag.TAG_LIST)) {
+                //$$ ListTag slots = components.getList("minecraft:container", Tag.TAG_COMPOUND);
+//#elseif MC >= 12101 && MC < 12108
+            //$$ ListTag slots = components.getList("minecraft:container", 10);
+            //$$ if (slots.isEmpty() == false) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                NbtList slots = containerOpt.get();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (components.contains("minecraft:container", NbtElement.LIST_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtList slots = components.getList("minecraft:container", 10);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                NbtList slots = components.getList("minecraft:container", NbtElement.COMPOUND_TYPE);
-//#elseif MC == 12101 || MC == 12104
-//$$            if (slots.isEmpty() == false) {
-//#endif
+//#if MC < 260102
                 for (int i = 0; i < slots.size(); i++) {
-                    if (!(slots.get(i) instanceof NbtCompound slotEntry)) {
+                    if (!(slots.get(i) instanceof CompoundTag slotEntry)) {
                         continue;
                     }
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    if (slotEntry.contains("item", NbtElement.COMPOUND_TYPE) == false) {
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        continue;
+//#if MC < 12101
+                    //$$ if (slotEntry.contains("item", Tag.TAG_COMPOUND) == false) {
+                        //$$ continue;
+                    //$$ }
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    }
+//#if MC < 12108
+                    //$$ CompoundTag inner = slotEntry.getCompound("item");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                    Optional<NbtCompound> innerOpt = slotEntry.getCompound("item");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                    NbtCompound inner = slotEntry.getCompound("item");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108 && MC < 260102
+                    Optional<CompoundTag> innerOpt = slotEntry.getCompound("item");
                     if (innerOpt.isPresent()
-//#elseif MC == 12101 || MC == 12104
-//$$                    if (inner.isEmpty() == false
+//#elseif MC < 12101
+                    //$$ if (addItemEntry(inner, sink.itemCounts, sink.itemNames, sink.exactItems)) {
+//#elseif MC >= 12101 && MC < 12108
+                    //$$ if (inner.isEmpty() == false
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                            && addItemEntry(innerOpt.get(), sink.itemCounts, sink.itemNames, sink.exactItems)) {
-//#elseif MC == 12101 || MC == 12104
-//$$                            && addItemEntry(inner, sink.itemCounts, sink.itemNames, sink.exactItems)) {
+//#if MC >= 12101 && MC < 260102
+                            && addItemEntry(
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    if (addItemEntry(inner, sink.itemCounts, sink.itemNames, sink.exactItems)) {
+//#if MC >= 12108 && MC < 260102
+                                    innerOpt.get(),
+                                    sink.itemCounts,
+                                    sink.itemNames,
+                                    sink.exactItems)) {
+//#elseif MC >= 12101 && MC < 12108
+                                    //$$ inner, sink.itemCounts, sink.itemNames, sink.exactItems)) {
 //#endif
+//#if MC < 260102
                         count++;
                         // 容器内再放的潜影盒/收纳袋同样展开其内部物品
                         if (depth < MAX_CONTAINER_NEST_DEPTH) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                            count += parseItemEmbeddedContainer(innerOpt.get(), sink, depth + 1);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                            count += parseItemEmbeddedContainer(inner, sink, depth + 1);
 //#endif
+//#if MC >= 12108 && MC < 260102
+                            count += parseItemEmbeddedContainer(innerOpt.get(), sink, depth + 1);
+//#elseif MC < 12108
+                            //$$ count += parseItemEmbeddedContainer(inner, sink, depth + 1);
+//#endif
+//#if MC < 260102
                         }
                     }
                 }
             }
             // 收纳袋组件：minecraft:bundle_contents -> [{id,count,...}, ...]
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtList> bundleOpt = components.getList("minecraft:bundle_contents");
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtList bundle = components.getList("minecraft:bundle_contents", 10);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108 && MC < 260102
+            Optional<ListTag> bundleOpt = components.getList("minecraft:bundle_contents");
             if (bundleOpt.isPresent() && depth < MAX_CONTAINER_NEST_DEPTH) {
-//#elseif MC == 12101 || MC == 12104
-//$$            if (bundle.isEmpty() == false && depth < MAX_CONTAINER_NEST_DEPTH) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 count += parseItemList(bundleOpt.get(), sink, depth + 1);
-//#elseif MC == 12101 || MC == 12104
-//$$                count += parseItemList(bundle, sink, depth + 1);
+//#elseif MC < 12101
+            //$$ if (components.contains("minecraft:bundle_contents", Tag.TAG_LIST)
+                    //$$ && depth < MAX_CONTAINER_NEST_DEPTH) {
+                //$$ count +=
+                        //$$ parseItemList(
+                                //$$ components.getList("minecraft:bundle_contents", Tag.TAG_COMPOUND),
+                                //$$ sink,
+                                //$$ depth + 1);
+            //$$ }
+        //$$ }
+        //$$ // 旧格式（本版本原生格式）：物品自定义数据在 tag 键内——
+//#elseif MC >= 12101 && MC < 12108
+            //$$ ListTag bundle = components.getList("minecraft:bundle_contents", 10);
+            //$$ if (bundle.isEmpty() == false && depth < MAX_CONTAINER_NEST_DEPTH) {
+                //$$ count += parseItemList(bundle, sink, depth + 1);
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (components.contains("minecraft:bundle_contents", NbtElement.LIST_TYPE)
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                    && depth < MAX_CONTAINER_NEST_DEPTH) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                count += parseItemList(components.getList("minecraft:bundle_contents", NbtElement.COMPOUND_TYPE),
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        sink, depth + 1);
-//#endif
+//#if MC >= 12101 && MC < 260102
             }
         }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
         // 旧格式（1.20.4- 及更早）：物品自定义数据在 tag 键内——
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        // 旧格式（本版本原生格式）：物品自定义数据在 tag 键内——
 //#endif
+//#if MC < 260102
         // 潜影盒/箱类 tag.BlockEntityTag.Items、收纳袋 tag.Items
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> legacyTagOpt = itemTag.getCompound("tag");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound legacyTag = itemTag.getCompound("tag");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12101
+        //$$ if (itemTag.contains("tag", Tag.TAG_COMPOUND)) {
+            //$$ CompoundTag legacyTag = itemTag.getCompound("tag");
+            //$$ if (legacyTag.contains("BlockEntityTag", Tag.TAG_COMPOUND)) {
+                //$$ count += parseContainerItems(legacyTag.getCompound("BlockEntityTag"), sink, depth);
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag legacyTag = itemTag.getCompound("tag");
+        //$$ if (legacyTag.isEmpty() == false) {
+            //$$ CompoundTag legacyBlockEntity = legacyTag.getCompound("BlockEntityTag");
+            //$$ if (legacyBlockEntity.isEmpty() == false) {
+                //$$ count += parseContainerItems(legacyBlockEntity, sink, depth);
+//#endif
+//#if MC >= 12108 && MC < 260102
+        Optional<CompoundTag> legacyTagOpt = itemTag.getCompound("tag");
         if (legacyTagOpt.isPresent()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (legacyTag.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtCompound> legacyBlockEntityOpt = legacyTagOpt.get().getCompound("BlockEntityTag");
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtCompound legacyBlockEntity = legacyTag.getCompound("BlockEntityTag");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            Optional<CompoundTag> legacyBlockEntityOpt =
+                    legacyTagOpt.get().getCompound("BlockEntityTag");
             if (legacyBlockEntityOpt.isPresent()) {
-//#elseif MC == 12101 || MC == 12104
-//$$            if (legacyBlockEntity.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                count += parseContainerItems(legacyBlockEntityOpt.get(), sink);
-//#elseif MC == 12101 || MC == 12104
-//$$                count += parseContainerItems(legacyBlockEntity, sink);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (itemTag.contains("tag", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound legacyTag = itemTag.getCompound("tag");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (legacyTag.contains("BlockEntityTag", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                count += parseContainerItems(legacyTag.getCompound("BlockEntityTag"), sink);
-//#endif
+                count += parseContainerItems(legacyBlockEntityOpt.get(), sink, depth);
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            count += parseContainerItems(legacyTagOpt.get(), sink);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            count += parseContainerItems(legacyTag, sink);
+            count += parseContainerItems(legacyTagOpt.get(), sink, depth);
+//#elseif MC < 12108
+            //$$ }
+            //$$ count += parseContainerItems(legacyTag, sink, depth);
 //#endif
+//#if MC < 260102
         }
         // 旧格式：物品携带的 BlockEntityTag.Items（潜影盒物品）
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> blockEntityOpt = itemTag.getCompound("BlockEntityTag");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound blockEntity = itemTag.getCompound("BlockEntityTag");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108 && MC < 260102
+        Optional<CompoundTag> blockEntityOpt = itemTag.getCompound("BlockEntityTag");
         if (blockEntityOpt.isPresent()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (blockEntity.isEmpty() == false) {
+            count += parseContainerItems(blockEntityOpt.get(), sink, depth);
+//#elseif MC < 12101
+        //$$ if (itemTag.contains("BlockEntityTag", Tag.TAG_COMPOUND)) {
+            //$$ count += parseContainerItems(itemTag.getCompound("BlockEntityTag"), sink, depth);
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag blockEntity = itemTag.getCompound("BlockEntityTag");
+        //$$ if (blockEntity.isEmpty() == false) {
+            //$$ count += parseContainerItems(blockEntity, sink, depth);
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            count += parseContainerItems(blockEntityOpt.get(), sink);
-//#elseif MC == 12101 || MC == 12104
-//$$            count += parseContainerItems(blockEntity, sink);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (itemTag.contains("BlockEntityTag", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            count += parseContainerItems(itemTag.getCompound("BlockEntityTag"), sink);
-//#endif
+//#if MC < 260102
         }
         // 旧格式（1.20.4-）：物品顶层直接带 Items
-        count += parseContainerItems(itemTag, sink);
+        count += parseContainerItems(itemTag, sink, depth);
         return count;
     }
 
     /** 读取 NbtList 中第 index 个数值元素（须为 AbstractNbtNumber），失败返回 0。 */
-    private static double listNumber(NbtElement element) {
-        if (element instanceof net.minecraft.nbt.AbstractNbtNumber number) {
+//#elseif MC >= 260200
+    //$$ /** 硫方怪吸收方块的备选顶层键（主位置 equipment.body 之外的兼容候选）。 */
+    //$$ private static final String[] SULFUR_CUBE_ITEM_KEYS = {
+        //$$ "absorbed_block",
+        //$$ "absorbed_block_item_stack",
+        //$$ "content",
+        //$$ "sulfur_cube_content",
+        //$$ "BodyItem",
+        //$$ "body_item"
+    //$$ };
+//$$
+    //$$ /** 硫方怪吸收方块的备选组件键（可能嵌在 components 复合标签内）。 */
+    //$$ private static final String[] SULFUR_CUBE_COMPONENT_KEYS = {
+        //$$ "minecraft:sulfur_cube_content", "sulfur_cube_content",
+        //$$ "minecraft:absorbed_block_item_stack", "absorbed_block_item_stack",
+        //$$ "content", "absorbed_block"
+    //$$ };
+//$$
+    //$$ /**
+     //$$ * 硫方怪（26.2+）吸收的方块：经 javap 确认 SulfurCube#setSulfurCubeContent 调用
+     //$$ * setItemSlotAndDropWhenKilled(EquipmentSlot.BODY, ...)，而 LivingEntity 把装备栏序列化为
+     //$$ * "equipment" 复合标签（键为装备槽序列化名，如 body/head/...）。故主位置是
+     //$$ * entityTag.equipment.body 内的物品堆叠标签。为稳健起见依次尝试多个候选键，
+     //$$ * 命中即以 addItemEntry 计入实体数据；全部未命中则不计数（命中/未命中均打日志）。
+     //$$ * 返回计入的物品数。
+     //$$ */
+    //$$ private static int parseSulfurCubeContent(CompoundTag entityTag, MaterialSink entitySink) {
+        //$$ CompoundTag itemTag = null;
+        //$$ String hitKey = null;
+//$$
+        //$$ // 主位置：equipment.body（SulfurCube.setSulfurCubeContent -> EquipmentSlot.BODY）
+        //$$ Optional<CompoundTag> equipmentOpt = entityTag.getCompound("equipment");
+        //$$ if (equipmentOpt.isPresent()) {
+            //$$ Optional<CompoundTag> bodyOpt = equipmentOpt.get().getCompound("body");
+            //$$ if (bodyOpt.isPresent() && bodyOpt.get().contains("id")) {
+                //$$ itemTag = bodyOpt.get();
+                //$$ hitKey = "equipment.body";
+            //$$ }
+        //$$ }
+//$$
+        //$$ if (itemTag == null) {
+            //$$ for (String key : SULFUR_CUBE_ITEM_KEYS) {
+                //$$ Optional<CompoundTag> opt = entityTag.getCompound(key);
+                //$$ if (opt.isPresent() && opt.get().contains("id")) {
+                    //$$ itemTag = opt.get();
+                    //$$ hitKey = key;
+                    //$$ break;
+                //$$ }
+            //$$ }
+        //$$ }
+//$$
+        //$$ // 备选二：components 复合标签中的组件同名键
+        //$$ if (itemTag == null) {
+            //$$ Optional<CompoundTag> componentsOpt = entityTag.getCompound("components");
+            //$$ if (componentsOpt.isPresent()) {
+                //$$ CompoundTag components = componentsOpt.get();
+                //$$ for (String key : SULFUR_CUBE_COMPONENT_KEYS) {
+                    //$$ Optional<CompoundTag> opt = components.getCompound(key);
+                    //$$ if (opt.isPresent() && opt.get().contains("id")) {
+                        //$$ itemTag = opt.get();
+                        //$$ hitKey = "components." + key;
+                        //$$ break;
+                    //$$ }
+                //$$ }
+            //$$ }
+        //$$ }
+//$$
+        //$$ if (itemTag != null
+                //$$ && addItemEntry(
+                        //$$ itemTag,
+                        //$$ entitySink.itemCounts,
+                        //$$ entitySink.itemNames,
+                        //$$ entitySink.exactItems)) {
+//$$
+            //$$ return 1;
+        //$$ }
+//$$
+        //$$ // 未计数：若实体看起来含吸收方块（有装备栏/组件标签等）则告警，便于后续排查
+        //$$ boolean maybeHasContent =
+                //$$ entityTag.contains("equipment") || entityTag.contains("components");
+        //$$ if (maybeHasContent == false) {
+            //$$ for (String key : SULFUR_CUBE_ITEM_KEYS) {
+                //$$ if (entityTag.contains(key)) {
+                    //$$ maybeHasContent = true;
+                    //$$ break;
+                //$$ }
+            //$$ }
+        //$$ }
+        //$$ if (maybeHasContent) {
+            //$$ LitematListMod.LOGGER.warn("硫方怪吸收方块未识别: 实体标签键 {}", entityTag.keySet());
+        //$$ }
+        //$$ return 0;
+    //$$ }
+//$$
+//#endif
+//#if MC >= 260102
+    //$$ /** 读取 ListTag 中第 index 个数值元素（须为 NumericTag），失败返回 0。 */
+//#endif
+    private static double listNumber(Tag element) {
+        if (element instanceof NumericTag number) {
+//#if MC >= 12108
             return number.doubleValue();
+//#else
+            //$$ return number.getAsDouble();
+//#endif
         }
         return 0;
     }
@@ -3171,13 +2945,45 @@ public class LitematicReader {
      * 旧格式通用船实体（minecraft:boat、minecraft:chest_boat）按 "Type" 字段映射出
      * 具体木种的船/箱船物品；无法识别时返回 null。
      */
-    private static Item resolveEntityItem(String entityId, NbtCompound entityTag) {
-        Identifier directId = Identifier.tryParse(entityId);
+    private static Item resolveEntityItem(String entityId, CompoundTag entityTag) {
+//#if MC < 12111
+        ResourceLocation directId = ResourceLocation.tryParse(entityId);
+//#elseif MC >= 260300
+        //$$ // 坐垫（26.3+）：实体 id minecraft:cushion 没有同名物品，
+        //$$ // 按存档 "color" 字段（DyeColor 序列化名，如 white/red/light_blue）映射为
+        //$$ // minecraft:<color>_cushion；color 缺失/为空/拼不出物品时回退白色
+        //$$ // （Cushion.DEFAULT_COLOR = DyeColor.WHITE -> minecraft:white_cushion）。
+        //$$ if ("minecraft:cushion".equals(entityId)) {
+            //$$ String color = entityTag.getString("color").orElse("");
+            //$$ Item cushion = null;
+            //$$ if (color.isEmpty() == false) {
+                //$$ cushion =
+                        //$$ BuiltInRegistries.ITEM
+                                //$$ .get(Identifier.tryParse("minecraft:" + color + "_cushion"))
+                                //$$ .map(Holder::value)
+                                //$$ .orElse(null);
+            //$$ }
+            //$$ if (cushion != null && cushion != Items.AIR) {
+                //$$ return cushion;
+            //$$ }
+            //$$ return BuiltInRegistries.ITEM
+                    //$$ .get(Identifier.tryParse("minecraft:white_cushion"))
+                    //$$ .map(Holder::value)
+                    //$$ .orElse(null);
+        //$$ }
+//#endif
+//#if MC >= 12111
+        //$$ Identifier directId = Identifier.tryParse(entityId);
+//#endif
         if (directId != null) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            Item direct = Registries.ITEM.get(directId);
+//#if MC >= 12104 && MC < 260102
+            Item direct = BuiltInRegistries.ITEM.getValue(directId);
 //#elseif MC == 11701
-//$$            Item direct = Registry.ITEM.get(directId);
+            //$$ Item direct = Registry.ITEM.get(directId);
+//#elseif MC >= 11904 && MC < 12104
+            //$$ Item direct = BuiltInRegistries.ITEM.get(directId);
+//#else
+            //$$ Item direct = BuiltInRegistries.ITEM.get(directId).map(Holder::value).orElse(null);
 //#endif
             if (direct != null && direct != Items.AIR) {
                 return direct;
@@ -3185,20 +2991,13 @@ public class LitematicReader {
         }
         // 旧格式通用船实体：按 "Type" 字段映射为具体木种的船物品
         if ("minecraft:boat".equals(entityId) || "minecraft:chest_boat".equals(entityId)) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             Optional<String> typeOpt = entityTag.getString("Type");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             if (typeOpt.isPresent() && typeOpt.get().isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 String type = typeOpt.get();
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String type = entityTag.getString("Type");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            if (type != null && type.isEmpty() == false) {
+//#else
+            //$$ String type = entityTag.getString("Type");
+            //$$ if (type != null && type.isEmpty() == false) {
 //#endif
                 boolean chest = entityId.endsWith("chest_boat");
                 String itemName;
@@ -3207,23 +3006,29 @@ public class LitematicReader {
                 } else {
                     itemName = chest ? type + "_chest_boat" : type + "_boat";
                 }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                Item typed = Registries.ITEM.get(Identifier.tryParse("minecraft:" + itemName));
+//#if MC >= 11904
+                Item typed =
+//#else
+                //$$ ResourceLocation typedId = ResourceLocation.tryParse("minecraft:" + itemName);
+                //$$ if (typedId == null) {
+                    //$$ return null;
+                //$$ }
+                //$$ Item typed = Registry.ITEM.get(typedId);
 //#endif
-//#if MC == 11701
-//$$                Identifier typedId = Identifier.tryParse("minecraft:" + itemName);
+//#if MC >= 12104 && MC < 260102
+                        BuiltInRegistries.ITEM.getValue(
+//#elseif MC >= 11904 && MC < 12104
+                        //$$ BuiltInRegistries.ITEM.get(
 //#endif
-//#if MC == 11701
-//$$                if (typedId == null) {
-//#endif
-//#if MC == 11701
-//$$                    return null;
-//#endif
-//#if MC == 11701
-//$$                }
-//#endif
-//#if MC == 11701
-//$$                Item typed = Registry.ITEM.get(typedId);
+//#if MC >= 11904 && MC < 12111
+                                ResourceLocation.tryParse("minecraft:" + itemName));
+//#elseif MC == 12111
+                                //$$ Identifier.tryParse("minecraft:" + itemName));
+//#elseif MC >= 260102
+                        //$$ BuiltInRegistries.ITEM
+                                //$$ .get(Identifier.tryParse("minecraft:" + itemName))
+                                //$$ .map(Holder::value)
+                                //$$ .orElse(null);
 //#endif
                 if (typed != null && typed != Items.AIR) {
                     return typed;
@@ -3241,124 +3046,141 @@ public class LitematicReader {
      * - 铜傀儡：与实体氧化级别（0-3）及是否涂蜡一致的铜块 + 1 雕刻南瓜
      * 本方法在「是否计算原理图实体」开启的实体解析循环内调用，随实体数量叠加。
      */
-    private static void countSummonMaterials(String entityId, NbtCompound entityTag,
-                                             Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
+    private static void countSummonMaterials(
+            String entityId,
+            CompoundTag entityTag,
+            Map<Item, Integer> itemCounts,
+            Map<Item, String> itemNames) {
         switch (entityId) {
             case "minecraft:snow_golem" -> {
-                if (com.litematlist.config.Configs.Statistics.enabled("snowGolem")) {
+                if (Configs.Statistics.enabled("snowGolem")) {
                     addSpecialItem(blockItem("snow_block"), itemCounts, itemNames, 2);
                     addSpecialItem(blockItem("carved_pumpkin"), itemCounts, itemNames);
                 }
             }
             case "minecraft:iron_golem" -> {
-                if (com.litematlist.config.Configs.Statistics.enabled("ironGolem")) {
+                if (Configs.Statistics.enabled("ironGolem")) {
                     addSpecialItem(blockItem("iron_block"), itemCounts, itemNames, 4);
                     addSpecialItem(blockItem("carved_pumpkin"), itemCounts, itemNames);
                 }
             }
             case "minecraft:wither" -> {
-                if (com.litematlist.config.Configs.Statistics.enabled("wither")) {
+                if (Configs.Statistics.enabled("wither")) {
                     addSpecialItem(blockItem("soul_sand"), itemCounts, itemNames, 4);
                     addSpecialItem(blockItem("wither_skeleton_skull"), itemCounts, itemNames, 3);
                 }
             }
-            default -> {
-            }
+            default -> {}
         }
         // 铜傀儡：按 mod 命名空间任意匹配（如 friendsandfoes:copper_golem）
-        if (entityId.endsWith(":copper_golem")
-                && com.litematlist.config.Configs.Statistics.enabled("copperGolem")) {
+        if (entityId.endsWith(":copper_golem") && Configs.Statistics.enabled("copperGolem")) {
             // 氧化级别 0-3 与是否涂蜡决定铜块变体
             int oxidation;
             boolean waxed;
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904
             // 1.21.9+ 原版铜傀儡：weather_state 字符串枚举 + next_weather_age==-2 表示涂蜡
-//#elseif MC == 11701
-//$$            // 原版铜傀儡：weather_state 字符串枚举 + next_weather_age==-2 表示涂蜡
+//#else
+            //$$ // 原版铜傀儡：weather_state 字符串枚举 + next_weather_age==-2 表示涂蜡
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             Optional<String> weatherStateOpt = entityTag.getString("weather_state");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            String weatherState = entityTag.getString("weather_state");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
             if (weatherStateOpt.isPresent()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            if (weatherState != null && weatherState.isEmpty() == false) {
+//#else
+            //$$ String weatherState = entityTag.getString("weather_state");
+            //$$ if (weatherState != null && weatherState.isEmpty() == false) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                oxidation = switch (weatherStateOpt.get()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                oxidation = switch (weatherState) {
+                oxidation =
+//#if MC >= 12108
+                        switch (weatherStateOpt.get()) {
+//#else
+                        //$$ switch (weatherState) {
 //#endif
-                    case "exposed" -> 1;
-                    case "weathered" -> 2;
-                    case "oxidized" -> 3;
-                    default -> 0;
-                };
-//#if MC == 12108 || MC == 12110 || MC == 12111
+                            case "exposed" -> 1;
+                            case "weathered" -> 2;
+                            case "oxidized" -> 3;
+                            default -> 0;
+                        };
+//#if MC >= 12108
                 waxed = entityTag.getLong("next_weather_age").orElse(-1L) == -2L;
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                waxed = entityTag.getLong("next_weather_age") == -2L;
+//#else
+                //$$ waxed = entityTag.getLong("next_weather_age") == -2L;
 //#endif
             } else {
                 // 旧格式（friendsandfoes 等模组）：OxidationLevel 整数 + Waxed 布尔（键名双写兼容大小写差异）
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                oxidation = entityTag.getInt("OxidationLevel").orElse(entityTag.getInt("oxidationLevel").orElse(0));
+                oxidation =
+//#if MC < 12108
+                        //$$ entityTag.contains("OxidationLevel")
+                                //$$ ? entityTag.getInt("OxidationLevel")
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                waxed = entityTag.getBoolean("Waxed").orElse(entityTag.getBoolean("waxed").orElse(false));
+//#if MC >= 12108
+                        entityTag
+                                .getInt("OxidationLevel")
+                                .orElse(entityTag.getInt("oxidationLevel").orElse(0));
+//#elseif MC < 12101
+                                //$$ : (entityTag.contains("oxidationLevel")
+                                        //$$ ? entityTag.getInt("oxidationLevel")
+                                        //$$ : 0);
+//#else
+                                //$$ : entityTag.getInt("oxidationLevel");
 //#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                oxidation = entityTag.contains("OxidationLevel") ? entityTag.getInt("OxidationLevel")
+                waxed =
+//#if MC < 12108
+                        //$$ entityTag.contains("Waxed")
+                                //$$ ? entityTag.getBoolean("Waxed")
 //#endif
-//#if MC == 12101 || MC == 12104
-//$$                        : entityTag.getInt("oxidationLevel");
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$                waxed = entityTag.contains("Waxed") ? entityTag.getBoolean("Waxed") : entityTag.getBoolean("waxed");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        : (entityTag.contains("oxidationLevel") ? entityTag.getInt("oxidationLevel") : 0);
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                waxed = entityTag.contains("Waxed") ? entityTag.getBoolean("Waxed")
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                        : (entityTag.contains("waxed") && entityTag.getBoolean("waxed"));
+//#if MC >= 12108
+                        entityTag
+                                .getBoolean("Waxed")
+                                .orElse(entityTag.getBoolean("waxed").orElse(false));
+//#elseif MC < 12101
+                                //$$ : (entityTag.contains("waxed") && entityTag.getBoolean("waxed"));
+//#else
+                                //$$ : entityTag.getBoolean("waxed");
 //#endif
             }
             oxidation = Math.min(3, Math.max(0, oxidation));
-            String copperBlock = switch (oxidation) {
-                case 1 -> waxed ? "waxed_exposed_copper" : "exposed_copper";
-                case 2 -> waxed ? "waxed_weathered_copper" : "weathered_copper";
-                case 3 -> waxed ? "waxed_oxidized_copper" : "oxidized_copper";
-                default -> waxed ? "waxed_copper_block" : "copper_block";
-            };
+            String copperBlock =
+                    switch (oxidation) {
+                        case 1 -> waxed ? "waxed_exposed_copper" : "exposed_copper";
+                        case 2 -> waxed ? "waxed_weathered_copper" : "weathered_copper";
+                        case 3 -> waxed ? "waxed_oxidized_copper" : "oxidized_copper";
+                        default -> waxed ? "waxed_copper_block" : "copper_block";
+                    };
             addSpecialItem(blockItem(copperBlock), itemCounts, itemNames);
             addSpecialItem(blockItem("carved_pumpkin"), itemCounts, itemNames);
         }
     }
 
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111 || MC == 260200 || MC == 260300 || MC == 260400
     /** 按 minecraft 命名空间从物品注册表取物品（不存在时为 AIR，由调用方忽略）。 */
+//#else
+    //$$ /** 按 minecraft 命名空间从物品注册表取物品（不存在时返回 AIR，由调用方忽略）。 */
+//#endif
     private static Item blockItem(String name) {
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        return Registries.ITEM.get(Identifier.tryParse("minecraft:" + name));
-//#endif
-//#if MC == 11701
-//$$        Identifier id = Identifier.tryParse("minecraft:" + name);
-//#endif
-//#if MC == 11701
-//$$        if (id == null) {
-//#endif
-//#if MC == 11701
-//$$            return Items.AIR;
-//#endif
-//#if MC == 11701
-//$$        }
-//#endif
-//#if MC == 11701
-//$$        return Registry.ITEM.get(id);
+//#if MC >= 12104 && MC < 12111
+        return BuiltInRegistries.ITEM.getValue(ResourceLocation.tryParse("minecraft:" + name));
+//#elseif MC == 11701
+        //$$ ResourceLocation id = ResourceLocation.tryParse("minecraft:" + name);
+        //$$ if (id == null) {
+            //$$ return Items.AIR;
+        //$$ }
+        //$$ return Registry.ITEM.get(id);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ return BuiltInRegistries.ITEM.get(ResourceLocation.tryParse("minecraft:" + name));
+//#elseif MC == 12111
+        //$$ return BuiltInRegistries.ITEM.getValue(Identifier.tryParse("minecraft:" + name));
+//#elseif MC == 260102
+        //$$ Item item =
+                //$$ BuiltInRegistries.ITEM
+                        //$$ .get(Identifier.tryParse("minecraft:" + name))
+                        //$$ .map(Holder::value)
+                        //$$ .orElse(null);
+        //$$ return item == null ? Items.AIR : item;
+//#else
+        //$$ return BuiltInRegistries.ITEM
+                //$$ .get(Identifier.tryParse("minecraft:" + name))
+                //$$ .map(Holder::value)
+                //$$ .orElse(Items.AIR);
 //#endif
     }
 
@@ -3369,14 +3191,14 @@ public class LitematicReader {
      * 由 parseEntityList 直接统计。）
      * 已知容器实体类型受「统计」页对应类型开关门控。返回计入的物品数。
      */
-    private static int parseEntityContainer(String entityId, NbtCompound entityTag,
-                                            MaterialSink sink) {
+    private static int parseEntityContainer(
+            String entityId, CompoundTag entityTag, MaterialSink sink) {
         int count = 0;
 
         String typeKey = classifyEntityContainerType(entityId);
         if (typeKey != null) {
             // 「统计」页实体容器类型开关：未开启则跳过
-            if (com.litematlist.config.Configs.Statistics.enabled(typeKey) == false) {
+            if (Configs.Statistics.enabled(typeKey) == false) {
                 return 0;
             }
             // 驴/羊驼：只统计真正带箱子的（无标记时以是否存在 Items 数据为准）
@@ -3413,25 +3235,25 @@ public class LitematicReader {
     }
 
     /** 驴/羊驼是否带箱子：显式标记优先（兼容 C/C 大小写键名），无标记时以是否存在 Items 数据为准。 */
-    private static boolean isChestedHorse(NbtCompound entityTag) {
+    private static boolean isChestedHorse(CompoundTag entityTag) {
         if (entityTag.contains("ChestedHorse")) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             return entityTag.getBoolean("ChestedHorse").orElse(false);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            return entityTag.getBoolean("ChestedHorse");
+//#else
+            //$$ return entityTag.getBoolean("ChestedHorse");
 //#endif
         }
         if (entityTag.contains("chestedHorse")) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
             return entityTag.getBoolean("chestedHorse").orElse(false);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            return entityTag.getBoolean("chestedHorse");
+//#else
+            //$$ return entityTag.getBoolean("chestedHorse");
 //#endif
         }
         return entityTag.contains("Items");
     }
 
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 11904 && MC < 260102
     /**
      * 统计盔甲架穿戴/手持的物品并展开盔甲上的纹饰（纹饰锻造模板 + 镶嵌材质），
      * 返回计入的物品数。
@@ -3439,86 +3261,77 @@ public class LitematicReader {
      * 槽位，值为 {id, count, components} 物品），旧格式为 ArmorItems / HandItems 列表，
      * 两种格式均兼容。
      */
-//#elseif MC == 11701
-//$$    /**
-//$$     * 统计盔甲架穿戴/手持的物品并展开盔甲上的纹饰（纹饰锻造模板 + 镶嵌材质），
-//$$     * 返回计入的物品数。
-//$$     * 新版存档使用 equipment 复合标签（feet/legs/chest/head/mainhand/offhand
-//$$     * 槽位，值为 {id, count, components} 物品），旧格式为 ArmorItems / HandItems 列表，
-//$$     * 两种格式均兼容。
-//$$     */
+//#else
+    //$$ /**
+     //$$ * 统计盔甲架穿戴/手持的物品并展开盔甲上的纹饰（纹饰锻造模板 + 镶嵌材质），
+     //$$ * 返回计入的物品数。
+     //$$ * 新版存档使用 equipment 复合标签（feet/legs/chest/head/mainhand/offhand
+     //$$ * 槽位，值为 {id, count, components} 物品），旧格式为 ArmorItems / HandItems 列表，
+     //$$ * 两种格式均兼容。
+     //$$ */
 //#endif
-    private static int parseArmorStandItems(NbtCompound entityTag, Map<Item, Integer> itemCounts,
-                                             Map<Item, String> itemNames, Map<String, ExactItem> exactItems) {
+    private static int parseArmorStandItems(
+            CompoundTag entityTag,
+            Map<Item, Integer> itemCounts,
+            Map<Item, String> itemNames,
+            Map<String, ExactItem> exactItems) {
         int count = 0;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> equipOpt = entityTag.getCompound("equipment");
+//#if MC >= 12101 && MC < 12108
+        //$$ CompoundTag equipment = entityTag.getCompound("equipment");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12108
+        //$$ if (entityTag.contains("equipment", Tag.TAG_COMPOUND)) {
+//#endif
+//#if MC < 12101
+            //$$ CompoundTag equipment = entityTag.getCompound("equipment");
+//#endif
+//#if MC >= 12108
+        Optional<CompoundTag> equipOpt = entityTag.getCompound("equipment");
         if (equipOpt.isPresent()) {
+            CompoundTag equipment = equipOpt.get();
+            for (String slotKey : equipment.keySet()) {
+//#else
+            //$$ for (String slotKey : equipment.getAllKeys()) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound equipment = equipOpt.get();
-//#endif
-//#if MC == 12101 || MC == 12104
-//$$        NbtCompound equipment = entityTag.getCompound("equipment");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$        if (entityTag.contains("equipment", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound equipment = entityTag.getCompound("equipment");
-//#endif
-            for (String slotKey : equipment.getKeys()) {
-                NbtElement slotElement = equipment.get(slotKey);
-                if (slotElement instanceof NbtCompound slotTag
+                Tag slotElement = equipment.get(slotKey);
+                if (slotElement instanceof CompoundTag slotTag
                         && parseArmorItem(slotTag, itemCounts, itemNames, exactItems)) {
                     count++;
                 }
             }
         } else {
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtList> armorOpt = entityTag.getList("ArmorItems");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (entityTag.contains("ArmorItems", NbtElement.LIST_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtList armorItems = entityTag.getList("ArmorItems", 10);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
+            Optional<ListTag> armorOpt = entityTag.getList("ArmorItems");
             if (armorOpt.isPresent()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                count += parseArmorItemList(entityTag.getList("ArmorItems", NbtElement.COMPOUND_TYPE),
-//#elseif MC == 12101 || MC == 12104
-//$$            if (armorItems.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 count += parseArmorItemList(armorOpt.get(), itemCounts, itemNames, exactItems);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        itemCounts, itemNames, exactItems);
-//#elseif MC == 12101 || MC == 12104
-//$$                count += parseArmorItemList(armorItems, itemCounts, itemNames, exactItems);
-//#endif
             }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtList> handOpt = entityTag.getList("HandItems");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (entityTag.contains("HandItems", NbtElement.LIST_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtList handItems = entityTag.getList("HandItems", 10);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            Optional<ListTag> handOpt = entityTag.getList("HandItems");
             if (handOpt.isPresent()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                count += parseArmorItemList(entityTag.getList("HandItems", NbtElement.COMPOUND_TYPE),
-//#elseif MC == 12101 || MC == 12104
-//$$            if (handItems.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 count += parseArmorItemList(handOpt.get(), itemCounts, itemNames, exactItems);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                        itemCounts, itemNames, exactItems);
-//#elseif MC == 12101 || MC == 12104
-//$$                count += parseArmorItemList(handItems, itemCounts, itemNames, exactItems);
+//#elseif MC < 12101
+            //$$ if (entityTag.contains("ArmorItems", Tag.TAG_LIST)) {
+                //$$ count +=
+                        //$$ parseArmorItemList(
+                                //$$ entityTag.getList("ArmorItems", Tag.TAG_COMPOUND),
+                                //$$ itemCounts,
+                                //$$ itemNames,
+                                //$$ exactItems);
+            //$$ }
+            //$$ if (entityTag.contains("HandItems", Tag.TAG_LIST)) {
+                //$$ count +=
+                        //$$ parseArmorItemList(
+                                //$$ entityTag.getList("HandItems", Tag.TAG_COMPOUND),
+                                //$$ itemCounts,
+                                //$$ itemNames,
+                                //$$ exactItems);
+//#else
+            //$$ ListTag armorItems = entityTag.getList("ArmorItems", 10);
+            //$$ if (armorItems.isEmpty() == false) {
+                //$$ count += parseArmorItemList(armorItems, itemCounts, itemNames, exactItems);
+            //$$ }
+            //$$ ListTag handItems = entityTag.getList("HandItems", 10);
+            //$$ if (handItems.isEmpty() == false) {
+                //$$ count += parseArmorItemList(handItems, itemCounts, itemNames, exactItems);
 //#endif
             }
         }
@@ -3529,12 +3342,15 @@ public class LitematicReader {
      * 解析盔甲架单个物品栏列表（旧格式 ArmorItems/HandItems）：逐项统计物品本身，
      * 并额外展开其纹饰（模板 + 材质）。
      */
-    private static int parseArmorItemList(NbtList items, Map<Item, Integer> itemCounts,
-                                          Map<Item, String> itemNames, Map<String, ExactItem> exactItems) {
+    private static int parseArmorItemList(
+            ListTag items,
+            Map<Item, Integer> itemCounts,
+            Map<Item, String> itemNames,
+            Map<String, ExactItem> exactItems) {
         int count = 0;
         for (int i = 0; i < items.size(); i++) {
-            NbtElement element = items.get(i);
-            if (element instanceof NbtCompound itemTag
+            Tag element = items.get(i);
+            if (element instanceof CompoundTag itemTag
                     && parseArmorItem(itemTag, itemCounts, itemNames, exactItems)) {
                 count++;
             }
@@ -3546,38 +3362,43 @@ public class LitematicReader {
      * 统计单个装备槽位物品（{id, count/Count} 格式），并展开其纹饰（模板 + 材质）。
      * 返回是否成功计入。
      */
-    private static boolean parseArmorItem(NbtCompound itemTag, Map<Item, Integer> itemCounts,
-                                          Map<Item, String> itemNames, Map<String, ExactItem> exactItems) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+    private static boolean parseArmorItem(
+            CompoundTag itemTag,
+            Map<Item, Integer> itemCounts,
+            Map<Item, String> itemNames,
+            Map<String, ExactItem> exactItems) {
+//#if MC >= 12108
         Optional<String> idOpt = itemTag.getString("id");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        String id = itemTag.getString("id");
-//#elseif MC == 12101 || MC == 12104
-//$$        String idOpt = itemTag.getString("id");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
         if (idOpt.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (id == null || id.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (idOpt == null || idOpt.isEmpty()) {
+//#elseif MC < 12101
+        //$$ String id = itemTag.getString("id");
+        //$$ if (id == null || id.isEmpty()) {
+//#else
+        //$$ String idOpt = itemTag.getString("id");
+        //$$ if (idOpt == null || idOpt.isEmpty()) {
 //#endif
             return false;
         }
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Identifier itemId = Identifier.tryParse(idOpt.get());
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        Identifier itemId = Identifier.tryParse(id);
-//#elseif MC == 12101 || MC == 12104
-//$$        Identifier itemId = Identifier.tryParse(idOpt);
+//#if MC >= 12108 && MC < 12111
+        ResourceLocation itemId = ResourceLocation.tryParse(idOpt.get());
+//#elseif MC < 12101
+        //$$ ResourceLocation itemId = ResourceLocation.tryParse(id);
+//#elseif MC >= 12101 && MC < 12108
+        //$$ ResourceLocation itemId = ResourceLocation.tryParse(idOpt);
+//#else
+        //$$ Identifier itemId = Identifier.tryParse(idOpt.get());
 //#endif
         if (itemId == null) {
             return false;
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Item item = Registries.ITEM.get(itemId);
+//#if MC >= 12104 && MC < 260102
+        Item item = BuiltInRegistries.ITEM.getValue(itemId);
 //#elseif MC == 11701
-//$$        Item item = Registry.ITEM.get(itemId);
+        //$$ Item item = Registry.ITEM.get(itemId);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ Item item = BuiltInRegistries.ITEM.get(itemId);
+//#else
+        //$$ Item item = BuiltInRegistries.ITEM.get(itemId).map(Holder::value).orElse(null);
 //#endif
         if (item == null || item == Items.AIR) {
             return false;
@@ -3589,19 +3410,31 @@ public class LitematicReader {
             return true;
         }
         int itemCount = 1;
-        // 兼容两种键名与数值类型
-        NbtElement countElement = itemTag.get("count");
+
+        Tag countElement = itemTag.get("count");
         if (countElement == null) {
             countElement = itemTag.get("Count");
         }
-        if (countElement instanceof net.minecraft.nbt.AbstractNbtNumber numberTag) {
+        if (countElement instanceof NumericTag numberTag) {
+//#if MC >= 12108
             itemCount = numberTag.intValue();
+//#else
+            //$$ itemCount = numberTag.getAsInt();
+//#endif
         }
         if (itemCount <= 0) {
             itemCount = 1;
         }
         itemCounts.merge(item, itemCount, Integer::sum);
+//#if MC >= 12104 && MC < 260102
         itemNames.putIfAbsent(item, item.getName().getString());
+//#elseif MC < 12104
+        //$$ itemNames.putIfAbsent(item, item.getDescription().getString());
+//#elseif MC == 260102
+        //$$ itemNames.putIfAbsent(item, item.getName(new ItemStack(item)).getString());
+//#else
+        //$$ itemNames.putIfAbsent(item, new ItemStack(item).getHoverName().getString());
+//#endif
         // 纹饰展开：纹饰锻造模板 + 镶嵌材质
         addArmorTrimMaterials(itemTag, itemCounts, itemNames);
         return true;
@@ -3614,95 +3447,70 @@ public class LitematicReader {
      * 纹饰模板（如哨兵盔甲纹饰锻造模板）+ 镶嵌材质（如铁锭），供「原材料」
      * 列表的锻造台方式分解使用。
      */
-    private static void addArmorTrimMaterials(NbtCompound itemTag, Map<Item, Integer> itemCounts,
-                                              Map<Item, String> itemNames) {
+    private static void addArmorTrimMaterials(
+            CompoundTag itemTag, Map<Item, Integer> itemCounts, Map<Item, String> itemNames) {
         String pattern = null;
         String material = null;
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> componentsOpt = itemTag.getCompound("components");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (itemTag.contains("components", NbtElement.COMPOUND_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound components = itemTag.getCompound("components");
+//#if MC < 12101
+        //$$ if (itemTag.contains("components", Tag.TAG_COMPOUND)) {
+            //$$ CompoundTag components = itemTag.getCompound("components");
+            //$$ if (components.contains("minecraft:trim", Tag.TAG_COMPOUND)) {
+                //$$ CompoundTag trim = components.getCompound("minecraft:trim");
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag components = itemTag.getCompound("components");
+        //$$ if (components.isEmpty() == false) {
+            //$$ CompoundTag trim = components.getCompound("minecraft:trim");
+            //$$ if (trim.isEmpty() == false) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12108
+                //$$ pattern = trim.getString("pattern");
+                //$$ material = trim.getString("material");
+            //$$ }
+        //$$ }
+//#endif
+//#if MC >= 12108
+        Optional<CompoundTag> componentsOpt = itemTag.getCompound("components");
         if (componentsOpt.isPresent()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound components = itemTag.getCompound("components");
-//#elseif MC == 12101 || MC == 12104
-//$$        if (components.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtCompound> trimOpt = componentsOpt.get().getCompound("minecraft:trim");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (components.contains("minecraft:trim", NbtElement.COMPOUND_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtCompound trim = components.getCompound("minecraft:trim");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            Optional<CompoundTag> trimOpt = componentsOpt.get().getCompound("minecraft:trim");
             if (trimOpt.isPresent()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$                NbtCompound trim = components.getCompound("minecraft:trim");
-//#elseif MC == 12101 || MC == 12104
-//$$            if (trim.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 pattern = trimOpt.get().getString("pattern").orElse(null);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                pattern = trim.getString("pattern");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 material = trimOpt.get().getString("material").orElse(null);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                material = trim.getString("material");
-//#endif
             }
         }
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#elseif MC < 12101
+        //$$ if ((pattern == null || material == null) && itemTag.contains("tag", Tag.TAG_COMPOUND)) {
+//#endif
+//#if MC >= 12101
         if (pattern == null || material == null) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if ((pattern == null || material == null) && itemTag.contains("tag", NbtElement.COMPOUND_TYPE)) {
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            Optional<NbtCompound> tagOpt = itemTag.getCompound("tag");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$            NbtCompound tag = itemTag.getCompound("tag");
+//#if MC < 12108
+            //$$ CompoundTag tag = itemTag.getCompound("tag");
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12101
+            //$$ if (tag.contains("Trim", Tag.TAG_COMPOUND)) {
+//#elseif MC >= 12101 && MC < 12108
+            //$$ if (tag.isEmpty() == false) {
+//#endif
+//#if MC < 12108
+                //$$ CompoundTag trim = tag.getCompound("Trim");
+//#endif
+//#if MC >= 12108
+            Optional<CompoundTag> tagOpt = itemTag.getCompound("tag");
             if (tagOpt.isPresent()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$            if (tag.contains("Trim", NbtElement.COMPOUND_TYPE)) {
-//#elseif MC == 12101 || MC == 12104
-//$$            if (tag.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-                Optional<NbtCompound> trimOpt = tagOpt.get().getCompound("Trim");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104
-//$$                NbtCompound trim = tag.getCompound("Trim");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+                Optional<CompoundTag> trimOpt = tagOpt.get().getCompound("Trim");
                 if (trimOpt.isPresent()) {
-//#elseif MC == 12101 || MC == 12104
-//$$                if (trim.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                     pattern = trimOpt.get().getString("pattern").orElse(null);
-//#elseif MC == 12101 || MC == 12104
-//$$                    pattern = trim.getString("pattern");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                     material = trimOpt.get().getString("material").orElse(null);
-//#elseif MC == 12101 || MC == 12104
-//$$                    material = trim.getString("material");
+//#elseif MC < 12101
+                //$$ pattern = trim.getString("pattern");
+                //$$ material = trim.getString("material");
+//#else
+                //$$ if (trim.isEmpty() == false) {
+                    //$$ pattern = trim.getString("pattern");
+                    //$$ material = trim.getString("material");
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
                 }
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                pattern = trim.getString("pattern");
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                material = trim.getString("material");
 //#endif
             }
         }
@@ -3720,58 +3528,87 @@ public class LitematicReader {
     }
 
     /** 纹饰图案 key（如 minecraft:sentry）→ 对应纹饰锻造模板物品。供原材料树分解复用。 */
-    static Item trimTemplateItem(String patternKey) {
-        Identifier patternId = Identifier.tryParse(patternKey);
+    public static Item trimTemplateItem(String patternKey) {
+//#if MC < 12111
+        ResourceLocation patternId = ResourceLocation.tryParse(patternKey);
+//#else
+        //$$ Identifier patternId = Identifier.tryParse(patternKey);
+//#endif
         if (patternId == null) {
             return null;
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Item item = Registries.ITEM.get(Identifier.tryParse(
+//#if MC >= 11904
+        Item item =
+//#else
+        //$$ ResourceLocation templateId =
+                //$$ ResourceLocation.tryParse(
+                        //$$ patternId.getNamespace()
+                                //$$ + ":"
+                                //$$ + patternId.getPath()
+                                //$$ + "_armor_trim_smithing_template");
+        //$$ if (templateId == null) {
+            //$$ return null;
+        //$$ }
+        //$$ Item item = Registry.ITEM.get(templateId);
 //#endif
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                patternId.getNamespace() + ":" + patternId.getPath() + "_armor_trim_smithing_template"));
+//#if MC >= 12104 && MC < 260102
+                BuiltInRegistries.ITEM.getValue(
+//#elseif MC >= 11904 && MC < 12104
+                //$$ BuiltInRegistries.ITEM.get(
 //#endif
-//#if MC == 11701
-//$$        Identifier templateId = Identifier.tryParse(
+//#if MC >= 11904 && MC < 12111
+                        ResourceLocation.tryParse(
+//#elseif MC == 12111
+                        //$$ Identifier.tryParse(
 //#endif
-//#if MC == 11701
-//$$                patternId.getNamespace() + ":" + patternId.getPath() + "_armor_trim_smithing_template");
-//#endif
-//#if MC == 11701
-//$$        if (templateId == null) {
-//#endif
-//#if MC == 11701
-//$$            return null;
-//#endif
-//#if MC == 11701
-//$$        }
-//#endif
-//#if MC == 11701
-//$$        Item item = Registry.ITEM.get(templateId);
+//#if MC >= 11904 && MC < 260102
+                                patternId.getNamespace()
+                                        + ":"
+                                        + patternId.getPath()
+                                        + "_armor_trim_smithing_template"));
+//#elseif MC >= 260102
+                //$$ BuiltInRegistries.ITEM
+                        //$$ .get(
+                                //$$ Identifier.tryParse(
+                                        //$$ patternId.getNamespace()
+                                                //$$ + ":"
+                                                //$$ + patternId.getPath()
+                                                //$$ + "_armor_trim_smithing_template"))
+                        //$$ .map(Holder::value)
+                        //$$ .orElse(null);
 //#endif
         return (item == null || item == Items.AIR) ? null : item;
     }
 
     /** 纹饰材质 key（如 minecraft:iron）→ 对应镶嵌材质物品（铁锭等）。供原材料树分解复用。 */
-    static Item trimMaterialItem(String materialKey) {
-        String mapped = switch (materialKey) {
-            case "minecraft:iron" -> "minecraft:iron_ingot";
-            case "minecraft:gold" -> "minecraft:gold_ingot";
-            case "minecraft:copper" -> "minecraft:copper_ingot";
-            case "minecraft:netherite" -> "minecraft:netherite_ingot";
-            case "minecraft:lapis" -> "minecraft:lapis_lazuli";
-            case "minecraft:amethyst" -> "minecraft:amethyst_shard";
-            case "minecraft:resin" -> "minecraft:resin_brick";
-            default -> materialKey; // 石英/钻石/绿宝石/红石同名物品，模组材质按原键兜底
-        };
-        Identifier id = Identifier.tryParse(mapped);
+    public static Item trimMaterialItem(String materialKey) {
+        String mapped =
+                switch (materialKey) {
+                    case "minecraft:iron" -> "minecraft:iron_ingot";
+                    case "minecraft:gold" -> "minecraft:gold_ingot";
+                    case "minecraft:copper" -> "minecraft:copper_ingot";
+                    case "minecraft:netherite" -> "minecraft:netherite_ingot";
+                    case "minecraft:lapis" -> "minecraft:lapis_lazuli";
+                    case "minecraft:amethyst" -> "minecraft:amethyst_shard";
+                    case "minecraft:resin" -> "minecraft:resin_brick";
+                    default -> materialKey; // 石英/钻石/绿宝石/红石同名物品，模组材质按原键兜底
+                };
+//#if MC < 12111
+        ResourceLocation id = ResourceLocation.tryParse(mapped);
+//#else
+        //$$ Identifier id = Identifier.tryParse(mapped);
+//#endif
         if (id == null) {
             return null;
         }
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Item item = Registries.ITEM.get(id);
+//#if MC >= 12104 && MC < 260102
+        Item item = BuiltInRegistries.ITEM.getValue(id);
 //#elseif MC == 11701
-//$$        Item item = Registry.ITEM.get(id);
+        //$$ Item item = Registry.ITEM.get(id);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ Item item = BuiltInRegistries.ITEM.get(id);
+//#else
+        //$$ Item item = BuiltInRegistries.ITEM.get(id).map(Holder::value).orElse(null);
 //#endif
         return (item == null || item == Items.AIR) ? null : item;
     }
@@ -3780,29 +3617,25 @@ public class LitematicReader {
      * 解析调色板条目（Litematica 原生格式）。
      * 返回 BlockState，如果解析失败则返回 AIR。
      */
-    private static BlockState parsePaletteEntry(NbtCompound stateTag, int index) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+    private static BlockState parsePaletteEntry(CompoundTag stateTag, int index) {
+//#if MC >= 12108
         Optional<String> nameOpt = stateTag.getString("Name");
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        String blockName = stateTag.getString("Name");
-//#elseif MC == 12101 || MC == 12104
-//$$        String nameOpt = stateTag.getString("Name");
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
         if (nameOpt.isEmpty()) {
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (blockName == null || blockName.isEmpty()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (nameOpt == null || nameOpt.isEmpty()) {
+//#elseif MC < 12101
+        //$$ String blockName = stateTag.getString("Name");
+        //$$ if (blockName == null || blockName.isEmpty()) {
+//#else
+        //$$ String nameOpt = stateTag.getString("Name");
+        //$$ if (nameOpt == null || nameOpt.isEmpty()) {
 //#endif
             LitematListMod.LOGGER.warn("调色板条目 #{} 缺少 Name 字段", index);
-            return Blocks.AIR.getDefaultState();
+            return Blocks.AIR.defaultBlockState();
         }
 
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12108
         String blockName = nameOpt.get();
-//#elseif MC == 12101 || MC == 12104
-//$$        String blockName = nameOpt;
+//#elseif MC >= 12101 && MC < 12108
+        //$$ String blockName = nameOpt;
 //#endif
         // 部分工具会把完整状态串写进 Name（如 "minecraft:cake[bites=3]"），
         // 需剥离方括号内的属性，否则 Identifier.tryParse 失败导致方块被丢弃（如被吃掉一部分的蛋糕）
@@ -3812,92 +3645,86 @@ public class LitematicReader {
             inlineProps = blockName.substring(bracketIdx + 1, blockName.length() - 1);
             blockName = blockName.substring(0, bracketIdx);
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108
+//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12111
 //$$
 //#endif
-//#if MC == 12111
-//$$
+//#if MC < 12111
+        ResourceLocation blockId = ResourceLocation.tryParse(blockName);
+//#else
+        //$$ Identifier blockId = Identifier.tryParse(blockName);
 //#endif
-        Identifier blockId = Identifier.tryParse(blockName);
         if (blockId == null) {
             LitematListMod.LOGGER.warn("调色板条目 #{} 无法解析 Block ID: {}", index, blockName);
-            return Blocks.AIR.getDefaultState();
+            return Blocks.AIR.defaultBlockState();
         }
 
-        // 从方块注册表获取方块
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        Block block = Registries.BLOCK.get(blockId);
+//#if MC >= 12104 && MC < 260102
+        Block block = BuiltInRegistries.BLOCK.getValue(blockId);
 //#elseif MC == 11701
-//$$        Block block = Registry.BLOCK.get(blockId);
+        //$$ Block block = Registry.BLOCK.get(blockId);
+//#elseif MC >= 11904 && MC < 12104
+        //$$ Block block = BuiltInRegistries.BLOCK.get(blockId);
+//#else
+        //$$ Block block = BuiltInRegistries.BLOCK.get(blockId).get().value();
 //#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
+//#if MC >= 12101
 
 //#endif
         // 如果注册表返回 AIR 但方块名不是 air，尝试从物品注册表查找
         if (block == Blocks.AIR && !"minecraft:air".equals(blockName)) {
             // 尝试从 ITEM 注册表查找对应物品，再反查方块
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            Item item = Registries.ITEM.get(blockId);
+//#if MC >= 12104 && MC < 260102
+            Item item = BuiltInRegistries.ITEM.getValue(blockId);
 //#elseif MC == 11701
-//$$            Item item = Registry.ITEM.get(blockId);
+            //$$ Item item = Registry.ITEM.get(blockId);
+//#elseif MC >= 11904 && MC < 12104
+            //$$ Item item = BuiltInRegistries.ITEM.get(blockId);
+//#else
+            //$$ Item item = BuiltInRegistries.ITEM.get(blockId).get().value();
 //#endif
             if (item != null && item != Items.AIR) {
-                Block itemBlock = Block.getBlockFromItem(item);
+                Block itemBlock = Block.byItem(item);
                 if (itemBlock != Blocks.AIR) {
-                    LitematListMod.LOGGER.info("调色板条目 #{} 通过物品注册表找到方块: {} -> {}", index, blockName, itemBlock);
+
                     block = itemBlock;
                 }
             }
             if (block == Blocks.AIR) {
-                LitematListMod.LOGGER.warn("调色板条目 #{} 方块未在注册表中找到: {} (可能是新版本方块或模组方块)", index, blockName);
+                LitematListMod.LOGGER.warn(
+                        "调色板条目 #{} 方块未在注册表中找到: {} (可能是新版本方块或模组方块)", index, blockName);
             }
         }
 
-        BlockState state = block.getDefaultState();
+        BlockState state = block.defaultBlockState();
 
-        // 解析 Properties
-//#if MC == 12108 || MC == 12110 || MC == 12111
-        Optional<NbtCompound> propsOpt = stateTag.getCompound("Properties");
-//#elseif MC == 12101 || MC == 12104
-//$$        NbtCompound propsOpt = stateTag.getCompound("Properties");
+//#if MC < 12101
+        //$$ if (stateTag.contains("Properties", Tag.TAG_COMPOUND)) {
+            //$$ CompoundTag props = stateTag.getCompound("Properties");
+//#elseif MC >= 12101 && MC < 12108
+        //$$ CompoundTag propsOpt = stateTag.getCompound("Properties");
+        //$$ if (propsOpt.isEmpty() == false) {
+            //$$ CompoundTag props = propsOpt;
 //#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
+//#if MC < 12108
+            //$$ for (String key : props.getAllKeys()) {
+//#endif
+//#if MC >= 12108
+        Optional<CompoundTag> propsOpt = stateTag.getCompound("Properties");
         if (propsOpt.isPresent()) {
-//#elseif MC == 12101 || MC == 12104
-//$$        if (propsOpt.isEmpty() == false) {
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
-            NbtCompound props = propsOpt.get();
-//#elseif MC == 12101 || MC == 12104
-//$$            NbtCompound props = propsOpt;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$        if (stateTag.contains("Properties", NbtElement.COMPOUND_TYPE)) {
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$            NbtCompound props = stateTag.getCompound("Properties");
-//#endif
-            for (String key : props.getKeys()) {
-//#if MC == 12108 || MC == 12110 || MC == 12111
+            CompoundTag props = propsOpt.get();
+            for (String key : props.keySet()) {
                 Optional<String> valOpt = props.getString(key);
-//#elseif MC == 12101 || MC == 12104
-//$$                String valOpt = props.getString(key);
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 if (valOpt.isEmpty()) continue;
-//#elseif MC == 12101 || MC == 12104
-//$$                if (valOpt == null || valOpt.isEmpty()) continue;
-//#endif
-//#if MC == 12108 || MC == 12110 || MC == 12111
                 String value = valOpt.get();
-//#elseif MC == 12101 || MC == 12104
-//$$                String value = valOpt;
-//#endif
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$                String value = props.getString(key);
+//#elseif MC < 12101
+                //$$ String value = props.getString(key);
+//#else
+                //$$ String valOpt = props.getString(key);
+                //$$ if (valOpt == null || valOpt.isEmpty()) continue;
+                //$$ String value = valOpt;
 //#endif
                 boolean propertyFound = false;
-                for (net.minecraft.state.property.Property<?> property : state.getProperties()) {
+                for (Property<?> property : state.getProperties()) {
                     if (property.getName().equals(key)) {
                         state = applyProperty(state, property, value);
                         propertyFound = true;
@@ -3916,7 +3743,7 @@ public class LitematicReader {
                 String[] kv = prop.split("=", 2);
                 if (kv.length != 2) continue;
                 String key = kv[0].trim();
-                for (net.minecraft.state.property.Property<?> property : state.getProperties()) {
+                for (Property<?> property : state.getProperties()) {
                     if (property.getName().equals(key)) {
                         state = applyProperty(state, property, kv[1].trim());
                         break;
@@ -3930,11 +3757,11 @@ public class LitematicReader {
 
     @SuppressWarnings("unchecked")
     private static <T extends Comparable<T>> BlockState applyProperty(
-            BlockState state, net.minecraft.state.property.Property<T> property, String value) {
+            BlockState state, Property<T> property, String value) {
         try {
-            Optional<T> parsed = property.parse(value);
+            Optional<T> parsed = property.getValue(value);
             if (parsed.isPresent()) {
-                return state.with(property, parsed.get());
+                return state.setValue(property, parsed.get());
             }
             LitematListMod.LOGGER.debug("属性值解析失败: {}={} (无效值)", property.getName(), value);
             return state;
@@ -3944,6 +3771,3 @@ public class LitematicReader {
         }
     }
 }
-//#if MC == 11701
-//$$
-//#endif

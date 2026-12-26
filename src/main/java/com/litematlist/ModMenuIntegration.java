@@ -1,6 +1,6 @@
 package com.litematlist;
 
-import com.litematlist.gui.GuiConfigs;
+import com.litematlist.gui.config.GuiConfigs;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 

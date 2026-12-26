@@ -1,183 +1,89 @@
 package com.litematlist.api;
 
-import com.litematlist.LitematicReader;
-import com.litematlist.MaterialListImporter;
-//#if MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import com.litematlist.gui.MaterialDataStore;
-//#endif
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import com.litematlist.gui.MaterialDetailScreen;
-//#endif
-//#if MC == 12001 || MC == 12101
-//$$import com.litematlist.gui.MaterialDataStore;
-//#endif
-//#if MC == 11904 || MC == 12001
-//$$import com.litematlist.gui.MaterialDetailScreen;
-//#endif
-//#if MC == 11701 || MC == 11904
-//$$import com.litematlist.gui.MaterialDataStore;
-//#endif
-//#if MC == 11701
-//$$import com.litematlist.gui.MaterialDetailScreen;
-//#endif
+import com.litematlist.LitematicReader.MaterialEntry;
 import com.litematlist.gui.MaterialListScreen;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import com.litematlist.material.upload.UploadedMaterials;
 
-import java.nio.file.Path;
-import java.util.*;
-import java.util.stream.Collectors;
+import fi.dy.masa.malilib.util.InventoryUtils;
 
-/**
- * 供其他模组接入的公开 API。
- * <p>
- * 使用方式：直接调用静态方法即可获取当前上传区域中的材料列表。
- * <pre>{@code
- *   List<LitematListAPI.MaterialItem> list = LitematListAPI.getMaterialList();
- *   for (LitematListAPI.MaterialItem item : list) {
- *       System.out.println(item.itemStack().getName().getString()
- *           + " 需要 " + item.totalCount() + " 还缺 " + item.missingCount());
- *   }
- * }</pre>
- */
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** PlayerControl++ 独立上传区的成品清单。请在客户端线程读取。 */
 public class LitematListAPI {
-
-    /**
-     * API 返回的材料条目：包含物品堆、总需求量和缺失数量。
-     */
     public record MaterialItem(ItemStack itemStack, int totalCount, int missingCount) {
-        /** 已有数量 = 总需求 - 缺失 */
         public int availableCount() {
             return totalCount - missingCount;
         }
     }
 
-    /**
-     * 获取当前上传区域中的材料列表。
-     * 自动处理替换、忽略、项目文件夹聚合，并计算玩家背包中的缺失数量。
-     *
-     * @return 材料列表（可能为空列表），如果上传区域为空则返回空列表
-     */
+    /** 读取当前有效需求，背包和潜影盒中的库存只扣减一次。 */
     public static List<MaterialItem> getMaterialList() {
-        MaterialListScreen.LoadedEntry uploaded = MaterialListScreen.getUploadedEntry();
-        if (uploaded == null) return Collections.emptyList();
+        return snapshot(MaterialListScreen.getPlayerControlEntry(), false);
+    }
 
-        List<LitematicReader.MaterialEntry> materials;
-        if (uploaded.isProject()) {
-            materials = getProjectMaterials(uploaded);
-        } else {
-            materials = getEntryMaterials(uploaded);
+    /** 是否选中了仍存在的 PlayerControl++ 上传条目。 */
+    public static boolean isAvailable() {
+        return MaterialListScreen.getPlayerControlEntry() != null;
+    }
+
+    public static String getMaterialListName() {
+        var entry = MaterialListScreen.getPlayerControlEntry();
+        return entry == null ? null : entry.name();
+    }
+
+    static List<MaterialItem> snapshot(MaterialListScreen.LoadedEntry entry, boolean includeWorld) {
+        List<MaterialEntry> materials = UploadedMaterials.read(entry);
+        if (materials.isEmpty()) return List.of();
+        UploadInventory<Item, ItemStack> inventory =
+//#if MC >= 12101
+                new UploadInventory<>(ItemStack::isSameItemSameComponents);
+//#else
+                //$$ new UploadInventory<>(ItemStack::isSameItemSameTags);
+//#endif
+        addInventory(inventory);
+        if (includeWorld) {
+            for (var container : PcaContainerAPI.getContainerItemsDetailed()) {
+                ItemStack stack = container.itemStack();
+                inventory.add(stack.getItem(), stack, stack.getCount());
+            }
         }
 
-        if (materials == null || materials.isEmpty()) return Collections.emptyList();
-
-        // 扫描玩家背包
-        Map<Item, Integer> inventory = scanPlayerInventory();
-
-        // 应用替换/忽略，计算缺失
-        List<MaterialItem> result = new ArrayList<>();
-        for (LitematicReader.MaterialEntry m : materials) {
-            Item item = m.item();
-            if (uploaded.filePath() != null) {
-                Item replaced = MaterialDataStore.getReplacement(uploaded.filePath(), item);
-                if (replaced != item) item = replaced;
-            }
-            if (uploaded.filePath() != null
-                    && MaterialDataStore.getIgnoredForPath(uploaded.filePath()).contains(item)) {
-                continue;
-            }
-            int total = m.totalCount();
-            int have = inventory.getOrDefault(item, 0);
-            int missing = Math.max(0, total - have);
-            ItemStack stack = new ItemStack(item != null ? item : Items.AIR);
+        // 精确项先分配，普通项只能使用剩余库存。返回顺序仍跟随清单。
+        int[] missing = new int[materials.size()];
+        for (int i = 0; i < materials.size(); i++) {
+            MaterialEntry row = materials.get(i);
+            if (row.isExact())
+                missing[i] = inventory.missing(row.item(), row.exactStack(), row.totalCount());
+        }
+        List<MaterialItem> result = new ArrayList<>(materials.size());
+        for (int i = 0; i < materials.size(); i++) {
+            MaterialEntry row = materials.get(i);
+            if (!row.isExact()) missing[i] = inventory.missing(row.item(), null, row.totalCount());
+            ItemStack stack = row.isExact() ? row.exactStack().copy() : new ItemStack(row.item());
             if (stack.isEmpty()) continue;
-            result.add(new MaterialItem(stack, total, missing));
+            stack.setCount(1);
+            result.add(new MaterialItem(stack, row.totalCount(), missing[i]));
         }
         return result;
     }
 
-    /**
-     * 检查上传区域是否有材料列表可用。
-     */
-    public static boolean isAvailable() {
-        return MaterialListScreen.getUploadedEntry() != null;
-    }
-
-    /**
-     * 获取当前上传材料列表的名称。
-     *
-     * @return 列表名称，如果无上传列表则返回 null
-     */
-    public static String getMaterialListName() {
-        MaterialListScreen.LoadedEntry uploaded = MaterialListScreen.getUploadedEntry();
-        return uploaded != null ? uploaded.name() : null;
-    }
-
-    // ==================== 内部实现 ====================
-
-    private static List<LitematicReader.MaterialEntry> getEntryMaterials(MaterialListScreen.LoadedEntry entry) {
-        if (entry.filePath() == null) return null;
-        return loadMaterialsCached(entry.filePath());
-    }
-
-    private static List<LitematicReader.MaterialEntry> getProjectMaterials(MaterialListScreen.LoadedEntry projectEntry) {
-        List<MaterialListScreen.LoadedEntry> children = MaterialListScreen.getProjectEntries(projectEntry.name());
-        if (children.isEmpty()) return null;
-
-        Map<Item, Integer> itemTotals = new HashMap<>();
-        Map<Item, String> itemNames = new HashMap<>();
-
-        for (MaterialListScreen.LoadedEntry child : children) {
-            if (child.filePath() == null) continue;
-            List<LitematicReader.MaterialEntry> childMaterials = loadMaterialsCached(child.filePath());
-            if (childMaterials == null) continue;
-            for (LitematicReader.MaterialEntry m : childMaterials) {
-                Item item = m.item();
-                Item replaced = MaterialDataStore.getReplacement(child.filePath(), item);
-                if (replaced != item) item = replaced;
-                if (MaterialDataStore.getIgnoredForPath(child.filePath()).contains(item)) continue;
-                itemTotals.merge(item, m.totalCount(), Integer::sum);
-                itemNames.putIfAbsent(item, m.blockName());
-            }
-        }
-
-        if (itemTotals.isEmpty()) return null;
-        return itemTotals.entrySet().stream()
-                .map(e -> new LitematicReader.MaterialEntry(e.getKey(),
-                        itemNames.getOrDefault(e.getKey(), ""), e.getValue()))
-                .collect(Collectors.toList());
-    }
-
-    private static List<LitematicReader.MaterialEntry> loadMaterialsCached(Path filePath) {
-        List<LitematicReader.MaterialEntry> materials = MaterialDataStore.getImportedMaterials().get(filePath);
-        if (materials != null && !materials.isEmpty()) return materials;
-
-        String fileName = filePath.getFileName().toString().toLowerCase();
-        if (fileName.endsWith(".litematic")) {
-            return LitematicReader.loadMaterialList(filePath);
-        }
-        MaterialListImporter.ImportResult result = MaterialListImporter.importFromFile(filePath);
-        return result != null ? result.materials() : null;
-    }
-
-    private static Map<Item, Integer> scanPlayerInventory() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        Map<Item, Integer> inv = new HashMap<>();
-        if (client.player == null) return inv;
-        for (int i = 0; i < client.player.getInventory().size(); i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
+    private static void addInventory(UploadInventory<Item, ItemStack> inventory) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        var slots = player.getInventory();
+        for (int i = 0; i < slots.getContainerSize(); i++) {
+            ItemStack stack = slots.getItem(i);
             if (stack.isEmpty()) continue;
-            inv.merge(stack.getItem(), stack.getCount(), Integer::sum);
-            if (fi.dy.masa.malilib.util.InventoryUtils.shulkerBoxHasItems(stack)) {
-                for (ItemStack boxStack : fi.dy.masa.malilib.util.InventoryUtils.getStoredItems(stack)) {
-                    if (!boxStack.isEmpty()) {
-                        inv.merge(boxStack.getItem(), boxStack.getCount(), Integer::sum);
-                    }
-                }
+            inventory.add(stack.getItem(), stack, stack.getCount());
+            if (!InventoryUtils.shulkerBoxHasItems(stack)) continue;
+            for (ItemStack stored : InventoryUtils.getStoredItems(stack)) {
+                if (!stored.isEmpty()) inventory.add(stored.getItem(), stored, stored.getCount());
             }
         }
-        return inv;
     }
 }

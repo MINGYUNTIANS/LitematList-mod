@@ -1,10 +1,6 @@
 package com.litematlist.gui;
 
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.client.MinecraftClient;
-//#else
-//$$import net.minecraft.client.Minecraft;
-//#endif
+import net.minecraft.client.Minecraft;
 
 import java.nio.file.Path;
 
@@ -16,8 +12,7 @@ import java.nio.file.Path;
  */
 public final class PathStorage {
 
-    private PathStorage() {
-    }
+    private PathStorage() {}
 
     /** 转为相对游戏目录的存储字符串；不在游戏目录内时保留绝对路径 */
     public static String toStoredPath(Path path) {
@@ -25,11 +20,8 @@ public final class PathStorage {
             return "";
         }
         try {
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-            Path runDir = MinecraftClient.getInstance().runDirectory.toPath().toAbsolutePath().normalize();
-//#else
-//$$            Path runDir = Minecraft.getInstance().gameDirectory.toPath().toAbsolutePath().normalize();
-//#endif
+            Path runDir =
+                    Minecraft.getInstance().gameDirectory.toPath().toAbsolutePath().normalize();
             Path absolute = path.toAbsolutePath().normalize();
             if (absolute.startsWith(runDir)) {
                 return runDir.relativize(absolute).toString().replace('\\', '/');
@@ -39,20 +31,14 @@ public final class PathStorage {
         return path.toString();
     }
 
-    /** 还原存储字符串为绝对路径 */
     public static Path resolveStoredPath(String stored) {
         Path path = Path.of(stored);
         if (path.isAbsolute()) {
             return path;
         }
-//#if MC == 11701 || MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        return MinecraftClient.getInstance().runDirectory.toPath().resolve(path).normalize();
-//#else
-//$$        return Minecraft.getInstance().gameDirectory.toPath().resolve(path).normalize();
-//#endif
+        return Minecraft.getInstance().gameDirectory.toPath().resolve(path).normalize();
     }
 
-    /** 去掉文件扩展名 */
     public static String baseName(String fileName) {
         int dot = fileName.lastIndexOf('.');
         return dot > 0 ? fileName.substring(0, dot) : fileName;

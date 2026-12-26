@@ -1,23 +1,38 @@
 package com.litematlist.api;
 
-import net.minecraft.block.entity.*;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-import net.minecraft.entity.passive.AbstractHorseEntity;
-//#elseif MC == 11701
-//$$import net.minecraft.entity.passive.HorseBaseEntity;
-//#endif
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.vehicle.StorageMinecartEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.world.World;
+import com.litematlist.gui.MaterialListScreen;
 
-import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+//#if MC < 12111
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
+//#else
+//$$ import net.minecraft.world.entity.animal.equine.AbstractHorse;
+//$$ import net.minecraft.world.entity.npc.villager.Villager;
+//$$ import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;
+//#endif
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.phys.AABB;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 基于 PCA 协议的容器数据 API。
@@ -60,7 +75,7 @@ public class PcaContainerAPI {
         }
         try {
             Class<?> pcaClass = Class.forName("com.plusls.MasaGadget.util.PcaSyncProtocol");
-            java.lang.reflect.Field enableField = pcaClass.getDeclaredField("enable");
+            Field enableField = pcaClass.getDeclaredField("enable");
             enableField.setAccessible(true);
             pcaAvailableCache = enableField.getBoolean(null);
         } catch (Exception e) {
@@ -78,20 +93,29 @@ public class PcaContainerAPI {
      */
     public static Map<Item, Integer> getAllContainerItems() {
         Map<Item, Integer> result = new HashMap<>();
-        MinecraftClient client = MinecraftClient.getInstance();
-        World world = client.world;
+        Minecraft client = Minecraft.getInstance();
+//#if MC < 260102
+        Level world = client.level;
         if (world == null || client.player == null) return result;
 
-        // 扫描方块实体容器
         for (BlockEntity be : getLoadedBlockEntities(world)) {
-            if (be instanceof Inventory inv) {
+//#else
+        //$$ Level level = client.level;
+        //$$ if (level == null || client.player == null) return result;
+//$$
+        //$$ for (BlockEntity be : getLoadedBlockEntities(level)) {
+//#endif
+            if (be instanceof Container inv) {
                 addInventoryItems(result, inv);
             }
         }
 
-        // 扫描实体容器
+//#if MC < 260102
         for (Entity entity : getLoadedContainerEntities(world)) {
-            if (entity instanceof Inventory inv) {
+//#else
+        //$$ for (Entity entity : getLoadedContainerEntities(level)) {
+//#endif
+            if (entity instanceof Container inv) {
                 addInventoryItems(result, inv);
             }
         }
@@ -106,16 +130,23 @@ public class PcaContainerAPI {
      */
     public static List<ContainerItemInfo> getContainerItemsDetailed() {
         List<ContainerItemInfo> result = new ArrayList<>();
-        MinecraftClient client = MinecraftClient.getInstance();
-        World world = client.world;
+        Minecraft client = Minecraft.getInstance();
+//#if MC < 260102
+        Level world = client.level;
         if (world == null || client.player == null) return result;
 
         for (BlockEntity be : getLoadedBlockEntities(world)) {
-            if (be instanceof Inventory inv) {
+//#else
+        //$$ Level level = client.level;
+        //$$ if (level == null || client.player == null) return result;
+//$$
+        //$$ for (BlockEntity be : getLoadedBlockEntities(level)) {
+//#endif
+            if (be instanceof Container inv) {
                 String name = getContainerName(be);
-                BlockPos pos = be.getPos();
-                for (int i = 0; i < inv.size(); i++) {
-                    ItemStack stack = inv.getStack(i);
+                BlockPos pos = be.getBlockPos();
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    ItemStack stack = inv.getItem(i);
                     if (!stack.isEmpty()) {
                         result.add(new ContainerItemInfo(stack.copy(), pos, name));
                     }
@@ -123,12 +154,16 @@ public class PcaContainerAPI {
             }
         }
 
+//#if MC < 260102
         for (Entity entity : getLoadedContainerEntities(world)) {
-            if (entity instanceof Inventory inv) {
+//#else
+        //$$ for (Entity entity : getLoadedContainerEntities(level)) {
+//#endif
+            if (entity instanceof Container inv) {
                 String name = entity.getName().getString();
-                BlockPos pos = entity.getBlockPos();
-                for (int i = 0; i < inv.size(); i++) {
-                    ItemStack stack = inv.getStack(i);
+                BlockPos pos = entity.blockPosition();
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    ItemStack stack = inv.getItem(i);
                     if (!stack.isEmpty()) {
                         result.add(new ContainerItemInfo(stack.copy(), pos, name));
                     }
@@ -146,82 +181,84 @@ public class PcaContainerAPI {
      * @return 材料列表（totalCount 为总需求，missingCount 为考虑世界容器后的缺失数）
      */
     public static List<LitematListAPI.MaterialItem> getMaterialListWithWorldItems() {
-        List<LitematListAPI.MaterialItem> baseList = LitematListAPI.getMaterialList();
-        if (baseList.isEmpty()) return baseList;
-
-        // 获取世界容器中的物品
-        Map<Item, Integer> worldItems = getAllContainerItems();
-
-        // 重新计算缺失数量（玩家背包已在 LitematListAPI 中计算，这里追加世界容器）
-        List<LitematListAPI.MaterialItem> result = new ArrayList<>();
-        for (LitematListAPI.MaterialItem item : baseList) {
-            Item itemType = item.itemStack().getItem();
-            int worldHave = worldItems.getOrDefault(itemType, 0);
-            // missingCount 已经是减去玩家背包后的值，再减去世界容器中的数量
-            int adjustedMissing = Math.max(0, item.missingCount() - worldHave);
-            result.add(new LitematListAPI.MaterialItem(item.itemStack(), item.totalCount(), adjustedMissing));
-        }
-        return result;
+        return LitematListAPI.snapshot(MaterialListScreen.getUploadedEntry(), true);
     }
-
-    // ==================== 内部实现 ====================
 
     /**
      * 获取世界中所有已加载的方块实体。
      * 遍历玩家所在区块及其相邻区块，收集所有方块实体。
      */
-    private static List<BlockEntity> getLoadedBlockEntities(World world) {
+//#if MC < 260102
+    private static List<BlockEntity> getLoadedBlockEntities(Level world) {
+//#else
+    //$$ private static List<BlockEntity> getLoadedBlockEntities(Level level) {
+//#endif
         List<BlockEntity> result = new ArrayList<>();
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return result;
 
-        BlockPos playerPos = client.player.getBlockPos();
-        int radius = 8; // 扫描半径（区块）
+        BlockPos playerPos = client.player.blockPosition();
+        int radius = 8;
 
         for (int cx = -radius; cx <= radius; cx++) {
             for (int cz = -radius; cz <= radius; cz++) {
                 int chunkX = (playerPos.getX() >> 4) + cx;
                 int chunkZ = (playerPos.getZ() >> 4) + cz;
-                if (world.isChunkLoaded(chunkX, chunkZ)) {
-                    world.getChunk(chunkX, chunkZ).getBlockEntities().forEach((pos, be) -> {
-                        if (be instanceof ChestBlockEntity
-                                || be instanceof BarrelBlockEntity
-                                || be instanceof ShulkerBoxBlockEntity
-                                || be instanceof HopperBlockEntity
-                                || be instanceof DispenserBlockEntity
-                                || be instanceof AbstractFurnaceBlockEntity
-                                || be instanceof BrewingStandBlockEntity) {
-                            result.add(be);
-                        }
-                    });
+//#if MC < 260102
+                if (world.hasChunk(chunkX, chunkZ)) {
+                    world.getChunk(chunkX, chunkZ)
+//#else
+                //$$ if (level.hasChunk(chunkX, chunkZ)) {
+                    //$$ level.getChunk(chunkX, chunkZ)
+//#endif
+                            .getBlockEntities()
+                            .forEach(
+                                    (pos, be) -> {
+                                        if (be instanceof ChestBlockEntity
+                                                || be instanceof BarrelBlockEntity
+                                                || be instanceof ShulkerBoxBlockEntity
+                                                || be instanceof HopperBlockEntity
+                                                || be instanceof DispenserBlockEntity
+                                                || be instanceof AbstractFurnaceBlockEntity
+                                                || be instanceof BrewingStandBlockEntity) {
+                                            result.add(be);
+                                        }
+                                    });
                 }
             }
         }
         return result;
     }
 
-    /**
-     * 获取世界中所有已加载的容器实体。
-     */
-    private static List<Entity> getLoadedContainerEntities(World world) {
+//#if MC < 260102
+    private static List<Entity> getLoadedContainerEntities(Level world) {
+//#else
+    //$$ private static List<Entity> getLoadedContainerEntities(Level level) {
+//#endif
         List<Entity> result = new ArrayList<>();
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return result;
 
-        BlockPos playerPos = client.player.getBlockPos();
+        BlockPos playerPos = client.player.blockPosition();
         int radius = 64;
-        Box box = new Box(
-                playerPos.getX() - radius, playerPos.getY() - radius, playerPos.getZ() - radius,
-                playerPos.getX() + radius, playerPos.getY() + radius, playerPos.getZ() + radius);
+        AABB box =
+                new AABB(
+                        playerPos.getX() - radius,
+                        playerPos.getY() - radius,
+                        playerPos.getZ() - radius,
+                        playerPos.getX() + radius,
+                        playerPos.getY() + radius,
+                        playerPos.getZ() + radius);
 
-        for (Entity entity : world.getEntitiesByClass(Entity.class, box, e -> true)) {
-            if (entity instanceof StorageMinecartEntity
-//#if MC == 11904 || MC == 12001 || MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-                    || entity instanceof AbstractHorseEntity
-//#elseif MC == 11701
-//$$                    || entity instanceof HorseBaseEntity
+//#if MC < 260102
+        for (Entity entity : world.getEntitiesOfClass(Entity.class, box, e -> true)) {
+//#else
+        //$$ for (Entity entity : level.getEntitiesOfClass(Entity.class, box, e -> true)) {
+            //$$ // 仅收集存储类容器实体（存储矿车/可储物的马/村民），与 REF 白名单一致
 //#endif
-                    || entity instanceof VillagerEntity) {
+            if (entity instanceof AbstractMinecartContainer
+                    || entity instanceof AbstractHorse
+                    || entity instanceof Villager) {
                 result.add(entity);
             }
         }
@@ -231,18 +268,15 @@ public class PcaContainerAPI {
     /**
      * 将容器库存中的物品累加到结果 Map 中。
      */
-    private static void addInventoryItems(Map<Item, Integer> result, Inventory inv) {
-        for (int i = 0; i < inv.size(); i++) {
-            ItemStack stack = inv.getStack(i);
+    private static void addInventoryItems(Map<Item, Integer> result, Container inv) {
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
             if (!stack.isEmpty()) {
                 result.merge(stack.getItem(), stack.getCount(), Integer::sum);
             }
         }
     }
 
-    /**
-     * 获取容器的显示名称。
-     */
     private static String getContainerName(BlockEntity be) {
         if (be instanceof ChestBlockEntity) return "箱子";
         if (be instanceof BarrelBlockEntity) return "木桶";

@@ -3,6 +3,7 @@ package com.litematlist.stocking;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.litematlist.LitematListMod;
+
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.FileInputStream;
@@ -25,8 +26,7 @@ public final class ChestCacheSettings {
     public static final double MIN_HOURS = 0.1;
     public static final double MAX_HOURS = 9999.9;
 
-    private ChestCacheSettings() {
-    }
+    private ChestCacheSettings() {}
 
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("litematlist/chest_cache.json");
@@ -40,11 +40,12 @@ public final class ChestCacheSettings {
     public static void load() {
         Path path = file();
         if (!Files.exists(path)) return;
-        try (Reader reader = new InputStreamReader(new FileInputStream(path.toFile()), StandardCharsets.UTF_8)) {
-//#if MC == 11701
-//$$            JsonObject root = new JsonParser().parse(reader).getAsJsonObject();
-//#else
+        try (Reader reader =
+                new InputStreamReader(new FileInputStream(path.toFile()), StandardCharsets.UTF_8)) {
+//#if MC >= 11904
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+//#else
+            //$$ JsonObject root = new JsonParser().parse(reader).getAsJsonObject();
 //#endif
             if (root.has("hours")) {
                 ChestCacheHolder.hours = clamp(root.get("hours").getAsDouble());
@@ -61,7 +62,9 @@ public final class ChestCacheSettings {
             Files.createDirectories(path.getParent());
             JsonObject root = new JsonObject();
             root.addProperty("hours", ChestCacheHolder.hours);
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(path.toFile()), StandardCharsets.UTF_8)) {
+            try (Writer writer =
+                    new OutputStreamWriter(
+                            new FileOutputStream(path.toFile()), StandardCharsets.UTF_8)) {
                 writer.write(root.toString());
             }
         } catch (Exception e) {

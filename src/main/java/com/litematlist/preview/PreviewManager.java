@@ -1,9 +1,15 @@
 package com.litematlist.preview;
 
 import com.litematlist.LitematListMod;
+
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.util.Identifier;
+//#if MC < 12111
+import net.minecraft.resources.ResourceLocation;
+//#else
+//$$ import net.minecraft.resources.Identifier;
+//#endif
 
 import java.util.Set;
 
@@ -16,18 +22,18 @@ public final class PreviewManager {
     public static final PreviewsCache PREVIEWS_CACHE = new PreviewsCache();
     private static final Set<Runnable> tickables = new ObjectArraySet<>();
 
-    private PreviewManager() {
-    }
+    private PreviewManager() {}
 
     public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            PREVIEWS_CACHE.tickClose();
-            if (!tickables.isEmpty()) {
-                for (Runnable tick : tickables) {
-                    tick.run();
-                }
-            }
-        });
+        ClientTickEvents.END_CLIENT_TICK.register(
+                mc -> {
+                    PREVIEWS_CACHE.tickClose();
+                    if (!tickables.isEmpty()) {
+                        for (Runnable tick : tickables) {
+                            tick.run();
+                        }
+                    }
+                });
     }
 
     public static void addTickable(Runnable tickAction) {
@@ -38,18 +44,22 @@ public final class PreviewManager {
         tickables.remove(tickAction);
     }
 
-//#if MC == 11701 || MC == 11904 || MC == 12001
-//$$    /**
-//$$     * 1.19.4/1.20.1 无 GUI 精灵图集：图标必须以完整纹理路径引用
-//$$     * （assets/litematlist/textures/gui/sprites/&lt;name&gt;.png），不能只给精灵名。
-//$$     */
+//#if MC < 12101
+    //$$ /**
+     //$$ * 1.19.4/1.20.1 无 GUI 精灵图集：图标必须以完整纹理路径引用
+     //$$ * （assets/litematlist/textures/gui/sprites/&lt;name&gt;.png），不能只给精灵名。
+     //$$ */
 //#endif
-    public static Identifier sprite(String path) {
-//#if MC == 12101 || MC == 12104 || MC == 12108 || MC == 12110 || MC == 12111
-        return Identifier.of(LitematListMod.MOD_ID, path);
-//#elseif MC == 11701 || MC == 11904 || MC == 12001
-//$$        return new Identifier(LitematListMod.MOD_ID, "textures/gui/sprites/" + path + ".png");
+//#if MC < 12111
+    public static ResourceLocation sprite(String path) {
+//#endif
+//#if MC >= 12101 && MC < 12111
+        return ResourceLocation.fromNamespaceAndPath(LitematListMod.MOD_ID, path);
+//#elseif MC < 12101
+        //$$ return new ResourceLocation(LitematListMod.MOD_ID, "textures/gui/sprites/" + path + ".png");
+//#else
+    //$$ public static Identifier sprite(String path) {
+        //$$ return Identifier.fromNamespaceAndPath(LitematListMod.MOD_ID, path);
 //#endif
     }
-
 }
