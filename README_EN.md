@@ -75,6 +75,8 @@ A material list assistant built specifically for players
 
 ## PlayerControl++ and builds
 
+See the [maintainer handoff in Chinese](docs/HANDOFF.md) for compatibility checks and the in-game test plan.
+
 Use the list settings to upload a finished material list to PlayerControl++. This selection is saved per world and is independent of the TweakerMore and HUD selection. Minecraft 1.21.6 and 1.21.7 share a single distribution JAR. Use the separate 1.21.8 JAR for that version.
 
 Use JDK 25 and run `bash gradlew buildAndGather` or `gradlew.bat buildAndGather`. The build runs the regression suites and collects 13 JARs in `build/libs/`. Set `BUILD_RELEASE=true` for release filenames. Local instance deployment is a separate task.
