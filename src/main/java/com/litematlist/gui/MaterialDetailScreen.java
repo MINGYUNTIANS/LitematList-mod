@@ -420,6 +420,13 @@ public class MaterialDetailScreen extends GuiBase {
                 filePath != null
                         ? ignoredItems.computeIfAbsent(filePath, k -> new HashSet<>())
                         : new HashSet<>();
+        if (filePath == null) {
+            for (String id : manualCounts.keySet()) {
+                if (!MaterialDataStore.isManualIgnored(listKey(), id)) continue;
+                Item item = itemFromId(id);
+                if (item != null) currentIgnored.add(item);
+            }
+        }
         this.currentPinned =
                 filePath != null
                         ? pinnedItems.computeIfAbsent(filePath, k -> new HashSet<>())
@@ -529,7 +536,7 @@ public class MaterialDetailScreen extends GuiBase {
                             });
         }
 
-        int ignoredCount = currentIgnored.size();
+        int ignoredCount = currentIgnored.size() + currentExactIgnored.size();
         String ignoredLabel =
                 ignoredCount > 0
                         ? I18n.tr("litematlist.button.ignored_count", ignoredCount)
@@ -640,21 +647,15 @@ public class MaterialDetailScreen extends GuiBase {
                 ignoredBtn,
                 (IButtonActionListener)
                         (b, mb) -> {
-                            Map<Item, Integer> ignoredTotals = new HashMap<>();
+                            List<IgnoredItemsScreen.Row> ignored = new ArrayList<>();
                             for (MaterialRow row : rows) {
-
-                                if (!row.exact && currentIgnored.contains(row.item)) {
-                                    ignoredTotals.put(row.item, getEffectiveTotal(row));
-                                }
+                                if (!isRowIgnored(row)) continue;
+                                ItemStack stack = row.itemStack.copy();
+                                stack.setCount(1);
+                                ignored.add(new IgnoredItemsScreen.Row(
+                                        row.item, stack, row.exact ? row.name : null, getEffectiveTotal(row)));
                             }
-                            ScreenCompat.open(
-                                    new IgnoredItemsScreen(
-                                            this,
-                                            schematicName,
-                                            filePath,
-                                            listKey(),
-                                            currentIgnored,
-                                            ignoredTotals));
+                            ScreenCompat.open(new IgnoredItemsScreen(this, schematicName, ignored));
                         });
 
         createRowButtons();
@@ -1238,24 +1239,42 @@ public class MaterialDetailScreen extends GuiBase {
     private void ignoreItem(int visibleIdx) {
         replacingRow = -1;
         List<MaterialRow> displayRows = getSortedRows();
-        if (visibleIdx >= 0 && visibleIdx < displayRows.size()) {
-            MaterialRow row = displayRows.get(visibleIdx);
-            if (row.exact) {
-                // 精确物品：按精确ID加入忽略集合
-                if (isRowPinned(row)) return;
-                currentExactIgnored.add(row.name);
-            } else {
-                if (isRowPinned(row)) return;
-                currentIgnored.add(row.item);
-            }
-            // 清除缓存的原材料分析数据，下一次打开原材料列表时重新分析（排除已忽略物品）
-            String pathKey = listKey();
-            rawMaterials.remove(pathKey);
-            rawMaterialRedundancy.remove(pathKey);
-            savePersistence();
-            reinjectIfUploaded();
-            MaterialListHudRenderer.refreshHud();
+        if (visibleIdx < 0 || visibleIdx >= displayRows.size()) return;
+        MaterialRow row = displayRows.get(visibleIdx);
+        if (isRowPinned(row)) return;
+        if (row.exact) {
+            currentExactIgnored.add(row.name);
+        } else {
+            currentIgnored.add(row.item);
+            if (filePath == null) MaterialDataStore.setManualIgnored(listKey(), itemKey(row.item), true);
         }
+        ignoredItemsChanged();
+    }
+
+    void restoreIgnored(IgnoredItemsScreen.Row row) {
+        if (row.exactId() != null) {
+            currentExactIgnored.remove(row.exactId());
+        } else {
+            currentIgnored.remove(row.item());
+            if (filePath == null) MaterialDataStore.setManualIgnored(listKey(), itemKey(row.item()), false);
+        }
+        ignoredItemsChanged();
+    }
+
+    void restoreAllIgnored() {
+        currentIgnored.clear();
+        currentExactIgnored.clear();
+        if (filePath == null) MaterialDataStore.clearManualIgnores(listKey());
+        ignoredItemsChanged();
+    }
+
+    private void ignoredItemsChanged() {
+        String key = filePath == null ? schematicName : listKey();
+        rawMaterials.remove(key);
+        rawMaterialRedundancy.remove(key);
+        savePersistence();
+        reinjectIfUploaded();
+        MaterialListHudRenderer.forceRefreshHud();
     }
 
 //#if MC < 260102

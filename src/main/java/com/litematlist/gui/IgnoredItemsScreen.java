@@ -2,7 +2,6 @@ package com.litematlist.gui;
 
 import com.litematlist.compat.ScreenCompat;
 import com.litematlist.config.Configs;
-import com.litematlist.hud.MaterialListHudRenderer;
 import com.litematlist.util.I18n;
 //#if MC < 12001
 //$$ import com.mojang.blaze3d.systems.RenderSystem;
@@ -35,7 +34,6 @@ import net.minecraft.client.gui.GuiGraphics;
 //#endif
 import net.minecraft.client.gui.components.EditBox;
 //#if MC == 11701
-//$$ import net.minecraft.core.Registry;
 //$$ import net.minecraft.network.chat.TextComponent;
 //#elseif MC == 12104
 //$$ import net.minecraft.client.renderer.RenderType;
@@ -54,7 +52,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 //$$ import net.minecraft.client.renderer.state.gui.BlitRenderState;
 //#endif
 //#if MC != 11701
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 //#endif
 //#if MC < 12111
@@ -70,14 +67,10 @@ import net.minecraft.world.item.ItemStack;
 //$$ import org.joml.Matrix3x2f;
 //#endif
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * 已忽略物品列表界面。
@@ -85,13 +78,14 @@ import java.util.Set;
  */
 public class IgnoredItemsScreen extends GuiBase {
 
-    private final GuiBase parent;
-    private final String schematicName;
-    private final Path filePath;
-    private final String pathKey;
-    private final Set<Item> ignoredSet;
-    private final Map<Item, Integer> ignoredTotals;
-    private final List<Item> ignoredList;
+    record Row(Item item, ItemStack stack, String exactId, int total) {
+        String label() {
+            return stack.getHoverName().getString();
+        }
+    }
+
+    private final MaterialDetailScreen parent;
+    private final List<Row> ignoredList;
     private int scrollOffset = 0;
     private static final int ROW_HEIGHT = 22;
     private static final int LIST_TOP = 48;
@@ -141,42 +135,17 @@ public class IgnoredItemsScreen extends GuiBase {
     private int dragStartY = 0;
     private boolean isDragging = false;
 
-    public IgnoredItemsScreen(
-            GuiBase parent,
-            String schematicName,
-            Path filePath,
-            String pathKey,
-            Set<Item> ignoredSet,
-            Map<Item, Integer> ignoredTotals) {
-        super();
+    IgnoredItemsScreen(MaterialDetailScreen parent, String name, List<Row> rows) {
         this.parent = parent;
-        this.schematicName = schematicName;
-        this.filePath = filePath;
-        this.pathKey = pathKey;
-        this.ignoredSet = ignoredSet;
-        this.ignoredTotals = ignoredTotals != null ? ignoredTotals : new HashMap<>();
-        this.ignoredList = new ArrayList<>(ignoredSet);
-
-        ignoredList.sort(
-                Comparator.comparingInt((Item i) -> ignoredTotals.getOrDefault(i, 0)).reversed());
-        this.title = I18n.tr("litematlist.title.ignored_items", schematicName);
+        this.ignoredList = new ArrayList<>(rows);
+        ignoredList.sort(Comparator.comparingInt(Row::total).reversed());
+        this.title = I18n.tr("litematlist.title.ignored_items", name);
     }
 
-    private List<Item> getDisplayList() {
-        List<Item> list = new ArrayList<>(ignoredList);
+    private List<Row> getDisplayList() {
+        List<Row> list = new ArrayList<>(ignoredList);
         if (searchActive && !searchText.isEmpty()) {
-            list.removeIf(
-                    item ->
-//#if MC >= 12104 && MC < 260102
-                            !item.getName()
-//#elseif MC < 12104
-                            //$$ !item.getDescription()
-//#else
-                            //$$ !item.getName(new ItemStack(item))
-//#endif
-                                    .getString()
-                                    .toLowerCase()
-                                    .contains(searchText.toLowerCase()));
+            list.removeIf(row -> !row.label().toLowerCase().contains(searchText.toLowerCase()));
         }
         return list;
     }
@@ -208,31 +177,9 @@ public class IgnoredItemsScreen extends GuiBase {
                 clearAllBtn,
                 (IButtonActionListener)
                         (b, mb) -> {
-                            ignoredSet.clear();
+                            parent.restoreAllIgnored();
                             ignoredList.clear();
-                            // Also clear persisted data
-                            Set<String> persisted =
-                                    MaterialDataStore.rawMaterialIgnored.get(pathKey);
-                            if (persisted != null) {
-                                persisted.clear();
-                            }
-
-                            Set<String> srcIgnored =
-                                    MaterialDataStore.rawMaterialSourceIgnored.get(pathKey);
-                            if (srcIgnored != null) {
-                                srcIgnored.clear();
-                            }
-                            MaterialDataStore.savePersistence();
-                            // 立刻通知 HUD：清除全部忽略后所有材料恢复显示（与单行取消忽略同路径）。
-                            // 必须用 forceRefreshHud 绕过 200ms 冷却，否则紧跟在其它刷新之后时会被吞掉。
-                            MaterialListHudRenderer.forceRefreshHud();
-                            // 清除缓存的原材料分析数据，下次打开时重新分析
-                            MaterialDataStore.rawMaterials.remove(pathKey);
-                            MaterialDataStore.rawMaterialRedundancy.remove(pathKey);
-                            // Notify raw material list to refresh
-                            if (parent instanceof RawMaterialScreen rawScreen) {
-                                rawScreen.rebuildRows();
-                            }
+                            scrollOffset = 0;
                             initGui();
                         });
 
@@ -269,11 +216,11 @@ public class IgnoredItemsScreen extends GuiBase {
     }
 
     private void createRowButtons() {
-        List<Item> display = getDisplayList();
+        List<Row> display = getDisplayList();
         int maxIdx = Math.min(display.size(), scrollOffset + visibleRows);
 
         for (int i = scrollOffset; i < maxIdx; i++) {
-            Item item = display.get(i);
+            Row item = display.get(i);
             int rowY = LIST_TOP + (i - scrollOffset) * ROW_HEIGHT;
 
             int btnX = this.width - 120;
@@ -281,49 +228,14 @@ public class IgnoredItemsScreen extends GuiBase {
                     new ButtonGeneric(
                             btnX, rowY + 1, 100, 20, I18n.tr("litematlist.button.cancel_ignore"));
             restoreBtn.setRenderDefaultBackground(true);
-            final Item targetItem = item;
             this.addButton(
                     restoreBtn,
                     (IButtonActionListener)
                             (b, mb) -> {
-                                ignoredSet.remove(targetItem);
-                                ignoredList.remove(targetItem);
-
-//#if MC != 11701
-                                String itemId =
-                                        BuiltInRegistries.ITEM.getKey(targetItem).toString();
-//#else
-                                //$$ String itemId = Registry.ITEM.getKey(targetItem).toString();
-//#endif
-                                Set<String> persisted =
-                                        MaterialDataStore.rawMaterialIgnored.get(pathKey);
-                                if (persisted != null) {
-                                    persisted.remove(itemId);
-                                }
-                                // 同时清除该物品的源级忽略（仅清除该物品相关的）
-                                Set<String> srcIgnored =
-                                        MaterialDataStore.rawMaterialSourceIgnored.get(pathKey);
-                                if (srcIgnored != null) {
-                                    List<MaterialDataStore.RawMaterialEntry> rawEntries =
-                                            MaterialDataStore.rawMaterials.get(pathKey);
-                                    if (rawEntries != null) {
-                                        for (MaterialDataStore.RawMaterialEntry entry :
-                                                rawEntries) {
-                                            if (entry.itemId().equals(itemId)) {
-                                                srcIgnored.removeAll(entry.sources());
-                                            }
-                                        }
-                                    }
-                                }
-                                MaterialListHudRenderer.refreshHud();
-                                MaterialDataStore.savePersistence();
-                                // 清除缓存的原材料分析数据，下次打开时重新分析
-                                MaterialDataStore.rawMaterials.remove(pathKey);
-                                MaterialDataStore.rawMaterialRedundancy.remove(pathKey);
-                                // Notify raw material list to refresh
-                                if (parent instanceof RawMaterialScreen rawScreen) {
-                                    rawScreen.rebuildRows();
-                                }
+                                parent.restoreIgnored(item);
+                                ignoredList.remove(item);
+                                scrollOffset = Math.min(scrollOffset,
+                                        Math.max(0, getDisplayList().size() - visibleRows));
                                 initGui();
                             });
         }
@@ -451,11 +363,10 @@ public class IgnoredItemsScreen extends GuiBase {
         //$$ ctx.fill(8, LIST_TOP - 2, this.width - 8, listBottom + 2, 0x40000000);
 //#endif
 
-        List<Item> display = getDisplayList();
+        List<Row> display = getDisplayList();
         hoveredRow = -1;
         int maxIdx = Math.min(display.size(), scrollOffset + visibleRows);
         for (int i = scrollOffset; i < maxIdx; i++) {
-            Item item = display.get(i);
             int rowY = LIST_TOP + (i - scrollOffset) * ROW_HEIGHT;
 
             if (mouseX >= 10
@@ -573,39 +484,33 @@ public class IgnoredItemsScreen extends GuiBase {
                 0xFFAAAAAA);
 
         for (int i = scrollOffset; i < maxIdx; i++) {
-            Item item = display.get(i);
+            Row item = display.get(i);
             int rowY = LIST_TOP + (i - scrollOffset) * ROW_HEIGHT;
-            int total = ignoredTotals.getOrDefault(item, 0);
+            int total = item.total();
 
 //#if MC == 11701
             //$$ MaterialDetailScreen.drawVanillaItemIcon(
-                    //$$ new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
+                    //$$ item.stack(), searchActive ? 60 : 15, rowY + 2);
 //#elseif MC == 11904
             //$$ Minecraft.getInstance()
                     //$$ .getItemRenderer()
                     //$$ .renderAndDecorateFakeItem(
-                            //$$ matrices, new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
+                            //$$ matrices, item.stack(), searchActive ? 60 : 15, rowY + 2);
 //#endif
 //#if MC >= 12001 && MC < 260102
-            drawContext.renderItem(new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
+            drawContext.renderItem(item.stack(), searchActive ? 60 : 15, rowY + 2);
             drawContext.drawString(
 //#elseif MC < 12001
             //$$ this.font.drawShadow(
                     //$$ matrices,
 //#else
-            //$$ ctx.renderItem(new ItemStack(item), searchActive ? 60 : 15, rowY + 2);
+            //$$ ctx.renderItem(item.stack(), searchActive ? 60 : 15, rowY + 2);
             //$$ ctx.drawString(
 //#endif
 //#if MC >= 12001
                     this.font,
 //#endif
-//#if MC >= 12104 && MC < 260102
-                    item.getName().getString(),
-//#elseif MC < 12104
-                    //$$ item.getDescription().getString(),
-//#else
-                    //$$ item.getName(new ItemStack(item)).getString(),
-//#endif
+                    item.label(),
                     searchActive ? 78 : 35,
                     rowY + 5,
                     0xFFFFFFFF);
@@ -619,8 +524,8 @@ public class IgnoredItemsScreen extends GuiBase {
         }
 
         if (hoveredRow >= 0 && hoveredRow < display.size()) {
-            Item item = display.get(hoveredRow);
-            int total = ignoredTotals.getOrDefault(item, 0);
+            Row item = display.get(hoveredRow);
+            int total = item.total();
 //#if MC < 12001
             //$$ this.renderTooltip(
 //#endif
@@ -736,29 +641,8 @@ public class IgnoredItemsScreen extends GuiBase {
                                         : SortMode.NAME_ASC;
                 sortMode = newMode;
                 if (newMode != SortMode.NONE) {
-                    Comparator<Item> cmp =
-                            (newMode == SortMode.NAME_ASC)
-                                    ? Comparator.comparing(
-//#if MC >= 12104 && MC < 260102
-                                            (Item i) -> i.getName().getString(),
-//#elseif MC < 12104
-                                            //$$ (Item i) -> i.getDescription().getString(),
-//#else
-                                            //$$ (Item i) -> i.getName(new ItemStack(i)).getString(),
-//#endif
-                                            String.CASE_INSENSITIVE_ORDER)
-                                    : Comparator.comparing(
-//#if MC >= 12104 && MC < 260102
-                                                    (Item i) -> i.getName().getString(),
-//#elseif MC < 12104
-                                                    //$$ (Item i) -> i.getDescription().getString(),
-//#else
-                                                    //$$ (Item i) ->
-                                                            //$$ i.getName(new ItemStack(i)).getString(),
-//#endif
-                                                    String.CASE_INSENSITIVE_ORDER)
-                                            .reversed();
-                    ignoredList.sort(cmp);
+                    Comparator<Row> cmp = Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER);
+                    ignoredList.sort(newMode == SortMode.NAME_DESC ? cmp.reversed() : cmp);
                 }
                 scrollOffset = 0;
                 initGui();
@@ -774,14 +658,8 @@ public class IgnoredItemsScreen extends GuiBase {
                                         : SortMode.TOTAL_DESC;
                 sortMode = newMode;
                 if (newMode != SortMode.NONE) {
-                    Comparator<Item> cmp =
-                            (newMode == SortMode.TOTAL_DESC)
-                                    ? Comparator.comparingInt(
-                                                    (Item i) -> ignoredTotals.getOrDefault(i, 0))
-                                            .reversed()
-                                    : Comparator.comparingInt(
-                                            i -> ignoredTotals.getOrDefault(i, 0));
-                    ignoredList.sort(cmp);
+                    Comparator<Row> cmp = Comparator.comparingInt(Row::total);
+                    ignoredList.sort(newMode == SortMode.TOTAL_DESC ? cmp.reversed() : cmp);
                 }
                 scrollOffset = 0;
                 initGui();
@@ -794,7 +672,7 @@ public class IgnoredItemsScreen extends GuiBase {
 //#else
                 //$$ int row = getRowAtY((int) mouseY);
 //#endif
-                List<Item> display = getDisplayList();
+                List<Row> display = getDisplayList();
                 if (row >= 0 && row < display.size() && mouseX >= 10 && mouseX < this.width - 130) {
                     draggedRow = row;
 //#if MC >= 12110
@@ -837,7 +715,7 @@ public class IgnoredItemsScreen extends GuiBase {
                 //$$ && button == 1
 //#endif
                 && Configs.Generic.ALLOW_MANUAL_REORDER.getBooleanValue()) {
-            List<Item> display = getDisplayList();
+            List<Row> display = getDisplayList();
 //#if MC >= 12110
             int currentRow = getRowAtY(mouseY);
 //#else
@@ -848,9 +726,9 @@ public class IgnoredItemsScreen extends GuiBase {
                     && currentRow != draggedRow
                     && Math.abs(mouseY - dragStartY) > 5) {
                 isDragging = true;
-                Item draggedItem = display.get(draggedRow);
+                Row draggedItem = display.get(draggedRow);
                 int actualIdx = ignoredList.indexOf(draggedItem);
-                Item targetItem = display.get(currentRow);
+                Row targetItem = display.get(currentRow);
                 int targetIdx = ignoredList.indexOf(targetItem);
                 if (actualIdx >= 0 && targetIdx >= 0) {
                     Collections.swap(ignoredList, actualIdx, targetIdx);
@@ -917,7 +795,7 @@ public class IgnoredItemsScreen extends GuiBase {
             double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 //#endif
         if (mouseY >= LIST_TOP && mouseY <= LIST_TOP + visibleRows * ROW_HEIGHT) {
-            List<Item> display = getDisplayList();
+            List<Row> display = getDisplayList();
 //#if MC >= 12101
             scrollOffset = Math.max(0, scrollOffset - (int) verticalAmount);
 //#else

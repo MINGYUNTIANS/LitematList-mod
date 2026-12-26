@@ -385,9 +385,7 @@ public class ProjectSummaryScreen extends GuiBase {
 //#endif
         void setIgnored(boolean ignored) {
             if (manualKey != null) {
-                String id = manualKey + "|" + key;
-                if (ignored) MaterialDataStore.manuallyIgnored.add(id);
-                else MaterialDataStore.manuallyIgnored.remove(id);
+                MaterialDataStore.setManualIgnored(manualKey, key, ignored);
             } else if (exact) {
                 Set<String> ids = MaterialDataStore.getExactIgnoredForPath(filePath);
                 if (ignored) ids.add(key);
@@ -453,7 +451,7 @@ public class ProjectSummaryScreen extends GuiBase {
 
         boolean isSourceIgnored(SourceEntry src) {
             if (src.manualKey != null)
-                return MaterialDataStore.manuallyIgnored.contains(src.manualKey + "|" + src.key);
+                return MaterialDataStore.isManualIgnored(src.manualKey, src.key);
             return src.exact
                     ? MaterialDataStore.getExactIgnoredForPath(src.filePath).contains(src.key)
                     : MaterialDataStore.getIgnoredForPath(src.filePath).contains(src.item);

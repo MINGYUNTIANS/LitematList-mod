@@ -18,6 +18,7 @@ public final class PersistenceRegression {
 
     public static void run() throws IOException {
         testMaterialState();
+        testManualIgnores();
         Path directory = Files.createTempDirectory("material-state");
         Path file = directory.resolve("persistence.json");
         try {
@@ -47,6 +48,24 @@ public final class PersistenceRegression {
             Files.deleteIfExists(file);
             Files.deleteIfExists(directory);
         }
+    }
+
+    private static void testManualIgnores() {
+        String stone = "minecraft:stone";
+        String list = "manual:build";
+        String other = "manual:build|part";
+        String renamed = "manual:renamed";
+        MaterialDataStore.setManualIgnored(list, stone, true);
+        MaterialDataStore.setManualIgnored(other, stone, true);
+        MaterialDataStore.renameListData(list, renamed);
+        check(MaterialDataStore.isManualIgnored(renamed, stone));
+        check(!MaterialDataStore.isManualIgnored(list, stone));
+        MaterialDataStore.clearManualIgnores(list);
+        check(MaterialDataStore.isManualIgnored(other, stone));
+        MaterialDataStore.setManualIgnored(other, stone, false);
+        check(!MaterialDataStore.isManualIgnored(other, stone));
+        MaterialDataStore.clearManualIgnores(renamed);
+        check(!MaterialDataStore.isManualIgnored(renamed, stone));
     }
 
     private static void testMaterialState() {

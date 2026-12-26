@@ -137,7 +137,7 @@ public final class UploadedMaterials {
         MaterialDataStore.getManualMaterials(key)
                 .forEach(
                         (id, count) -> {
-                            if (!prefix.isEmpty() && MaterialDataStore.isManualIgnored(key, id))
+                            if (MaterialDataStore.isManualIgnored(key, id))
                                 return;
                             Item item = ItemIds.find(id);
                             if (item != null && !ignored.contains(item))

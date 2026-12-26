@@ -145,7 +145,7 @@ public class MaterialDataStore {
         savePersistence();
     }
 
-    static final Set<String> manuallyIgnored = new HashSet<>();
+    private static final Set<String> manuallyIgnored = new HashSet<>();
     static final Map<String, Map<String, Integer>> manualMaterials = new HashMap<>();
 
     /** 获取某列表玩家手动添加的材料副本（物品ID → 数量） */
@@ -202,7 +202,7 @@ public class MaterialDataStore {
     public static void removeManualMaterials(String listKey) {
         manualMaterials.remove(listKey);
         materialCountOverrides.remove(listKey);
-        manuallyIgnored.removeIf(entry -> entry.startsWith(listKey + "|"));
+        clearManualIgnores(listKey);
         savePersistence();
     }
 
@@ -212,7 +212,7 @@ public class MaterialDataStore {
         Map<String, Integer> manual = manualMaterials.remove(oldKey);
         if (manual != null) manualMaterials.put(newKey, manual);
         for (String entry : Set.copyOf(manuallyIgnored)) {
-            if (entry.startsWith(oldKey + "|")) {
+            if (belongsToSource(entry, oldKey)) {
                 manuallyIgnored.remove(entry);
                 manuallyIgnored.add(newKey + entry.substring(oldKey.length()));
             }
@@ -265,6 +265,20 @@ public class MaterialDataStore {
 
     public static Map<String, Integer> countOverrides(String key) {
         return Collections.unmodifiableMap(materialCountOverrides.getOrDefault(key, Map.of()));
+    }
+
+    static void setManualIgnored(String source, String item, boolean ignored) {
+        String key = source + "|" + item;
+        if (ignored) manuallyIgnored.add(key);
+        else manuallyIgnored.remove(key);
+    }
+
+    static void clearManualIgnores(String source) {
+        manuallyIgnored.removeIf(key -> belongsToSource(key, source));
+    }
+
+    private static boolean belongsToSource(String key, String source) {
+        return key.lastIndexOf('|') == source.length() && key.startsWith(source);
     }
 
     public static boolean isManualIgnored(String source, String item) {
@@ -736,7 +750,7 @@ public class MaterialDataStore {
         pinnedItems.remove(filePath);
         reorderedItems.remove(filePath);
         manualMaterials.remove(pathKey);
-        manuallyIgnored.removeIf(entry -> entry.startsWith(pathKey + "|"));
+        clearManualIgnores(pathKey);
         materialCountOverrides.remove(pathKey);
         rawMaterials.remove(pathKey);
         rawMaterialRedundancy.remove(pathKey);
